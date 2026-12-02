@@ -233,7 +233,7 @@ export function ApuracaoCompleta({
     <section className="plano-op fin-ampliado">
       <header className="plano-cabecalho">
         <div>
-          <h2>Detalhado do resultado</h2>
+          <h2>Resultado detalhado</h2>
           <p>
             Receitas menos gastos de {inicio.split("-").reverse().join("/")} a{" "}
             {fim.split("-").reverse().join("/")}, pela competência. Pagamento e caixa
@@ -304,29 +304,35 @@ export function ApuracaoCompleta({
               aportes e retiradas não entram aqui. Peças entram uma vez, quando
               consumidas; taxas entram na data do recebimento.
             </p>
-            <h3>Como chegamos ao resultado</h3>
-            <div className="apuracao-demonstrativo">
-              {[
-                ["Receita bruta", d.grupos.receita || 0, false],
-                ["− Deduções da receita", -(d.grupos.deducoes || 0), false],
-                ["Receita líquida", d.receita_liquida, true],
-                ["− Custos dos serviços e produtos", -(d.grupos.custos || 0), false],
-                ["Resultado bruto", d.resultado_bruto, true],
-                ["− Despesas operacionais", -(d.grupos.operacionais || 0), false],
-                ["Resultado operacional", d.resultado_operacional, true],
-                ["+ Receitas financeiras", d.grupos.receita_financeira || 0, false],
-                ["− Despesas financeiras", -(d.grupos.despesa_financeira || 0), false],
-                ["− Tributos sobre o lucro", -(d.grupos.tributo_lucro || 0), false],
-                ["Resultado líquido gerencial", d.resultado_liquido, true],
-              ].map(([label, valor, total]) => (
-                <div className={total ? "apuracao-total" : ""} key={String(label)}>
-                  <span>{label}</span>
-                  <strong data-negativo={Number(valor) < 0}>
-                    {dinheiro(Number(valor) || 0)}
-                  </strong>
-                </div>
-              ))}
-            </div>
+            <details>
+              <summary>Demonstrativo completo do resultado</summary>
+              <div className="apuracao-demonstrativo">
+                {[
+                  ["Receita bruta", d.grupos.receita || 0, false],
+                  ["− Deduções da receita", -(d.grupos.deducoes || 0), false],
+                  ["Receita líquida", d.receita_liquida, true],
+                  ["− Custos dos serviços e produtos", -(d.grupos.custos || 0), false],
+                  ["Resultado bruto", d.resultado_bruto, true],
+                  ["− Despesas operacionais", -(d.grupos.operacionais || 0), false],
+                  ["Resultado operacional", d.resultado_operacional, true],
+                  ["+ Receitas financeiras", d.grupos.receita_financeira || 0, false],
+                  [
+                    "− Despesas financeiras",
+                    -(d.grupos.despesa_financeira || 0),
+                    false,
+                  ],
+                  ["− Tributos sobre o lucro", -(d.grupos.tributo_lucro || 0), false],
+                  ["Resultado líquido gerencial", d.resultado_liquido, true],
+                ].map(([label, valor, total]) => (
+                  <div className={total ? "apuracao-total" : ""} key={String(label)}>
+                    <span>{label}</span>
+                    <strong data-negativo={Number(valor) < 0}>
+                      {dinheiro(Number(valor) || 0)}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </details>
             <section
               className="apuracao-categorias"
               aria-labelledby="apuracao-categorias-titulo"
@@ -455,8 +461,8 @@ export function ApuracaoCompleta({
                 Concluir conferência do período
               </button>
             </div>
-            <section className="plano-op fin-ampliado">
-              <h3>Margem por cliente</h3>
+            <details>
+              <summary>Margem por cliente</summary>
               <p>
                 Até 100 clientes, do maior resultado para o menor, usando os serviços
                 com data no período, inclusive os que ainda estão em andamento. Inclui
@@ -495,7 +501,7 @@ export function ApuracaoCompleta({
                 ))}
               </div>
               {!d.clientes.length && <p>Nenhum serviço no período.</p>}
-            </section>
+            </details>
             <details>
               <summary>Ajustes do período ({d.ajustes.length})</summary>
               <p>

@@ -512,7 +512,9 @@ export function Financeiro() {
         }}
       />
       {!["precos", "bancos", "contratos", "recorrencias"].includes(aba) && (
-        <div className="fin-periodo">
+        <div
+          className={`fin-periodo${aba === "resultado" ? " fin-periodo-detalhado" : ""}`}
+        >
           <div>
             <strong>Período da consulta</strong>
             <p className="texto-suave">
@@ -530,7 +532,7 @@ export function Financeiro() {
             </p>
           </div>
           {aba === "resultado" && (
-            <label>
+            <label className="fin-periodo-mes">
               Mês
               <input
                 type="month"
