@@ -518,15 +518,48 @@ export function Financeiro() {
             <p className="texto-suave">
               {aba === "comissoes"
                 ? "Comissões das OS abertas ou entregues neste período."
-                : ["resultado", "custos"].includes(aba)
-                  ? "Serviços e valores do período escolhido."
-                  : aba === "conciliacao"
-                    ? "Movimentações do banco e do sistema nas datas escolhidas."
-                    : aba === "precos"
-                      ? "A formação de preço usa o mês de referência abaixo."
-                      : "Saldos e contas em aberto são de hoje."}
+                : aba === "resultado"
+                  ? "Resultado por competência: o mês atual aparece até hoje. Selecione outro mês ou ajuste as datas."
+                  : aba === "custos"
+                    ? "Serviços e valores do período escolhido."
+                    : aba === "conciliacao"
+                      ? "Movimentações do banco e do sistema nas datas escolhidas."
+                      : aba === "precos"
+                        ? "A formação de preço usa o mês de referência abaixo."
+                        : "Saldos e contas em aberto são de hoje."}
             </p>
           </div>
+          {aba === "resultado" && (
+            <label>
+              Mês
+              <input
+                type="month"
+                value={inicio.slice(0, 7) === fim.slice(0, 7) ? inicio.slice(0, 7) : ""}
+                onChange={(e) => {
+                  const mes = e.target.value;
+                  if (!mes) return;
+                  const ultimoDia = new Date(
+                    Number(mes.slice(0, 4)),
+                    Number(mes.slice(5, 7)),
+                    0,
+                  ).getDate();
+                  const primeiro = mes + "-01";
+                  const ultimo = mes + "-" + String(ultimoDia).padStart(2, "0");
+                  setInicio(primeiro);
+                  setFim(ultimo);
+                  setParams(
+                    (p) => {
+                      const n = new URLSearchParams(p);
+                      n.set("inicio", primeiro);
+                      n.set("fim", ultimo);
+                      return n;
+                    },
+                    { replace: true },
+                  );
+                }}
+              />
+            </label>
+          )}
           <label>
             De
             <input

@@ -8,6 +8,7 @@ import { novoId } from "../../lib/uuid";
 import { categorias } from "../../services/financeiro";
 import {
   consultarApuracao,
+  consultarDetalhamentoApuracao,
   gruposResultado,
   exportarContabilidade,
   registrarAjuste,
@@ -82,6 +83,13 @@ export function ApuracaoCompleta({
     queryKey: ["apuracao", a.oficina!.id, inicio, fim],
     queryFn: ({ signal }) => consultarApuracao(a.oficina!.id, inicio, fim, signal),
     enabled: !a.demo,
+  });
+  const categoriasQuery = useQuery({
+    queryKey: ["apuracao", a.oficina!.id, inicio, fim, "categorias"],
+    queryFn: ({ signal }) =>
+      consultarDetalhamentoApuracao(a.oficina!.id, inicio, fim, signal),
+    enabled: !a.demo && q.isSuccess,
+    retry: false,
   });
   async function executar(
     fn: () => Promise<unknown>,
@@ -202,14 +210,34 @@ export function ApuracaoCompleta({
     );
   }
   const d = q.data;
+  const receitas = d ? (d.grupos.receita || 0) + (d.grupos.receita_financeira || 0) : 0;
+  const gastos = d
+    ? [
+        "deducoes",
+        "custos",
+        "operacionais",
+        "despesa_financeira",
+        "tributo_lucro",
+      ].reduce((soma, grupo) => soma + (d.grupos[grupo] || 0), 0)
+    : 0;
+  const categoriasConferem =
+    d && categoriasQuery.data
+      ? Object.keys(gruposResultado).every(
+          (grupo) =>
+            categoriasQuery.data
+              .filter((item) => item.grupo === grupo)
+              .reduce((soma, item) => soma + item.valor, 0) === (d.grupos[grupo] || 0),
+        )
+      : false;
   return (
     <section className="plano-op fin-ampliado">
       <header className="plano-cabecalho">
         <div>
-          <h2>Resultado por competência</h2>
+          <h2>Detalhado do resultado</h2>
           <p>
-            Receitas e despesas pela data em que pertencem ao resultado, mesmo sem
-            pagamento.
+            Receitas menos gastos de {inicio.split("-").reverse().join("/")} a{" "}
+            {fim.split("-").reverse().join("/")}, pela competência. Pagamento e caixa
+            podem ocorrer em outra data.
           </p>
         </div>
         <div className="plano-acoes">
@@ -255,6 +283,28 @@ export function ApuracaoCompleta({
                 Conferir custos dos serviços
               </button>
             </div>
+            <div className="apuracao-resumo-mes" aria-label="Resultado do período">
+              <div>
+                <span>Receitas reconhecidas</span>
+                <strong>{dinheiro(receitas)}</strong>
+              </div>
+              <div>
+                <span>Gastos reconhecidos</span>
+                <strong>{dinheiro(gastos)}</strong>
+              </div>
+              <div className="apuracao-resumo-saldo">
+                <span>Resultado gerencial</span>
+                <strong data-negativo={d.resultado_liquido < 0}>
+                  {dinheiro(d.resultado_liquido)}
+                </strong>
+              </div>
+            </div>
+            <p className="texto-suave">
+              O resultado é receitas − gastos. Compras para estoque, transferências,
+              aportes e retiradas não entram aqui. Peças entram uma vez, quando
+              consumidas; taxas entram na data do recebimento.
+            </p>
+            <h3>Como chegamos ao resultado</h3>
             <div className="apuracao-demonstrativo">
               {[
                 ["Receita bruta", d.grupos.receita || 0, false],
@@ -277,6 +327,104 @@ export function ApuracaoCompleta({
                 </div>
               ))}
             </div>
+            <section
+              className="apuracao-categorias"
+              aria-labelledby="apuracao-categorias-titulo"
+            >
+              <div>
+                <h3 id="apuracao-categorias-titulo">Receitas e gastos por categoria</h3>
+                <p className="texto-suave">
+                  Cada linha aparece no grupo contábil configurado pela empresa. Valores
+                  negativos representam estornos ou ajustes que reduzem a categoria.
+                </p>
+              </div>
+              {categoriasQuery.isPending ? (
+                <p role="status">Carregando a composição do resultado…</p>
+              ) : categoriasQuery.isError ? (
+                <div className="apuracao-detalhe-aviso" role="alert">
+                  <p>
+                    Não foi possível carregar as categorias. O demonstrativo acima
+                    continua disponível. Tente novamente em instantes.
+                  </p>
+                  <button
+                    className="botao-secundario"
+                    onClick={() => void categoriasQuery.refetch()}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : !categoriasConferem ? (
+                <div className="apuracao-detalhe-aviso" role="alert">
+                  <p>
+                    Os valores mudaram durante a consulta. Atualize para conferir as
+                    categorias.
+                  </p>
+                  <button
+                    className="botao-secundario"
+                    onClick={() => {
+                      void q.refetch();
+                      void categoriasQuery.refetch();
+                    }}
+                  >
+                    Atualizar valores
+                  </button>
+                </div>
+              ) : (
+                <div className="apuracao-categorias-grid">
+                  {[
+                    { titulo: "Receitas", grupos: ["receita", "receita_financeira"] },
+                    {
+                      titulo: "Gastos",
+                      grupos: [
+                        "deducoes",
+                        "custos",
+                        "operacionais",
+                        "despesa_financeira",
+                        "tributo_lucro",
+                      ],
+                    },
+                  ].map((secao) => (
+                    <div className="apuracao-categorias-coluna" key={secao.titulo}>
+                      <h4>{secao.titulo}</h4>
+                      {secao.grupos.map((grupo) => {
+                        const itens = categoriasQuery.data.filter(
+                          (item) => item.grupo === grupo,
+                        );
+                        if (!itens.length) return null;
+                        return (
+                          <div className="apuracao-categoria-grupo" key={grupo}>
+                            <div className="apuracao-categoria-cabecalho">
+                              <strong>{gruposResultado[grupo]}</strong>
+                              <strong>{dinheiro(d.grupos[grupo] || 0)}</strong>
+                            </div>
+                            {itens.map((item) => (
+                              <div
+                                className="apuracao-categoria-linha"
+                                key={grupo + ":" + item.categoria}
+                              >
+                                <span>
+                                  {nomes[item.categoria] || item.categoria}
+                                  <small>
+                                    {item.quantidade}{" "}
+                                    {item.quantidade === 1
+                                      ? "lançamento"
+                                      : "lançamentos"}
+                                  </small>
+                                </span>
+                                <strong>{dinheiro(item.valor)}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })}
+                      {!secao.grupos.some((grupo) =>
+                        categoriasQuery.data.some((item) => item.grupo === grupo),
+                      ) && <p className="texto-suave">Nenhum lançamento no período.</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
             <p className="texto-suave">
               Considera lançamentos confirmados, consumo de estoque, taxas e ajustes
               abaixo. Folha, encargos, depreciação e tributos precisam estar registrados

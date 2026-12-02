@@ -206,6 +206,23 @@ export type LinhaContabil = {
   conta_debito: string;
   conta_credito: string;
 };
+export type CategoriaApuracao = {
+  grupo: string;
+  categoria: string;
+  valor: number;
+  quantidade: number;
+};
+export const consultarDetalhamentoApuracao = (
+  oficina: string,
+  inicio: string,
+  fim: string,
+  signal?: AbortSignal,
+) =>
+  rpc<CategoriaApuracao[]>(
+    "consultar_detalhamento_apuracao",
+    { p_oficina: oficina, p_inicio: inicio, p_fim: fim },
+    signal,
+  );
 export const consultarApuracao = (
   oficina: string,
   inicio: string,

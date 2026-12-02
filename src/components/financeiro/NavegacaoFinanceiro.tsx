@@ -5,6 +5,7 @@ const grupos = [
     nome: "Dia a dia",
     itens: [
       ["visao", "Resumo"],
+      ["resultado", "Detalhado"],
       ["contas", "A pagar e receber"],
       ["bancos", "Contas bancárias"],
       ["conciliacao", "Conciliação"],
@@ -15,7 +16,6 @@ const grupos = [
   {
     nome: "Análise e gestão",
     itens: [
-      ["resultado", "Resultado completo"],
       ["os", "Por serviço"],
       ["comissoes", "Comissões"],
       ["custos", "Custos e margens"],
@@ -23,7 +23,7 @@ const grupos = [
     ],
   },
 ];
-const principais = ["visao", "contas", "recorrencias", "bancos", "resultado"];
+const principais = ["visao", "resultado", "contas", "recorrencias", "bancos"];
 
 export function NavegacaoFinanceiro({
   aba,

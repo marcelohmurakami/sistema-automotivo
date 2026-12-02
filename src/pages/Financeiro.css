@@ -971,6 +971,94 @@ button.custo-linha:hover {
   flex: 1;
   min-width: min(220px, 100%);
 }
+.apuracao-resumo-mes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.apuracao-resumo-mes > div {
+  min-width: 0;
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--ui-borda);
+  border-radius: 12px;
+  background: var(--ui-fundo);
+}
+.apuracao-resumo-mes span {
+  color: var(--ui-suave);
+}
+.apuracao-resumo-mes strong {
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.apuracao-resumo-mes .apuracao-resumo-saldo {
+  border-color: var(--ui-acento);
+  background: var(--ui-ativo);
+}
+.apuracao-categorias {
+  display: grid;
+  gap: 16px;
+}
+.apuracao-categorias h3,
+.apuracao-categorias h4,
+.apuracao-categorias p {
+  margin: 0;
+}
+.apuracao-categorias-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.apuracao-categorias-coluna {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ui-borda);
+  border-radius: 12px;
+}
+.apuracao-categoria-grupo {
+  min-width: 0;
+}
+.apuracao-categoria-cabecalho,
+.apuracao-categoria-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.apuracao-categoria-cabecalho {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-borda);
+}
+.apuracao-categoria-linha {
+  padding: 9px 0;
+}
+.apuracao-categoria-linha span {
+  min-width: 0;
+}
+.apuracao-categoria-linha small {
+  display: block;
+  color: var(--ui-suave);
+}
+.apuracao-categoria-linha strong,
+.apuracao-categoria-cabecalho strong {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.apuracao-detalhe-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ui-borda);
+  border-radius: 12px;
+}
 .apuracao-demonstrativo {
   border: 1px solid var(--borda);
   border-radius: 12px;
@@ -1048,6 +1136,13 @@ button.custo-linha:hover {
   justify-content: flex-end;
 }
 @media (max-width: 560px) {
+  .apuracao-resumo-mes,
+  .apuracao-categorias-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .apuracao-resumo-mes > div {
+    padding: 14px;
+  }
   .cobranca-linha {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
