@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, Clock3 } from "lucide-react";
 import type { OrdemServico } from "../../services/ordensServico";
 import { dinheiro } from "../../lib/formatacao";
 import { quantidadeDocumento } from "../../lib/documentoCliente";
+import { ResumoPagamentoOS } from "./ResumoPagamentoOS";
 
 export function ResumoOS({
   os,
@@ -17,6 +18,9 @@ export function ResumoOS({
   const concluidos = servicos.filter((i) => i.situacao === "done").length;
   return (
     <div className="os-resumo-limpo">
+      {permitePagamento && (
+        <ResumoPagamentoOS os={os} verHistorico={() => verSecao("pagamento")} />
+      )}
       <section className="os-servicos-resumo" aria-label="Serviços e peças da OS">
         <div className="os-servicos-resumo-topo">
           <h3>Serviços e peças</h3>
@@ -75,14 +79,6 @@ export function ResumoOS({
             <span>Total da OS</span>
             {!!os.desconto_centavos && (
               <small>Desconto de {dinheiro(os.desconto_centavos)} aplicado</small>
-            )}
-            {permitePagamento && (
-              <button
-                className="link-pagamento-os"
-                onClick={() => verSecao("pagamento")}
-              >
-                Ver pagamento <ArrowRight size={14} aria-hidden="true" />
-              </button>
             )}
           </div>
           <strong>{dinheiro(os.total_centavos)}</strong>
