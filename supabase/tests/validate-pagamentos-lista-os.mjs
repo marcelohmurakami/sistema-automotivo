@@ -7,9 +7,11 @@ process.env.DB_VALIDATION_RUNTIME ||= resolve(
   "node_modules/@electric-sql/pglite/dist/index.js",
 );
 const db = await criarBancoLocal("20261202131448");
-await db.exec(
-  await readFile("supabase/migrations/20261203122554_pagamentos_lista_os.sql", "utf8"),
-);
+if ((process.env.DB_VALIDATION_MIGRATION_LIMIT || "20261202131448") < "20261203122554") {
+  await db.exec(
+    await readFile("supabase/migrations/20261203122554_pagamentos_lista_os.sql", "utf8"),
+  );
+}
 const one = async (sql, args = []) =>
   Object.values((await db.query(sql, args)).rows[0])[0];
 const checks = [];

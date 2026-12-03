@@ -1,4 +1,9 @@
 import { novoId } from "../lib/uuid.ts";
+import {
+  creditoAplicadoDemo,
+  sincronizarContasDemo,
+  estornarContaNoLedgerDemo,
+} from "./contaCorrenteDemo";
 import { lerOrdensDemo } from "../lib/ordensDemo";
 import { rpc } from "../lib/rpc";
 
@@ -11,6 +16,7 @@ import {
   gravarRecebimentoDemo,
 } from "./descontoRecebimentoDemo";
 export const categorias: Record<string, string> = {
+  adiantamento_cliente: "Recebimento na conta do cliente",
   transferencia: "Transferência entre contas",
   servicos: "Serviços e produtos vendidos",
   outras_receitas: "Outras receitas",
@@ -33,7 +39,14 @@ export const categoriasReceber = [
   "saldo_inicial",
 ];
 export const categoriasPagar = Object.keys(categorias).filter(
-  (c) => !["servicos", "outras_receitas", "aporte", "transferencia"].includes(c),
+  (c) =>
+    ![
+      "servicos",
+      "outras_receitas",
+      "aporte",
+      "transferencia",
+      "adiantamento_cliente",
+    ].includes(c),
 );
 export const contas: Record<string, string> = {
   caixa: "Dinheiro em caixa",
@@ -49,6 +62,7 @@ export const formas: Record<string, string> = {
   outro: "Outro",
 };
 const foraResultado = [
+  "adiantamento_cliente",
   "compra_estoque",
   "aporte",
   "retirada",
@@ -63,6 +77,7 @@ export const hoje = () =>
     day: "2-digit",
   }).format(new Date());
 export type TituloFinanceiro = {
+  credito_cliente_centavos?: number;
   forma_prevista?: string;
   acompanhamento_qualidade_id?: string | null;
   credito_fornecedor_centavos?: number;
@@ -156,6 +171,7 @@ function ler(): DadosDemo {
   return JSON.parse(localStorage.getItem(chaveDemo) || '{"titulos":[],"baixas":[]}');
 }
 function gravar(d: DadosDemo) {
+  sincronizarContasDemo(d);
   localStorage.setItem(chaveDemo, JSON.stringify(d));
 }
 function sincronizarDemo() {
@@ -207,12 +223,15 @@ export function novoTitulo(natureza: "receber" | "pagar"): TituloFinanceiro {
   };
 }
 function comSaldo(d: DadosDemo, t: TituloFinanceiro) {
-  const pago = d.baixas
-    .filter((b) => b.titulo_id === t.id)
-    .reduce((s, b) => s + (b.estorno_de ? -1 : 1) * b.valor_centavos, 0);
+  const pago =
+    d.baixas
+      .filter((b) => b.titulo_id === t.id)
+      .reduce((s, b) => s + (b.estorno_de ? -1 : 1) * b.valor_centavos, 0) +
+    creditoAplicadoDemo(d, t.id);
   return {
     ...t,
     baixado_centavos: pago,
+    credito_cliente_centavos: creditoAplicadoDemo(d, t.id),
     aberto_centavos: t.valor_centavos - pago,
   };
 }
@@ -838,6 +857,7 @@ export async function estornarBaixa(
     criado_em: new Date().toISOString(),
   });
   d.titulos.find((t) => t.id === b.titulo_id)!.revisao++;
+  estornarContaNoLedgerDemo(d, b.id, motivo);
   gravar(d);
 }
 export async function cancelarTitulo(

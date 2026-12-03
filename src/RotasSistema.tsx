@@ -88,6 +88,9 @@ const FinanceiroDetalhe = lazy(() =>
 const Financeiro = lazy(() =>
   import("./pages/Financeiro").then((m) => ({ default: m.Financeiro })),
 );
+const ContasClientes = lazy(() =>
+  import("./pages/ContasClientes").then((m) => ({ default: m.ContasClientes })),
+);
 const Relatorios = lazy(() =>
   import("./pages/Relatorios").then((m) => ({ default: m.Relatorios })),
 );
@@ -319,6 +322,14 @@ export default function RotasSistema() {
             element={
               <RecursoProtegido recurso="finance">
                 <FinanceiroDetalhe />
+              </RecursoProtegido>
+            }
+          />
+          <Route
+            path="contas"
+            element={
+              <RecursoProtegido recurso="finance">
+                <ContasClientes />
               </RecursoProtegido>
             }
           />

@@ -1,0 +1,351 @@
+.contas-clientes,
+.conta-receber {
+  --superficie: var(--ui-painel, #fff);
+  --fundo: var(--tema-fundo-f7f8f5, #f7f8f5);
+  --texto-suave: var(--ui-suave, #64715e);
+  --sucesso: var(--tema-texto-276345, #276345);
+}
+.contas-clientes {
+  display: grid;
+  gap: 20px;
+  max-width: 1400px;
+  margin: auto;
+  min-width: 0;
+}
+.contas-clientes h1,
+.contas-clientes h2,
+.conta-receber h3 {
+  margin: 0;
+}
+.contas-clientes h2 {
+  font-size: 1.15rem;
+}
+.contas-clientes h1 {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  line-height: 1.2;
+  font-weight: 800;
+}
+.contas-clientes > .botao-texto {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+}
+.contas-clientes header p {
+  margin: 8px 0 0;
+  color: var(--texto-suave);
+}
+.conta-painel,
+.conta-saldos > div {
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: var(--superficie);
+  padding: 22px;
+  min-width: 0;
+}
+.conta-cabecalho,
+.conta-secao,
+.conta-paginacao,
+.conta-acoes {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.conta-cabecalho h1 {
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+}
+.conta-saldos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.conta-saldos > div {
+  display: grid;
+  gap: 8px;
+}
+.conta-saldos strong {
+  font-size: 1.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.conta-credito {
+  color: var(--sucesso, #8ccda6);
+}
+.conta-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.conta-filtros label,
+.conta-receber label {
+  display: grid;
+  gap: 8px;
+}
+.conta-busca > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.conta-busca input {
+  min-width: 0;
+  width: 100%;
+}
+.conta-lista {
+  display: grid;
+}
+.conta-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 24px;
+  align-items: center;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  padding: 20px 4px;
+  text-align: left;
+  background: none;
+  color: inherit;
+  width: 100%;
+  cursor: pointer;
+}
+.conta-linha:hover {
+  background: var(--fundo);
+}
+.conta-linha strong,
+.conta-linha small,
+.conta-documento small,
+.conta-recebimento small,
+.conta-selecao small,
+.conta-previa small {
+  display: block;
+}
+.conta-linha small,
+.conta-documento small,
+.conta-recebimento small {
+  margin-top: 5px;
+  color: var(--texto-suave);
+}
+.conta-linha strong {
+  overflow-wrap: anywhere;
+}
+.conta-paginacao {
+  margin-top: 20px;
+}
+.conta-documentos {
+  margin-top: 16px;
+}
+.conta-documento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr);
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--borda);
+}
+.conta-documento dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.conta-documento dt {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+.conta-documento dd {
+  margin: 5px 0 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.conta-documento small {
+  overflow-wrap: anywhere;
+}
+.conta-recebimento {
+  border-top: 1px solid var(--borda);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.conta-recebimento summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  list-style: revert;
+}
+.conta-recebimento summary > span:last-child {
+  font-size: 0.85rem;
+}
+.conta-recebimento > div {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.conta-sucesso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sucesso, #8ccda6);
+}
+.conta-receber {
+  display: grid;
+  gap: 18px;
+}
+.conta-receber fieldset {
+  display: grid;
+  gap: 18px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.conta-receber label.conta-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.conta-checkbox input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  max-width: 20px;
+  padding: 0;
+  flex: none;
+  margin: 0;
+}
+.conta-receber label.conta-checkbox {
+  grid-template-columns: none;
+  justify-content: flex-start;
+  text-align: left;
+}
+.conta-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.conta-largura {
+  grid-column: 1/-1;
+}
+.conta-receber input,
+.conta-receber select,
+.conta-receber textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.conta-receber select,
+.conta-filtros select {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--fundo);
+  color: inherit;
+  font: inherit;
+}
+.conta-selecao {
+  display: grid;
+  gap: 12px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 14px;
+}
+.conta-previa {
+  padding: 16px;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+.conta-previa-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--borda);
+  padding: 12px 0;
+}
+.conta-previa small {
+  color: var(--texto-suave);
+  margin-top: 5px;
+}
+.conta-receber details > summary {
+  cursor: pointer;
+}
+.conta-receber details > .conta-form-grid {
+  margin-top: 14px;
+}
+.conta-acoes {
+  justify-content: flex-end;
+}
+.conta-receber-dialogo {
+  max-width: 680px !important;
+}
+@media (max-width: 640px) {
+  .contas-clientes {
+    gap: 16px;
+  }
+  .conta-painel,
+  .conta-saldos > div {
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .conta-filtros {
+    grid-template-columns: 1fr;
+  }
+  .conta-saldos {
+    gap: 10px;
+  }
+  .conta-saldos strong {
+    font-size: 1.4rem;
+  }
+  .conta-saldos small {
+    font-size: 0.75rem;
+  }
+  .conta-cabecalho {
+    align-items: stretch;
+  }
+  .conta-cabecalho > .botao-primario {
+    width: 100%;
+  }
+  .conta-linha {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 16px 0;
+  }
+  .conta-linha > span:first-child {
+    grid-column: 1/-1;
+  }
+  .conta-linha > svg {
+    display: none;
+  }
+  .conta-documento {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .conta-documento dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 0.85rem;
+  }
+  .conta-recebimento summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .conta-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .conta-acoes button {
+    flex: 1;
+  }
+  .conta-secao {
+    align-items: flex-start;
+  }
+  .conta-saldos strong,
+  .conta-documento dd {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

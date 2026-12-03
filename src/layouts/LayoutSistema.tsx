@@ -88,6 +88,12 @@ const navegacao = [
     recurso: "inventory",
   },
   {
+    rota: "/contas",
+    nome: "Contas",
+    icone: Wallet,
+    recurso: "finance",
+  },
+  {
     rota: "/financeiro",
     nome: "Financeiro",
     icone: Wallet,
@@ -171,7 +177,7 @@ export function LayoutSistema() {
     "/clientes",
     ...(acesso.permite("inventory") ? ["/estoque"] : []),
     ...(acesso.permite("finance") && acesso.oficina?.perfil !== "staff"
-      ? ["/financeiro"]
+      ? ["/financeiro", "/contas"]
       : []),
   ];
   const gruposMenu = [

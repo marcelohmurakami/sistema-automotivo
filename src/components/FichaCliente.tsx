@@ -126,7 +126,17 @@ export function FichaCliente({
           {financeiro &&
             acesso.permite("finance") &&
             acesso.oficina?.perfil !== "staff" && (
-              <button className="botao-primario" onClick={() => setContaAberta(true)}>
+              <Link
+                className="botao-primario"
+                to={`/contas?cliente=${encodeURIComponent(id)}`}
+              >
+                Ver conta e receber
+              </Link>
+            )}
+          {financeiro &&
+            acesso.permite("finance") &&
+            acesso.oficina?.perfil !== "staff" && (
+              <button className="botao-secundario" onClick={() => setContaAberta(true)}>
                 <FileDown size={17} /> Gerar conta em PDF
               </button>
             )}

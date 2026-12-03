@@ -34,6 +34,7 @@ const modulos = [
   ["/compras", "Compras", "finance"],
   ["/suprimentos", "Compras", "finance"],
   ["/financeiro", "Financeiro", "finance"],
+  ["/contas", "Contas", "finance"],
   ["/relatorios", "Relatórios", "reports"],
   ["/historico", "Histórico", "reports"],
   ["/garantias", "Qualidade e garantia", "work_orders"],

@@ -8,6 +8,14 @@ export const gruposAssistencia = [
 ] as const;
 export const navegacaoAssistencia = [
   {
+    rota: "/contas",
+    nome: "Contas",
+    recurso: "finance",
+    grupo: 0,
+    icone: "financeiro",
+    gerencia: true,
+  },
+  {
     rota: "/laudos",
     nome: "Laudos técnicos",
     recurso: "work_orders",

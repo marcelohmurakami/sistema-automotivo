@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CreditosClienteTitulo } from "../CreditosClienteTitulo";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, CircleDollarSign, Clock3, Wallet } from "lucide-react";
 import { useAcesso } from "../../auth/contexto";
@@ -192,6 +193,7 @@ export function CartaoPagamentoOS({
           <time dateTime={titulo.vencimento}>{dataBR(titulo.vencimento)}</time>
         </p>
       )}
+      <CreditosClienteTitulo titulo={titulo} />
       {carregandoHistorico && (
         <p role="status">Consultando detalhes dos recebimentos…</p>
       )}

@@ -8,7 +8,7 @@ export async function criarBancoLocal(limite = '20260928000400') {
   if (!process.env.DB_VALIDATION_RUNTIME) throw new Error('Defina DB_VALIDATION_RUNTIME com o caminho do PGlite.')
   let db;
   if(process.env.DB_VALIDATION_PG_PORT){
-    const {conectarPostgresLocal}=await import('./postgres-local.mjs');db=await conectarPostgresLocal();
+    const {conectarPostgresLocal}=await import(process.env.DB_VALIDATION_PG_PORT==='55439'?'./postgres-contas-local.mjs':'./postgres-local.mjs');db=await conectarPostgresLocal();
   }else{
     const runtime = pathToFileURL(process.env.DB_VALIDATION_RUNTIME)
     const { PGlite } = await import(runtime.href)

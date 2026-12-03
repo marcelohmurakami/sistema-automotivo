@@ -3,8 +3,8 @@ import {randomUUID as uuid,randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {criarCenarioSubsistemas} from './subsistemas-fixture.mjs';
-process.env.DB_VALIDATION_RUNTIME=resolve('node_modules/@electric-sql/pglite/dist/index.js');
-process.env.DB_VALIDATION_MIGRATION_LIMIT='99999999999999';
+process.env.DB_VALIDATION_RUNTIME ||= resolve('node_modules/@electric-sql/pglite/dist/index.js');
+process.env.DB_VALIDATION_MIGRATION_LIMIT ||= '99999999999999';
 let db;const resultados=[];
 try {
  const c=await criarCenarioSubsistemas();db=c.db;

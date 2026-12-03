@@ -1,5 +1,5 @@
 import assert from'node:assert/strict';import{resolve}from'node:path';import{mkdir,writeFile}from'node:fs/promises';import{randomUUID as uuid}from'node:crypto';
-process.env.DB_VALIDATION_RUNTIME=resolve('node_modules/@electric-sql/pglite/dist/index.js');process.env.DB_VALIDATION_MIGRATION_LIMIT='99999999999999';
+process.env.DB_VALIDATION_RUNTIME ||= resolve('node_modules/@electric-sql/pglite/dist/index.js');process.env.DB_VALIDATION_MIGRATION_LIMIT ||= '99999999999999';
 const{criarCenarioSubsistemas}=await import('./subsistemas-fixture.mjs');const{db,registros,ids,login}=await criarCenarioSubsistemas();
 const one=async(s,a=[])=>Object.values((await db.query(s,a)).rows[0])[0],resultados=[];
 try{for(const[perfil,r]of Object.entries(registros)){

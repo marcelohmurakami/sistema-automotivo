@@ -442,6 +442,7 @@ export function PagamentosIntegrados({
         )}
         {modal === "historico" && (
           <>
+            <CreditosClienteTitulo titulo={titulo} />
             {h.isPending ? (
               <p>Carregando pagamentos…</p>
             ) : h.isError ? (
@@ -540,3 +541,4 @@ export function FinanceiroNaOS({ os }: { os: OrdemServico }) {
     />
   );
 }
+import { CreditosClienteTitulo } from "./CreditosClienteTitulo";

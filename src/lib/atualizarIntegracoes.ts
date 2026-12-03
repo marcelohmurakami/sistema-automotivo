@@ -5,6 +5,10 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 const integracoes = new Set<string>([
+  "contas-clientes",
+  "conta-cliente",
+  "conta-ficha",
+  "creditos-titulo",
   "alertas",
   "lembretes-financeiros",
   "oportunidades",
