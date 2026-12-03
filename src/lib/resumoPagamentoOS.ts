@@ -2,7 +2,10 @@ import type { BaixaFinanceira, TituloFinanceiro } from "../services/financeiro";
 
 export function resumirPagamentoOS(
   totalOS: number,
-  titulo: TituloFinanceiro | null,
+  titulo: Pick<
+    TituloFinanceiro,
+    "valor_centavos" | "baixado_centavos" | "cancelado_em"
+  > | null,
   cancelada: boolean,
   historico: BaixaFinanceira[] = [],
 ) {

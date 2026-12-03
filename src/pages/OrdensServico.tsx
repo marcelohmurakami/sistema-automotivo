@@ -24,6 +24,8 @@ import { novoId } from "../lib/uuid.ts";
 import { FiltrosSituacao } from "../components/FiltrosSituacao";
 
 import { ResumoOS } from "../components/ordens-servico/ResumoOS";
+import { PagamentoListaOS } from "../components/ordens-servico/PagamentoListaOS";
+import { consultarPagamentosListaOS } from "../services/financeiro";
 import { AndamentoOS } from "../components/ordens-servico/AndamentoOS";
 import { executarAcaoNoMapa, type AcaoRapidaMapa } from "../services/mapaOficina";
 import { destinoNoMapa } from "../lib/movimentacaoMapa";
@@ -273,6 +275,22 @@ export function OrdensServico() {
   });
   // O resultado anterior permanece visível, mas pode mudar de posição ao filtrar.
   const atualizandoLista = busca !== buscaConsulta || lista.isPlaceholderData;
+  const idsPagamentos = (lista.data?.itens ?? [])
+    .filter((w) => w.situacao === "delivered")
+    .map((w) => w.id)
+    .sort();
+  const mostraPagamentos =
+    acesso.permite("finance") &&
+    acesso.oficina?.perfil !== "staff" &&
+    idsPagamentos.length > 0;
+  const pagamentosLista = useQuery({
+    queryKey: ["financeiro-os", "lista", acesso.demo, oficina, idsPagamentos],
+    queryFn: ({ signal }) =>
+      consultarPagamentosListaOS(acesso.demo, oficina, idsPagamentos, signal),
+    enabled: mostraPagamentos && !lista.isPlaceholderData,
+    staleTime: 15000,
+    refetchInterval: editor || id ? false : 30000,
+  });
   const detalhe = useQuery({
     queryKey: ["os-detalhe", acesso.demo, oficina, id],
     queryFn: ({ signal }) => consultarOS(acesso.demo, oficina, id!, signal),
@@ -585,7 +603,10 @@ export function OrdensServico() {
             )}
           </div>
         ) : (
-          <div className="lista-ordens-servico" aria-busy={atualizandoLista}>
+          <div
+            className={`lista-ordens-servico${mostraPagamentos ? " com-pagamentos" : ""}`}
+            aria-busy={atualizandoLista}
+          >
             {lista.data.itens.map((w) => {
               const dataServico = dataServicoDoCampo(w);
               const dataServicoFormatada = dataDocumento(dataServico, false);
@@ -690,6 +711,21 @@ export function OrdensServico() {
                         />
                       </AtalhoRegistro>
                     </span>
+                    {mostraPagamentos &&
+                      (w.situacao === "delivered" ? (
+                        <PagamentoListaOS
+                          numero={w.numero}
+                          pagamento={
+                            pagamentosLista.isError
+                              ? undefined
+                              : pagamentosLista.data?.find((p) => p.id === w.id)
+                          }
+                          carregando={pagamentosLista.isPending}
+                          abrir={abrirRegistro}
+                        />
+                      ) : (
+                        <span className="os-lista-pagamento vazio" aria-hidden="true" />
+                      ))}
                     <strong className="os-lista-total">
                       {dinheiro(w.total_centavos)}
                     </strong>

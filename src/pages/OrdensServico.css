@@ -2,6 +2,122 @@
   display: flex;
   flex-direction: column;
 }
+
+.com-pagamentos .linha-ordem-servico {
+  grid-template-columns: minmax(58px, max-content) minmax(
+      0,
+      1fr
+    ) 110px 140px 112px minmax(104px, max-content) 18px;
+  grid-template-areas: "numero identificacao situacao entrega pagamento total seta";
+}
+.com-pagamentos .os-lista-numero {
+  grid-area: numero;
+}
+.com-pagamentos .os-lista-identificacao {
+  grid-area: identificacao;
+}
+.com-pagamentos .os-lista-situacao {
+  grid-area: situacao;
+}
+.com-pagamentos .os-lista-entrega {
+  grid-area: entrega;
+}
+.com-pagamentos .os-lista-total {
+  grid-area: total;
+}
+.com-pagamentos .os-lista-seta {
+  grid-area: seta;
+}
+.os-lista-pagamento {
+  grid-area: pagamento;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 5px;
+  min-height: 48px;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.os-lista-pagamento small {
+  color: var(--ui-suave);
+  font-size: 11px;
+}
+.os-lista-pagamento > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 5px 7px;
+  border-radius: 7px;
+  color: var(--ui-suave);
+  background: var(--ui-fundo);
+}
+.os-lista-pagamento svg {
+  flex-shrink: 0;
+}
+.os-lista-pagamento[data-pagamento="paga"] > span {
+  color: #227047;
+  background: #e4f2e8;
+}
+.os-lista-pagamento[data-pagamento="parcial"] > span {
+  color: #815b10;
+  background: #fcf0d5;
+}
+.os-lista-pagamento[data-pagamento="aberta"] > span {
+  color: #a63732;
+  background: #faeae8;
+}
+:root[data-tema="escuro"] .os-lista-pagamento[data-pagamento="paga"] > span {
+  color: #91d4ae;
+  background: #294135;
+}
+:root[data-tema="escuro"] .os-lista-pagamento[data-pagamento="parcial"] > span {
+  color: #edc476;
+  background: #403923;
+}
+:root[data-tema="escuro"] .os-lista-pagamento[data-pagamento="aberta"] > span {
+  color: #f1a29a;
+  background: #442c2b;
+}
+.os-lista-pagamento:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.os-lista-pagamento:focus-visible {
+  outline: 2px solid var(--ui-texto);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+@media (max-width: 1350px) {
+  .com-pagamentos .linha-ordem-servico {
+    grid-template-columns: max-content minmax(0, 1fr) 110px minmax(
+        104px,
+        max-content
+      ) 18px;
+    grid-template-areas: "numero identificacao situacao total seta" ". entrega pagamento pagamento .";
+  }
+}
+@media (max-width: 760px) {
+  .com-pagamentos .linha-ordem-servico {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "numero seta" "identificacao identificacao" "situacao total" "entrega entrega" "pagamento pagamento";
+  }
+  .os-lista-pagamento:not(.vazio) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--ui-borda);
+    padding-top: 10px;
+  }
+  .os-lista-pagamento.vazio {
+    display: none;
+  }
+}
 .registro-os {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

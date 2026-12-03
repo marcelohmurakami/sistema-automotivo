@@ -253,6 +253,41 @@ export function sincronizarFinanceiroOSDemo(o: OrdemServico) {
   t.revisao++;
   gravar(d);
 }
+export type PagamentoListaOS = Pick<
+  TituloFinanceiro,
+  "id" | "valor_centavos" | "baixado_centavos" | "cancelado_em"
+>;
+export async function consultarPagamentosListaOS(
+  demo: boolean,
+  oficina: string,
+  ordens: string[],
+  signal?: AbortSignal,
+): Promise<PagamentoListaOS[]> {
+  const ids = [...new Set(ordens)].sort();
+  if (!ids.length) return [];
+  if (ids.length > 24) throw new Error("Consulte no máximo 24 OS por página.");
+  if (!demo)
+    return rpc(
+      "consultar_pagamentos_lista_os",
+      { p_oficina: oficina, p_ordens: ids },
+      signal,
+    );
+  const dados = sincronizarDemo();
+  return lerOrdensDemo()
+    .filter((o) => ids.includes(o.id) && o.situacao === "delivered")
+    .map((o) => {
+      const titulo = dados.titulos.find(
+        (t) => t.automatico && t.ordem_servico_id === o.id && !t.cancelado_em,
+      );
+      const financeiro = titulo ? comSaldo(dados, titulo) : null;
+      return {
+        id: o.id,
+        valor_centavos: financeiro?.valor_centavos ?? o.total_centavos,
+        baixado_centavos: financeiro?.baixado_centavos ?? 0,
+        cancelado_em: null,
+      };
+    });
+}
 export async function consultarFinanceiroOS(
   demo: boolean,
   oficina: string,
