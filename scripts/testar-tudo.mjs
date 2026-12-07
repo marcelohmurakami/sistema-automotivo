@@ -16,6 +16,10 @@ const ignorados = new Set([
   "testar-site.mjs",
   "testar-comissoes.mjs",
   "testar-migracao-retifica.mjs",
+  // Bancada publicada: depende de contas reais de QA e pode gravar dados.
+  "testar-bancada-permissoes-api.mjs",
+  "testar-bancada-permissoes-ui.mjs",
+  "testar-revogacao-bancada.mjs",
 ]);
 const suites = [
   ...(unidade
