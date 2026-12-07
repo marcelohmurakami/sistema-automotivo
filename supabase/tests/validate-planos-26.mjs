@@ -1,3 +1,4 @@
+import {mkdir as prepararPasta} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {resolve} from 'node:path';
@@ -8,9 +9,10 @@ process.env.DB_VALIDATION_RUNTIME ||= resolve('node_modules/@electric-sql/pglite
 process.env.DB_VALIDATION_MIGRATION_LIMIT='20261206999999';
 const {criarCenarioSubsistemas}=await import('./subsistemas-fixture.mjs');
 let db;const results=[];let stage='fixture';
+await prepararPasta('output/planos-permissoes-20261207',{recursive:true});
 try{
  const f=await criarCenarioSubsistemas();db=f.db;await db.exec('reset role');
- await db.exec(await readFile('supabase/migrations/20261207123258_planos_modulos_permissoes_equipe.sql','utf8'));
+ await db.exec(await readFile('supabase/migrations/20261207134552_planos_modulos_permissoes_equipe.sql','utf8'));
  const one=async(s,p=[])=>Object.values((await db.query(s,p)).rows[0])[0];
  const call=async(n,p=[])=>{
   await db.query("select set_config('request.path',$1,false)",['/rpc/'+n]);

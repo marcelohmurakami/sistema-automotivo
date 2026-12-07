@@ -1,6 +1,7 @@
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {criarBancoLocal} from './banco-local.mjs';
-process.env.DB_VALIDATION_RUNTIME ||= new URL('../../node_modules/@electric-sql/pglite/dist/index.js', import.meta.url).pathname.replace(/^\/(?:([A-Z]:))/, '$1');
+process.env.DB_VALIDATION_RUNTIME ||= fileURLToPath(new URL('../../node_modules/@electric-sql/pglite/dist/index.js', import.meta.url));
 const db=await criarBancoLocal('20261207999999');let n=0;
 const uid='97000000-0000-4000-8000-000000000001',other='97000000-0000-4000-8000-000000000002',product='97000000-0000-4000-8001-000000000001';
 const esc=v=>`'${String(v).replaceAll("'","''")}'`,js=v=>esc(JSON.stringify(v))+'::jsonb';

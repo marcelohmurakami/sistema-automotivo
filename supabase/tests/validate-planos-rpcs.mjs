@@ -1,10 +1,12 @@
+import {mkdir as prepararPasta} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {resolve} from 'node:path';
 import {writeFile} from 'node:fs/promises';
 import {criarBancoLocal} from './banco-local.mjs';
 process.env.DB_VALIDATION_RUNTIME ||= resolve('node_modules/@electric-sql/pglite/dist/index.js');
-let db;const checks=[];let current='iniciar';
+let db;const checks=[];
+await prepararPasta('output/planos-permissoes-20261207',{recursive:true});let current='iniciar';
 try {
  db=await criarBancoLocal('20261207999999');
  const one=async(s,p=[])=>Object.values((await db.query(s,p)).rows[0])[0];

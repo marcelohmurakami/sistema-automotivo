@@ -1,3 +1,4 @@
+import {mkdir as prepararPasta} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createElement as h} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -8,6 +9,7 @@ import {especialidades} from '../src/lib/especialidades.ts';
 import {recursosPorPlano,modulosAcesso} from '../src/lib/planosAcesso.ts';
 const server=await createServer({configFile:false,envDir:false,appType:'custom',server:{middlewareMode:true,hmr:false,ws:false,watch:null},optimizeDeps:{noDiscovery:true,include:[]}});
 const results=[];
+await prepararPasta('output/planos-permissoes-20261207',{recursive:true});
 try {
  const {ContextoAcesso}=await server.ssrLoadModule('/src/auth/contexto.ts');
  const {PermissoesEquipe}=await server.ssrLoadModule('/src/components/PermissoesEquipe.tsx');

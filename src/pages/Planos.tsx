@@ -153,8 +153,7 @@ export function Planos() {
       <div className="nota-seguranca">
         <LockKeyhole size={18} />
         <p>
-          O acesso real é validado pelo banco em cada operação. Alterar o menu ou o
-          navegador não libera recursos adicionais.
+          Os recursos disponíveis seguem o plano contratado e as permissões do seu acesso.
         </p>
       </div>
     </>
