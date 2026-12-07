@@ -149,7 +149,7 @@ export default defineConfig(({ mode }) => {
             .filter((p) => /\.(js|css|woff2?)$/.test(p))
             .map((p) => "assets/" + p.replaceAll("\\", "/"))
             .sort();
-          const version = ["offline-v5", ...assets]
+          const version = ["offline-v6", ...assets]
             .join("|")
             .split("")
             .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0);
@@ -169,7 +169,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await Promise.all(Array.from({length:3},async()=>{
     while(proximo<FILES.length){
       const url=FILES[proximo++],imutavel=url.startsWith('/assets/');
-      const req=new Request(url,{cache:imutavel?'default':'reload',priority:'low'});
+      const req=new Request(url,{cache:imutavel?'default':'reload',priority:'low',signal:AbortSignal.timeout(15000)});
       const anterior=imutavel?await caches.match(req,{ignoreVary:true}):null;
       const resposta=anterior||await fetch(req);
       if(!resposta.ok)throw Error('Falha ao preparar o aplicativo sem internet.');

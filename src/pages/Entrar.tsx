@@ -123,14 +123,6 @@ export function ExigirSessao() {
         Carregando seu ambiente de trabalho…
       </main>
     );
-  if (!acesso.demo && !acesso.usuario)
-    return (
-      <Navigate
-        to="/entrar"
-        state={{ retorno: local.pathname + local.search }}
-        replace
-      />
-    );
   if (acesso.erro)
     return (
       <main className="tela-acesso">
@@ -144,16 +136,26 @@ export function ExigirSessao() {
           >
             Tentar novamente
           </button>
-          <button
-            className="botao-secundario"
-            disabled={saindo}
-            onClick={() => void sair()}
-          >
-            {saindo ? "Saindo…" : "Sair e entrar novamente"}
-          </button>
+          {acesso.usuario && (
+            <button
+              className="botao-secundario"
+              disabled={saindo}
+              onClick={() => void sair()}
+            >
+              {saindo ? "Saindo…" : "Sair e entrar novamente"}
+            </button>
+          )}
           {erroSaida && <p role="alert">{erroSaida}</p>}
         </section>
       </main>
+    );
+  if (!acesso.demo && !acesso.usuario)
+    return (
+      <Navigate
+        to="/entrar"
+        state={{ retorno: local.pathname + local.search }}
+        replace
+      />
     );
   if (!acesso.oficina)
     return (
@@ -198,7 +200,8 @@ export function RecursoProtegido({
         <LockKeyhole size={32} />
         <h1>Este recurso não está disponível para seu acesso.</h1>
         <p>
-          O acesso depende do plano da empresa e das permissões definidas pelo proprietário.
+          O acesso depende do plano da empresa e das permissões definidas pelo
+          proprietário.
         </p>
         <Link className="botao-primario" to="/planos">
           Ver meu plano
@@ -220,6 +223,14 @@ export function RecursoProtegido({
       </section>
     );
   if (acesso.oficina?.modulos?.[moduloDoRecurso(recurso) || ""] === "leitura")
-    return <><p className="nota-demo" role="status">Acesso somente para consulta. Alterações são feitas pelos responsáveis autorizados.</p>{children}</>;
+    return (
+      <>
+        <p className="nota-demo" role="status">
+          Acesso somente para consulta. Alterações são feitas pelos responsáveis
+          autorizados.
+        </p>
+        {children}
+      </>
+    );
   return children;
 }

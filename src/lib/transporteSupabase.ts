@@ -3,10 +3,19 @@ export function criarTransporteSupabase(
   origemSupabase: string,
   caminhoProxy: string | undefined,
   fetchOriginal: typeof fetch = globalThis.fetch.bind(globalThis),
+  limiteAuthMs = 10_000,
 ): typeof fetch {
   const origem = new URL(origemSupabase).origin;
   return (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    // A renovação começa antes de INITIAL_SESSION. Sem prazo, uma conexão presa
+    // impede o evento e deixa toda a aplicação esperando indefinidamente.
+    if (url.origin === origem && url.pathname.startsWith("/auth/v1/")) {
+      const sinal =
+        init?.signal ?? (input instanceof Request ? input.signal : undefined);
+      const prazo = AbortSignal.timeout(limiteAuthMs);
+      init = { ...init, signal: sinal ? AbortSignal.any([sinal, prazo]) : prazo };
+    }
     if (
       !caminhoProxy ||
       url.origin !== origem ||

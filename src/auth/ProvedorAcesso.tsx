@@ -6,6 +6,12 @@ import {
 import { nomeOficinaDemo } from "../lib/armazenamentoLocal";
 import { consultarSegundoFator } from "../services/segurancaConta";
 import { repetirConsultaAcesso } from "./repeticaoConsultaAcesso";
+import {
+  erroEsperaSessao,
+  limiteEsperaSessao,
+  limitarEsperaSessao,
+} from "./esperaSessao";
+import { registrarDiagnostico } from "../lib/diagnosticos";
 import { guardarPermissoesOffline } from "./permissoes";
 import { ramoValido, ramos, type Ramo } from "../lib/ramos";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -28,6 +34,8 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
   const [sessao, setSessao] = useState<Session | null>(null);
   const usuarioDaSessao = useRef<string | null | undefined>(undefined);
   const [iniciando, setIniciando] = useState(true);
+  const [erroSessao, setErroSessao] = useState<Error | null>(null);
+  const [tentativaSessao, repetirSessao] = useState(0);
   const [demo, setDemo] = useState(
     () => !supabase || sessionStorage.getItem("patio_demo") === "sim",
   );
@@ -57,7 +65,17 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!supabase) return;
+    let ativo = true;
+    const prazo = window.setTimeout(() => {
+      if (!ativo) return;
+      const erro = erroEsperaSessao();
+      registrarDiagnostico("consulta", erro);
+      setErroSessao(erro);
+      setIniciando(false);
+    }, limiteEsperaSessao);
     const { data } = supabase.auth.onAuthStateChange((_evento, sessaoNova) => {
+      if (!ativo) return;
+      window.clearTimeout(prazo);
       const usuario = sessaoNova?.user.id ?? null;
       // Logout em outra aba e troca de conta também precisam descartar o cache.
       // A renovação do token do mesmo usuário preserva os formulários em andamento.
@@ -65,10 +83,25 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
         cache.clear();
       usuarioDaSessao.current = usuario;
       setSessao(sessaoNova);
+      setErroSessao(null);
       setIniciando(false);
     });
-    return () => data.subscription.unsubscribe();
-  }, [cache]);
+    return () => {
+      ativo = false;
+      window.clearTimeout(prazo);
+      data.subscription.unsubscribe();
+    };
+  }, [cache, tentativaSessao]);
+  useEffect(() => {
+    if (!erroSessao) return;
+    const retomar = () => {
+      setErroSessao(null);
+      setIniciando(true);
+      repetirSessao((n) => n + 1);
+    };
+    window.addEventListener("online", retomar);
+    return () => window.removeEventListener("online", retomar);
+  }, [erroSessao]);
   const seguranca = useQuery({
     queryKey: ["seguranca-sessao", sessao?.user.id],
     enabled: !!sessao && !demo,
@@ -86,10 +119,12 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
       !seguranca.data.exigido &&
       !seguranca.isError,
     queryFn: async ({ signal }) => {
-      const { data, error, status } = await supabase!
-        .rpc("consultar_meu_acesso")
-        .abortSignal(AbortSignal.any([signal, AbortSignal.timeout(10_000)]))
-        .retry(false);
+      const { data, error, status } = await limitarEsperaSessao(
+        supabase!
+          .rpc("consultar_meu_acesso")
+          .abortSignal(AbortSignal.any([signal, AbortSignal.timeout(10_000)]))
+          .retry(false),
+      );
       if (error) throw Object.assign(error, { status });
       return data as OficinaAcesso[];
     },
@@ -120,15 +155,27 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
   const oficinas = demo ? oficinasDemo : consulta.isError ? [] : (consulta.data ?? []);
   const oficina = resolverEmpresa(oficinas, selecionada);
   const versaoPermissoes = useRef("");
-  const assinaturaPermissoes = JSON.stringify(oficinas.map(o => [o.id, o.perfil, o.recursos, o.modulos, o.funcionario_id]));
+  const assinaturaPermissoes = JSON.stringify(
+    oficinas.map((o) => [o.id, o.perfil, o.recursos, o.modulos, o.funcionario_id]),
+  );
   useEffect(() => {
     if (demo || !sessao?.user.id || !consulta.data || consulta.isError) return;
     guardarPermissoesOffline(sessao.user.id, consulta.data);
     if (versaoPermissoes.current && versaoPermissoes.current !== assinaturaPermissoes) {
-      cache.removeQueries({ predicate: q => !["acesso", "seguranca-sessao"].includes(String(q.queryKey[0])) });
+      cache.removeQueries({
+        predicate: (q) =>
+          !["acesso", "seguranca-sessao"].includes(String(q.queryKey[0])),
+      });
     }
     versaoPermissoes.current = assinaturaPermissoes;
-  }, [demo, sessao?.user.id, consulta.data, consulta.isError, assinaturaPermissoes, cache]);
+  }, [
+    demo,
+    sessao?.user.id,
+    consulta.data,
+    consulta.isError,
+    assinaturaPermissoes,
+    cache,
+  ]);
   return (
     <ContextoAcesso.Provider
       value={{
@@ -141,14 +188,15 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
         carregando:
           !demo &&
           !!supabase &&
+          !erroSessao &&
           (iniciando ||
             (!!sessao &&
               !seguranca.isError &&
               (seguranca.isPending ||
                 (!seguranca.data?.exigido && consulta.isPending)))),
         erro:
-          !demo && (seguranca.isError || consulta.isError)
-            ? erroPublico(seguranca.error || consulta.error)
+          !demo && (erroSessao || seguranca.isError || consulta.isError)
+            ? erroPublico(erroSessao || seguranca.error || consulta.error)
             : "",
         permite: (recurso) => !!oficina?.recursos.includes(recurso),
         selecionarOficina,
@@ -199,6 +247,12 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
         atualizar: demo
           ? async () => undefined
           : async () => {
+              if (erroSessao) {
+                setErroSessao(null);
+                setIniciando(true);
+                repetirSessao((n) => n + 1);
+                return;
+              }
               await seguranca.refetch();
               return consulta.refetch();
             },

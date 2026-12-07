@@ -3,7 +3,9 @@ export function repetirConsultaAcesso(tentativas: number, erro: unknown): boolea
   if (tentativas >= 2 || !erro || typeof erro !== "object") return false;
   const e = erro as { code?: string; status?: number; name?: string; message?: string };
   if (
-    ["42501", "PT403", "PGRST301", "PGRST302", "PGRST303"].includes(e.code || "") ||
+    ["AUTH0", "42501", "PT403", "PGRST301", "PGRST302", "PGRST303"].includes(
+      e.code || "",
+    ) ||
     e.status === 401 ||
     e.status === 403
   )

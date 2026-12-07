@@ -2,6 +2,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarTransporteSupabase } from '../src/lib/transporteSupabase.ts';
 const origem='https://projeto.supabase.co';
+
+test('renovação sem resposta é cancelada, tanto no proxy quanto na conexão direta',async()=>{
+ for(const proxy of ['/_supabase','']){
+  let chamadas=0;
+  const f=criarTransporteSupabase(origem,proxy,async(_u,o)=>new Promise((_,reject)=>{
+    chamadas++;o.signal.addEventListener('abort',()=>reject(o.signal.reason),{once:true});
+  }),20);
+  // Mantém o processo vivo: AbortSignal.timeout não deve segurar o Node sozinho.
+  const vivo=setTimeout(()=>{},1000);
+  try{await assert.rejects(f(origem+'/auth/v1/token?grant_type=refresh_token',{method:'POST',body:'token-ficticio'}),e=>e.name==='TimeoutError');assert.equal(chamadas,1);}finally{clearTimeout(vivo)}
+ }
+});
+test('cancelamento explícito de Auth mantém prioridade e não altera o corpo',async()=>{
+ const controller=new AbortController();let options;
+ const f=criarTransporteSupabase(origem,'/_supabase',async(_u,o)=>{options=o;return new Response('{}')});
+ await f(origem+'/auth/v1/token',{signal:controller.signal,method:'POST',body:'ficticio'});
+ controller.abort();assert.equal(options.signal.aborted,true);assert.equal(options.body,'ficticio');
+});
 test('REST preserva POST, JSON, parâmetros, autorização e sinal; não envia cookies nem usa cache',async()=>{
  const calls=[];const sinal=new AbortController();const body=JSON.stringify({nome:'Teste & valor',valor:12.34});
  const f=criarTransporteSupabase(origem,'/_supabase',async(...a)=>{calls.push(a);return new Response('{}')});
