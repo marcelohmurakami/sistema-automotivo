@@ -146,6 +146,7 @@ export function ExigirSessao() {
             </button>
           )}
           {erroSaida && <p role="alert">{erroSaida}</p>}
+          <a href="/recuperar.html">Verificar conexão e atualizar aplicativo</a>
         </section>
       </main>
     );

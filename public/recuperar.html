@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Recuperar acesso · Pátio</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#17201b;color:#e6eee8;font:16px/1.5 system-ui,sans-serif}main{max-width:620px;margin:8vh auto;padding:26px}h1{font-size:28px;line-height:1.2;margin:8px 0 14px}.marca{color:#d6f777;font-weight:700;letter-spacing:.15em;font-size:13px}p{color:#b5c3ba}section{border:1px solid #3a483d;border-radius:16px;padding:20px;margin:24px 0;background:#202b23}.linha{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #354139}.linha:last-child{border:0}.linha strong{text-align:right;overflow-wrap:anywhere}.bom{color:#a8dfb9}.falha{color:#ffd09b}button,a{font:inherit}button{min-height:48px;padding:12px 18px;border:1px solid #526244;border-radius:12px;cursor:pointer;color:#17201b;background:#d6f777;font-weight:700;width:100%;margin-top:10px}button:disabled{opacity:.55;cursor:wait}.secundario{background:transparent;color:#e6eee8}a{color:#d6f777}details{margin:26px 0}summary{cursor:pointer}textarea{width:100%;min-height:180px;margin-top:12px;background:#121b16;color:#d5dfd8;border:1px solid #435146;border-radius:8px;padding:12px;font-size:12px}#mensagem{min-height:24px}.nota{font-size:14px}footer{margin-top:20px}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a7cf8c;outline-offset:3px}@media(max-width:480px){main{margin:20px auto;padding:20px}h1{font-size:25px}section{padding:14px}}
+  </style>
+</head>
+<body><main>
+  <span class="marca">PÁTIO</span>
+  <h1>Vamos recuperar o acesso</h1>
+  <p>Abra esta página no mesmo navegador em que o sistema está travado.</p>
+  <section aria-label="Verificação de acesso">
+    <div class="linha"><span>Site</span><strong id="site">Verificando…</strong></div>
+    <div class="linha"><span>Conexão com a conta</span><strong id="conta">Verificando…</strong></div>
+    <div class="linha"><span>Versão disponível</span><strong id="versao">Verificando…</strong></div>
+  </section>
+  <p id="mensagem" role="status" aria-live="polite"></p>
+  <button id="atualizar" disabled>Atualizar aplicativo e abrir</button>
+  <p class="nota">Mantém seu login, fotos e registros salvos neste aparelho. Não apaga dados.</p>
+  <button id="verificar" class="secundario">Verificar novamente</button>
+  <details><summary>Informações para o suporte</summary><textarea id="diagnostico" readonly aria-label="Diagnóstico sem dados pessoais"></textarea><button id="copiar" class="secundario">Copiar diagnóstico</button></details>
+  <footer><a href="/">Voltar ao sistema</a></footer>
+  <noscript><p>Ative o JavaScript para verificar e atualizar o aplicativo.</p></noscript>
+</main><script type="module" src="/recuperar.js?v=20261207"></script></body>
+</html>

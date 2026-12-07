@@ -20,6 +20,14 @@
   ],
   "headers": [
     {
+      "source": "/recuperar(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
       "source": "/_supabase/:path*",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },
