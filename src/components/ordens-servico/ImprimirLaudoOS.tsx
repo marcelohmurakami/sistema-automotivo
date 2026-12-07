@@ -39,6 +39,7 @@ export function ImprimirLaudoOS({
       setOcupado(false);
     }
   }
+  if (!a.permite("technical_reports")) return null;
   return (
     <>
       <button

@@ -234,20 +234,20 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
         </footer>
       </div>
       <nav className="navegacao-inferior" aria-label="Atalhos do celular">
-        <NavLink to="/" end>
+        {a.permite("production_board") && <NavLink to="/" end>
           <LayoutGrid size={21} />
           <span>Painel</span>
-        </NavLink>
+        </NavLink>}
         {a.permite("work_orders") && (
           <NavLink to="/atendimentos">
             <ClipboardList size={21} />
             <span>{manutencao || limpeza ? "Serviços" : "Reparos"}</span>
           </NavLink>
         )}
-        <NavLink to="/clientes">
+        {a.permite("customers") && <NavLink to="/clientes">
           <Users size={21} />
           <span>Clientes</span>
-        </NavLink>
+        </NavLink>}
         <button onClick={() => setAberto(true)} aria-label="Abrir todas as opções">
           <Menu size={21} />
           <span>Mais</span>

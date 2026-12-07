@@ -1,6 +1,5 @@
 import { novoId } from "../lib/uuid";
 import { rpc } from "../lib/rpc";
-import { supabase } from "../lib/supabase";
 import { consultarOS, salvarOS, type OrdemServico } from "./ordensServico";
 
 // O RPC existente substitui estes campos mesmo quando não vêm no pedido.
@@ -52,20 +51,11 @@ export async function consultarEdicaoRapidaMapa(
   signal?: AbortSignal,
 ): Promise<DadosEdicaoMapa> {
   if (demo) return consultarOS(true, oficina, id, signal);
-  if (!supabase) throw new Error("Conexão indisponível.");
   // Só carrega os campos necessários quando o usuário abre um atalho.
   // Fotos, itens e histórico não participam desta consulta.
-  let consulta = supabase
-    .from("ordens_servico")
-    .select(
-      ["id", "revisao", "situacao", "tipo_servico", ...camposPreservadosMapa].join(","),
-    )
-    .eq("oficina_id", oficina)
-    .eq("id", id);
-  if (signal) consulta = consulta.abortSignal(signal);
-  const { data, error } = await consulta.single();
-  if (error) throw error;
-  return data as unknown as DadosEdicaoMapa;
+  const data = await rpc<DadosEdicaoMapa | null>("consultar_atalho_os", { p_oficina: oficina, p_os: id }, signal);
+  if (!data) throw new Error("OS indisponível para este acesso.");
+  return data;
 }
 
 export async function salvarEdicaoRapidaMapa(

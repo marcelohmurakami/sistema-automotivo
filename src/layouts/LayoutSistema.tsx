@@ -1,5 +1,6 @@
 import { FaixaLembretesFinanceiros } from "../components/financeiro/FaixaLembretesFinanceiros";
 import { MarcaEmpresa } from "../components/MarcaEmpresa";
+import { podeAlterar } from "../auth/permissoes";
 import { useAcesso } from "../auth/contexto";
 import { termosBuscaCompras } from "../lib/navegacaoCompras";
 import { AcessoRapido } from "../components/AcessoRapido";
@@ -131,6 +132,8 @@ const navegacao = [
     recurso: "customers",
   },
 ];
+import { recursoPorRota } from "../lib/planosAcesso";
+for (const item of navegacao) item.recurso = recursoPorRota[item.rota] || item.recurso;
 const paginasAuxiliares: Record<string, string> = {
   "/equipe": "Minha equipe",
   "/planos": "Seu plano",
@@ -143,6 +146,7 @@ const paginasAuxiliares: Record<string, string> = {
 export function LayoutSistema() {
   const acesso = useAcesso();
   const tema = useTema();
+  const administra = acesso.oficina?.perfil !== "staff" && acesso.oficina?.modulos?.administracao !== "nenhum";
   const [menuAberto, setMenuAberto] = useState(false);
   const [buscaMenu, setBuscaMenu] = useState("");
   const local = useLocation(),
@@ -159,7 +163,7 @@ export function LayoutSistema() {
     window.scrollTo(0, 0);
   }, [pagina]);
   const abrirOrcamento = () => {
-    if (!acesso.permite("quotes")) {
+    if (!podeAlterar(acesso, "quotes")) {
       navegar("/planos");
       return;
     }
@@ -208,12 +212,12 @@ export function LayoutSistema() {
   ];
   const opcoesBusca = [
     ...navegacao,
-    {
+    ...(administra ? [{
       rota: "/configuracoes",
       nome: "Configurações",
       icone: Settings2,
       recurso: "",
-    },
+    }] : []),
     { rota: "/planos", nome: "Meu plano", icone: ShieldCheck, recurso: "" },
     ...(acesso.oficina?.perfil === "owner"
       ? [{ rota: "/equipe", nome: "Minha equipe", icone: Users, recurso: "" }]
@@ -230,6 +234,7 @@ export function LayoutSistema() {
     recurso,
   }: (typeof navegacao)[number]) => {
     const liberado = !recurso || acesso.permite(recurso);
+    if (!liberado) return null;
     return (
       <NavLink
         key={rota}
@@ -323,10 +328,10 @@ export function LayoutSistema() {
               <span>Histórico importado</span>
             </NavLink>
           )}
-          <NavLink to="/configuracoes" onClick={fecharMenu}>
+          {administra && <NavLink to="/configuracoes" onClick={fecharMenu}>
             <Settings2 size={18} />
             <span>Configurações</span>
-          </NavLink>
+          </NavLink>}
           {acesso.oficina?.perfil === "owner" && (
             <NavLink to="/equipe" onClick={fecharMenu}>
               <Users size={18} />
@@ -410,15 +415,15 @@ export function LayoutSistema() {
         </footer>
       </div>
       <nav className="navegacao-inferior" aria-label="Atalhos do celular">
-        <NavLink to="/" end>
+        {acesso.permite("production_board") && <NavLink to="/" end>
           <LayoutGrid size={21} />
           <span>Oficina</span>
-        </NavLink>
-        <NavLink to={acesso.permite("work_orders") ? "/ordens-servico" : "/catalogo"}>
+        </NavLink>}
+        {(acesso.permite("work_orders") || acesso.permite("catalog")) && <NavLink to={acesso.permite("work_orders") ? "/ordens-servico" : "/catalogo"}>
           <ClipboardList size={21} />
           <span>{acesso.permite("work_orders") ? "Serviços" : "Catálogo"}</span>
-        </NavLink>
-        {acesso.permite("quotes") && (
+        </NavLink>}
+        {podeAlterar(acesso, "quotes") && (
           <button
             className="atalho-novo"
             onClick={abrirOrcamento}
@@ -428,10 +433,10 @@ export function LayoutSistema() {
             <span>Orçamento</span>
           </button>
         )}
-        <NavLink to="/clientes">
+        {acesso.permite("customers") && <NavLink to="/clientes">
           <Users size={21} />
           <span>Clientes</span>
-        </NavLink>
+        </NavLink>}
         <button onClick={() => setMenuAberto(true)}>
           <Menu size={21} />
           <span>Mais</span>

@@ -48,6 +48,7 @@ export const estadosAgenda = {
   faltou: "Não compareceu",
 };
 export type AtendimentoServico = {
+  responsavel_usuario_id?: string | null;
   mostrar_desconto_nota?: boolean;
   retorno_agendado?: boolean;
   compartilhado_cliente?: boolean;

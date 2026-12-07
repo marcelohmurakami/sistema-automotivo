@@ -79,6 +79,7 @@ export type OrdemServico = {
   };
   prioridade: string;
   responsavel: string | null;
+  responsavel_usuario_id?: string | null;
   queixa_cliente: string | null;
   diagnostico: string | null;
   codigos_falha?: string | null;

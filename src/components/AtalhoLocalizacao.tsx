@@ -9,7 +9,7 @@ const Painel = lazy(() =>
 export function AtalhoLocalizacao({ tipo, id }: VinculoFisico) {
   const a = useAcesso();
   const [aberto, setAberto] = useState(false);
-  if (!a.permite("work_orders")) return null;
+  if (!a.permite("locations")) return null;
   return (
     <>
       <button

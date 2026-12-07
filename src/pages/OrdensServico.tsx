@@ -1,3 +1,5 @@
+import { podeAlterar } from "../auth/permissoes";
+import { ResponsavelDocumento } from "../components/equipe/ResponsavelDocumento";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 const FormularioOS = componenteSobDemanda(async () => ({
   default: (await import("../components/ordens-servico/FormularioOS")).FormularioOS,
@@ -232,6 +234,7 @@ export function OrdensServico() {
   const acesso = useAcesso(),
     qc = useQueryClient(),
     oficina = acesso.oficina?.id ?? "";
+  const podeEditar = podeAlterar(acesso, "work_orders") && acesso.oficina?.perfil !== "staff";
   const [busca, setBusca] = useState(""),
     [filtro, setFiltro] = useState(""),
     [pagina, setPagina] = useState(0);
@@ -383,6 +386,7 @@ export function OrdensServico() {
     ) : null;
   }
   function abrirEditor(atual?: OrdemServico) {
+    if (!podeEditar) return;
     setEdicao(atual);
     setChave(novoId());
     setErro("");
@@ -462,6 +466,7 @@ export function OrdensServico() {
         </div>
         <button
           className="botao-primario"
+          disabled={!podeEditar}
           data-preparar-modulo="formularioOS"
           onClick={() => abrirEditor()}
         >
@@ -924,7 +929,7 @@ export function OrdensServico() {
         </form>
       </Dialogo>
       <Dialogo
-        aberto={editor}
+        aberto={editor && podeEditar}
         fechar={() => {
           if (!ocupado) {
             setEditor(false);
@@ -1056,8 +1061,9 @@ export function OrdensServico() {
         complementoCabecalho={
           o &&
           !encerrada &&
-          !o.arquivado_em && (
+          !o.arquivado_em && podeAlterar(acesso, "work_orders") && (
             <AndamentoOS
+              podeEntregar={acesso.oficina?.perfil !== "staff"}
               key={o.id}
               os={o}
               ocupado={ocupado}
@@ -1247,6 +1253,7 @@ export function OrdensServico() {
               )}
               {aba === "atendimento" && (
                 <ResumoOS
+                  responsavel={<ResponsavelDocumento id={o.id} revisao={o.revisao} usuario={o.responsavel_usuario_id} />}
                   os={o}
                   verSecao={setAba}
                   permitePagamento={

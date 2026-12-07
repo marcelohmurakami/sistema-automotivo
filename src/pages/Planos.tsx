@@ -5,11 +5,23 @@ import { CobrancaAssinatura } from "../components/CobrancaAssinatura";
 import "./Planos.css";
 import { useAcesso, nomesPlanos, recursosPorPlano, type Plano } from "../auth/contexto";
 const descricoes: Record<string, string> = {
-  customers: "Clientes e veículos",
+  customers: "Clientes e veículos (sem conta financeira)",
   catalog: "Peças e serviços",
-  reports: "Relatórios e histórico de gestão",
+  reports: "Relatórios de gestão",
+  history: "Histórico",
+  customer_accounts: "Contas dos clientes e abatimentos",
+  employees: "Funcionários",
+  locations: "Localização e etiquetas",
+  purchasing: "Compras e reposição",
+  suppliers: "Fornecedores",
+  technical_reports: "Laudos técnicos",
+  warranty: "Qualidade e garantia",
+  scheduling: "Agenda",
+  offline: "Trabalhar sem internet",
+  contracts: "Contratos preventivos",
+  opportunities: "Clientes para contatar",
   finance: "Financeiro integrado à OS",
-  inventory: "Estoque integrado à OS",
+  inventory: "Estoque simples: entrada manual e baixa na OS",
   simple_notes: "Notas de atendimento",
   quotes: "Orçamentos",
   work_orders: "Ordens de serviço",
@@ -122,15 +134,11 @@ export function Planos() {
               {plano === "basic"
                 ? "O essencial para organizar o atendimento."
                 : plano === "intermediate"
-                  ? "Controle do orçamento até a entrega."
-                  : "Sua empresa conectada ao cliente."}
+                  ? "Tudo do Básico, mais gestão da empresa."
+                  : "Tudo do Intermediário, mais integração e automação."}
             </p>
             <ul>
-              {recursosPorPlano[plano]
-                .filter(
-                  (recurso) => !servicos || !["automations", "ai"].includes(recurso),
-                )
-                .map((recurso) => (
+              {recursosPorPlano[plano].filter(recurso => plano === "basic" || !(recursosPorPlano[plano === "complete" ? "intermediate" : "basic"] as string[]).includes(recurso)).map((recurso) => (
                   <li key={recurso}>
                     <Check size={16} />
                     {(servicos && descricoesServicos[recurso]) || descricoes[recurso]}

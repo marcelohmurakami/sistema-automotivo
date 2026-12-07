@@ -1,5 +1,4 @@
 import { rpc } from "../lib/rpc";
-import { supabase } from "../lib/supabase";
 import type { OrdemNoMapa } from "../lib/mapaOficina";
 import { destinoNoMapa, type DirecaoMapa } from "../lib/movimentacaoMapa";
 import { consultarOS, operarOS } from "./ordensServico";
@@ -51,24 +50,12 @@ export async function consultarMapaOficina(
   signal?: AbortSignal,
 ): Promise<OrdemNoMapa[]> {
   if (demo) return JSON.parse(localStorage.getItem("patio_os_v1") || "[]");
-  if (!supabase) throw new Error("Conexão com o banco não configurada.");
   const ordens: OrdemNoMapa[] = [];
   let cursor: string | undefined;
   for (;;) {
-    let consulta = supabase
-      .from("ordens_servico")
-      .select(
-        "id,numero,revisao,situacao,tipo_servico,veiculo_id,dados_cliente,dados_veiculo,responsavel,queixa_cliente,recebido_em,entrega_prevista_em,paradas:paradas_ordem_servico(id,motivo,detalhes,encerrado_em)",
-      )
-      .eq("oficina_id", oficina)
-      .in("situacao", ["open", "in_progress", "quality_check", "ready"])
-      .order("id")
-      .limit(200);
-    if (cursor) consulta = consulta.gt("id", cursor);
-    if (signal) consulta = consulta.abortSignal(signal);
-    const { data, error } = await consulta;
-    if (error) throw error;
-    const pagina = data as OrdemNoMapa[];
+    const pagina = await rpc<OrdemNoMapa[]>("consultar_mapa_acesso", {
+      p_oficina: oficina, p_apos: cursor || null,
+    }, signal);
     ordens.push(...pagina);
     if (pagina.length < 200) return ordens;
     cursor = pagina[pagina.length - 1].id;

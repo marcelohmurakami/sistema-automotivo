@@ -93,7 +93,7 @@ export const atalhosOficina: AtalhoOficina[] = [
   {
     nome: "Agenda e revisões",
     rota: "/produtividade",
-    recurso: "work_orders",
+    recurso: "scheduling",
     termos: "agendar horário compromisso",
   },
   {
@@ -107,11 +107,13 @@ export function filtrarAtalhos(
   busca: string,
   permite: (recurso: string) => boolean,
   gerente: boolean,
+  podeEscrever: (recurso: string) => boolean = permite,
 ) {
   const termos = normalizarAtalho(busca).split(/\s+/).filter(Boolean);
   return atalhosOficina.filter(
     (a) =>
       permite(a.recurso) &&
+      (!/[?&](nova|novo)=/.test(a.rota) || (gerente && podeEscrever(a.recurso))) &&
       (!a.gerencia || gerente) &&
       (a.rota !== "/relatorios?aba=financeiro" || permite("finance")) &&
       termos.every((t) =>

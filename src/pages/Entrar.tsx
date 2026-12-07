@@ -168,6 +168,7 @@ export function ExigirSessao() {
     />
   );
 }
+import { recursoPorRota, moduloDoRecurso } from "../lib/planosAcesso";
 export function RecursoProtegido({
   recurso,
   children,
@@ -178,6 +179,8 @@ export function RecursoProtegido({
   prototipo?: boolean;
 }) {
   const acesso = useAcesso();
+  const local = useLocation();
+  recurso = recursoPorRota[local.pathname] || recurso;
   if (acesso.oficina?.perfil === "staff" && ["finance", "reports"].includes(recurso))
     return (
       <section className="estado-acesso">
@@ -193,9 +196,9 @@ export function RecursoProtegido({
     return (
       <section className="estado-acesso">
         <LockKeyhole size={32} />
-        <h1>Este recurso não está disponível no seu plano.</h1>
+        <h1>Este recurso não está disponível para seu acesso.</h1>
         <p>
-          Consulte os recursos contratados e a situação da assinatura da sua empresa.
+          O acesso depende do plano da empresa e das permissões definidas pelo proprietário.
         </p>
         <Link className="botao-primario" to="/planos">
           Ver meu plano
@@ -216,5 +219,7 @@ export function RecursoProtegido({
         </Link>
       </section>
     );
+  if (acesso.oficina?.modulos?.[moduloDoRecurso(recurso) || ""] === "leitura")
+    return <><p className="nota-demo" role="status">Acesso somente para consulta. Alterações são feitas pelos responsáveis autorizados.</p>{children}</>;
   return children;
 }

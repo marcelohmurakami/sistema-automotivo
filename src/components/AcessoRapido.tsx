@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
+import { podeAlterar } from "../auth/permissoes";
 import { useAcesso } from "../auth/contexto";
 import { filtrarAtalhos } from "../lib/atalhosOficina";
 import { Dialogo } from "./Dialogo";
@@ -14,7 +15,7 @@ export function AcessoRapido() {
   const input = useRef<HTMLInputElement>(null),
     lista = useRef<HTMLDivElement>(null);
   const gerente = a.oficina?.perfil === "owner" || a.oficina?.perfil === "manager";
-  const opcoes = filtrarAtalhos(busca, a.permite, gerente);
+  const opcoes = filtrarAtalhos(busca, a.permite, gerente, recurso => podeAlterar(a, recurso));
   const escolhido = Math.min(ativo, Math.max(0, opcoes.length - 1));
   function ir(rota: string) {
     setAberto(false);

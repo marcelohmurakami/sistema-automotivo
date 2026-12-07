@@ -1,3 +1,4 @@
+import { podeAlterar } from "../../auth/permissoes";
 import { AjudaContextual } from "../AjudaContextual";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export function FichaServico({
               <dt>Preço de venda</dt>
               <dd>{dinheiro(i.preco_padrao_centavos)}</dd>
             </div>
-            {a.oficina?.perfil !== "staff" && (
+            {a.permite("finance") && a.oficina?.perfil !== "staff" && (
               <>
                 <div>
                   <dt>Custo direto</dt>
@@ -123,8 +124,8 @@ export function FichaServico({
               custos da OS. O preço cobrado do cliente não muda.
             </p>
           </AjudaContextual>
-          <button className="botao-primario" onClick={() => editar(i)}>
-            Editar serviço e custos
+          <button className="botao-primario" disabled={!podeAlterar(a, "catalog")} onClick={() => editar(i)}>
+            Editar serviço
           </button>
         </div>
       )}

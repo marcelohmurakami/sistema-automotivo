@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
+import { podeAlterar } from "../auth/permissoes";
 import { useAcesso } from "../auth/contexto";
 import { AvisoOSPronta } from "./AvisoOSPronta";
 import { AvisoAtendimentoConcluido } from "./AvisoAtendimentoConcluido";
@@ -32,7 +33,7 @@ export function ProvedorPagamentoAposRegistro({ children }: { children: ReactNod
     "pagamento",
   );
   const registro = solicitacao?.registro;
-  const permitido = acesso.permite("finance") && acesso.oficina?.perfil !== "staff";
+  const permitido = podeAlterar(acesso, "finance") && acesso.oficina?.perfil !== "staff";
   function finalizar() {
     if (finalizada.current) return;
     finalizada.current = true;

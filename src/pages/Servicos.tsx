@@ -1,3 +1,4 @@
+import { podeAlterar } from "../auth/permissoes";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 import { AtalhoRegistro } from "../components/AtalhoRegistro";
 import { IconeTipoServico } from "../components/TipoServico";
@@ -197,6 +198,7 @@ export function Servicos({ tela }: { tela: string }) {
   const editor: Editor | null =
     editorLocal || (reservaLink ? { tipo: "agenda", item: reservaLink } : null);
   function setEditor(e: Editor | null) {
+    if (e && (!podeAlterar(a, e.tipo === "objeto" ? "customers" : e.tipo === "agenda" || e.tipo === "recurso" ? "scheduling" : tela === "/orcamentos" ? "quotes" : "work_orders") || a.oficina?.perfil === "staff")) return;
     setEditorLocal(e);
     if (
       !e &&
@@ -310,7 +312,7 @@ export function Servicos({ tela }: { tela: string }) {
     abrir(criarEditorAtendimento());
   }
   // O atalho da ficha abre o formulário uma vez, preservando a seleção do cliente.
-  if (params.get("novo") === "1" && ultimoAtalho !== local.key) {
+  if (params.get("novo") === "1" && ultimoAtalho !== local.key && podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") && a.oficina?.perfil !== "staff") {
     setUltimoAtalho(local.key);
     setEditorLocal(criarEditorAtendimento());
   }
@@ -403,6 +405,7 @@ export function Servicos({ tela }: { tela: string }) {
           podeOrdens && (
             <button
               className="botao-primario"
+              disabled={!podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") || a.oficina?.perfil === "staff"}
               data-preparar-modulo="formularioServico"
               onClick={() => novoAtendimento()}
             >

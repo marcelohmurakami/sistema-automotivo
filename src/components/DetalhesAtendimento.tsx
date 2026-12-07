@@ -1,3 +1,4 @@
+import { podeAlterar } from "../auth/permissoes";
 import { useBuscaDebounced } from "../lib/useBuscaDebounced";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 const OcorrenciasAtendimento = componenteSobDemanda(async () => ({
@@ -41,6 +42,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAcesso } from "../auth/contexto";
+import { ResponsavelDocumento } from "./equipe/ResponsavelDocumento";
 import { interfaceRamo } from "../lib/interfaceRamo";
 import { usePagamentoAposRegistro } from "../lib/pagamentoAposRegistro";
 import {
@@ -115,7 +117,7 @@ export function DetalhesAtendimento({
   const perguntarPagamento = usePagamentoAposRegistro();
   const trava = useRef(false);
   function iniciarOperacao() {
-    if (trava.current || ocupado) return false;
+    if (!podeAlterar(acesso, "work_orders") || trava.current || ocupado) return false;
     trava.current = true;
     setOcupado(true);
     setErro("");
@@ -230,12 +232,12 @@ export function DetalhesAtendimento({
       ? [["aprovacao", "Aprovação / link do cliente"]]
       : []),
     ["itens", interfaceAtual.assistencia ? "Serviços e peças" : "Serviços e materiais"],
-    ["equipe", "Equipe e horas"],
+    ...(acesso.permite("employees") ? [["equipe", "Equipe e horas"]] : []),
     ...(gerente && acesso.permite("finance") && a && ordemComCusteio(a)
       ? [["lucro", "Lucro e custos"]]
       : []),
     ...(acesso.permite("service_media") ? [["fotos", "Fotos antes e depois"]] : []),
-    ...(gerente ? [["qualidade", "Garantia e retrabalho"]] : []),
+    ...(gerente && acesso.permite("warranty") ? [["qualidade", "Garantia e retrabalho"]] : []),
     ["historico", "Histórico"],
     ["tecnica", "Ficha técnica e diagnóstico"],
   ];
@@ -363,6 +365,7 @@ export function DetalhesAtendimento({
             )}
             {aba === "resumo" && (
               <>
+                <ResponsavelDocumento id={a.id} revisao={a.revisao} usuario={a.responsavel_usuario_id} />
                 <div className="atendimento-resumo">
                   <div>
                     <span>
@@ -435,7 +438,7 @@ export function DetalhesAtendimento({
                         : "Concluir serviço"}
                     </button>
                   )}
-                  <button disabled={ocupado || q.isFetching} onClick={() => editar(a)}>
+                  <button disabled={ocupado || q.isFetching || !podeAlterar(acesso, "work_orders") || !gerente} onClick={() => editar(a)}>
                     Editar ficha e dados
                   </button>
                   <button onClick={() => void imprimir("tecnica")}>

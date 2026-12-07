@@ -8,6 +8,7 @@ import { LayoutSistema } from "./LayoutSistema";
 import { EstruturaAssistencia } from "./EstruturaAssistencia";
 import { RecursoProtegido } from "../pages/Entrar";
 import { AcessoAssistente } from "../components/AcessoAssistente";
+import { recursoPorRota } from "../lib/planosAcesso";
 import "../pages/Servicos.css";
 const Servicos = lazy(() =>
   import("../pages/Servicos").then((m) => ({ default: m.Servicos })),
@@ -49,6 +50,13 @@ const modulos = [
 ];
 export function LayoutPorRamo() {
   const a = useAcesso();
+  const local = useLocation();
+  const recurso = recursoPorRota[local.pathname];
+  const restrito = ["/equipe", "/dados-seguranca"].includes(local.pathname)
+    ? a.oficina?.perfil !== "owner"
+    : local.pathname === "/configuracoes" &&
+      (a.oficina?.perfil === "staff" || a.oficina?.modulos?.administracao === "nenhum");
+  if (restrito) return <section className="estado-acesso"><h1>Acesso restrito</h1><p>Fale com o proprietário para alterar as permissões.</p></section>;
   const layout =
     !a.oficina?.ramo || a.oficina.ramo === "automotivo" ? (
       <LayoutSistema />
@@ -57,7 +65,7 @@ export function LayoutPorRamo() {
     );
   return (
     <ProvedorLembretesFinanceiros key={`${a.demo}:${a.usuario}:${a.oficina?.id}`}>
-      {layout}
+      {recurso ? <RecursoProtegido recurso={recurso}>{layout}</RecursoProtegido> : layout}
       {a.oficina && a.permite("ai") && (
         <AcessoAssistente key={`${a.usuario}:${a.oficina.id}`} />
       )}

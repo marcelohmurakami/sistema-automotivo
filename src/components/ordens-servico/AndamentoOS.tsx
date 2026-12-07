@@ -14,6 +14,7 @@ export function AndamentoOS({
   avancar,
   operar,
   limparErro,
+  podeEntregar = true,
 }: {
   os: OrdemServico;
   ocupado: boolean;
@@ -21,6 +22,7 @@ export function AndamentoOS({
   avancar: (situacao: string) => void;
   operar: (acao: AcaoRapidaMapa) => Promise<boolean>;
   limparErro: () => void;
+  podeEntregar?: boolean;
 }) {
   const [pausando, setPausando] = useState(false);
   const [motivo, setMotivo] = useState("parts");
@@ -82,7 +84,7 @@ export function AndamentoOS({
               <Play size={17} aria-hidden="true" /> Retomar serviço
             </button>
           ) : (
-            proxima && (
+            proxima && (proxima[0] !== "delivered" || podeEntregar) && (
               <button
                 className="botao-primario"
                 disabled={ocupado}

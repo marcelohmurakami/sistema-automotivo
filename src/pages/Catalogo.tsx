@@ -1,3 +1,4 @@
+import { podeAlterar } from "../auth/permissoes";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 const ImportarCadastros = componenteSobDemanda(async () => ({
   default: (await import("../components/ImportarCadastros")).ImportarCadastros,
@@ -516,7 +517,7 @@ export function Catalogo() {
               <DetalhesServicoEditor
                 item={edicao.item}
                 alterar={(item) => setEdicao({ ...edicao, item })}
-                podeCustos={a.oficina?.perfil !== "staff"}
+                podeCustos={podeAlterar(a, "finance") && a.oficina?.perfil !== "staff"}
               />
               <button className="botao-primario" disabled={ocupado}>
                 {ocupado ? "Salvando…" : "Salvar cadastro"}

@@ -3,21 +3,25 @@ import type { OrdemServico } from "../../services/ordensServico";
 import { dinheiro } from "../../lib/formatacao";
 import { quantidadeDocumento } from "../../lib/documentoCliente";
 import { ResumoPagamentoOS } from "./ResumoPagamentoOS";
+import type { ReactNode } from "react";
 
 export function ResumoOS({
   os,
   verSecao,
   permitePagamento,
+  responsavel,
 }: {
   os: OrdemServico;
   verSecao: (secao: string) => void;
   permitePagamento: boolean;
+  responsavel?: ReactNode;
 }) {
   const itens = os.itens.filter((i) => i.situacao !== "cancelled");
   const servicos = itens.filter((i) => i.tipo === "service");
   const concluidos = servicos.filter((i) => i.situacao === "done").length;
   return (
     <div className="os-resumo-limpo">
+      {responsavel}
       {permitePagamento && (
         <ResumoPagamentoOS os={os} verHistorico={() => verSecao("pagamento")} />
       )}

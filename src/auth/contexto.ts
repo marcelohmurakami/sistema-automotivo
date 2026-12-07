@@ -1,38 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Ramo } from "../lib/ramos";
-export const recursosPorPlano = {
-  basic: ["customers", "catalog", "simple_notes"],
-  intermediate: [
-    "customers",
-    "catalog",
-    "simple_notes",
-    "quotes",
-    "work_orders",
-    "production_board",
-    "service_media",
-    "inventory",
-    "finance",
-    "reports",
-  ],
-  complete: [
-    "customers",
-    "catalog",
-    "simple_notes",
-    "quotes",
-    "work_orders",
-    "production_board",
-    "service_media",
-    "inventory",
-    "finance",
-    "reports",
-    "website",
-    "customer_portal",
-    "parts_requests",
-    "automations",
-    "ai",
-    "employee_reports",
-  ],
-};
+import { recursosPorPlano } from "../lib/planosAcesso";
+export { recursosPorPlano };
 export type Plano = keyof typeof recursosPorPlano;
 export const nomesPlanos: Record<Plano, string> = {
   basic: "Básico",
@@ -51,6 +20,8 @@ export type OficinaAcesso = {
   situacao: string;
   valido_ate: string | null;
   recursos: string[];
+  modulos?: Record<string, "padrao" | "leitura" | "nenhum">;
+  funcionario_id?: string | null;
 };
 export type Acesso = {
   demo: boolean;

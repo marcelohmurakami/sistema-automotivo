@@ -124,7 +124,7 @@ export function FichaCliente({
             </Link>
           )}
           {financeiro &&
-            acesso.permite("finance") &&
+            acesso.permite("customer_accounts") &&
             acesso.oficina?.perfil !== "staff" && (
               <Link
                 className="botao-primario"
@@ -134,7 +134,7 @@ export function FichaCliente({
               </Link>
             )}
           {financeiro &&
-            acesso.permite("finance") &&
+            acesso.permite("customer_accounts") &&
             acesso.oficina?.perfil !== "staff" && (
               <button className="botao-secundario" onClick={() => setContaAberta(true)}>
                 <FileDown size={17} /> Gerar conta em PDF
@@ -155,7 +155,7 @@ export function FichaCliente({
           fechar={() => setContaAberta(false)}
         />
       )}
-      <section className="ficha-cliente-resumo" aria-label="Resumo do cliente">
+      {acesso.permite("customer_accounts") && <section className="ficha-cliente-resumo" aria-label="Resumo do cliente">
         <div
           className="ficha-cliente-indicadores"
           aria-label="Resumo dos atendimentos do cliente"
@@ -195,9 +195,9 @@ export function FichaCliente({
             concluídos é o ticket médio. Cancelados ficam fora da conta.
           </p>
         </AjudaContextual>
-      </section>
-      <LucroCliente id={id} />
-      {financeiro && (
+      </section>}
+      {acesso.permite("finance") && <LucroCliente id={id} />}
+      {acesso.permite("customer_accounts") && financeiro && (
         <section
           className="ficha-cliente-pagamentos"
           aria-label="Pagamentos registrados do cliente"

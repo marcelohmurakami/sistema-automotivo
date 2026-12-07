@@ -414,17 +414,17 @@ export function Estoque() {
         )}
         {modal === "ferramentas" && (
           <div className="estoque-opcoes">
-            {a.permite("finance") && a.oficina!.perfil !== "staff" && (
+            {a.permite("purchasing") && a.oficina!.perfil !== "staff" && (
               <>
                 <Link className="botao-secundario" to="/compras">
                   <ClipboardList size={18} /> Compras
                 </Link>
               </>
             )}
-            <Link className="botao-secundario" to="/fornecedores">
+            {a.permite("suppliers") && <Link className="botao-secundario" to="/fornecedores">
               <Truck size={18} /> Fornecedores
-            </Link>
-            {!a.demo && (
+            </Link>}
+            {!a.demo && a.permite("locations") && (
               <>
                 <button
                   className="botao-secundario"
@@ -507,7 +507,7 @@ export function Estoque() {
               >
                 <History size={18} /> Histórico de movimentações
               </button>
-              {!a.demo && produto.saldo !== null && (
+              {!a.demo && a.permite("locations") && produto.saldo !== null && (
                 <ImprimirEtiquetasEstoque
                   produto={produto.id}
                   descricao={produto.descricao}

@@ -9,6 +9,9 @@ export async function prepararNovosAtendimentos(
   usuario: string,
   oficina: OficinaAcesso,
 ) {
+  if (!oficina.recursos.includes("offline")) {
+    throw new Error("O acesso sem internet não está disponível para este acesso.");
+  }
   const ramo = oficina.ramo || "automotivo";
   async function carregarObjetos() {
     const objetos: NonNullable<

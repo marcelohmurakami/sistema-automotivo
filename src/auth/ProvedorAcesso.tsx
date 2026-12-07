@@ -6,6 +6,7 @@ import {
 import { nomeOficinaDemo } from "../lib/armazenamentoLocal";
 import { consultarSegundoFator } from "../services/segurancaConta";
 import { repetirConsultaAcesso } from "./repeticaoConsultaAcesso";
+import { guardarPermissoesOffline } from "./permissoes";
 import { ramoValido, ramos, type Ramo } from "../lib/ramos";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,6 +119,16 @@ export function ProvedorAcesso({ children }: { children: ReactNode }) {
   // Negação de acesso é imediata; falha de conexão bloqueia ao esgotar a retentativa.
   const oficinas = demo ? oficinasDemo : consulta.isError ? [] : (consulta.data ?? []);
   const oficina = resolverEmpresa(oficinas, selecionada);
+  const versaoPermissoes = useRef("");
+  const assinaturaPermissoes = JSON.stringify(oficinas.map(o => [o.id, o.perfil, o.recursos, o.modulos, o.funcionario_id]));
+  useEffect(() => {
+    if (demo || !sessao?.user.id || !consulta.data || consulta.isError) return;
+    guardarPermissoesOffline(sessao.user.id, consulta.data);
+    if (versaoPermissoes.current && versaoPermissoes.current !== assinaturaPermissoes) {
+      cache.removeQueries({ predicate: q => !["acesso", "seguranca-sessao"].includes(String(q.queryKey[0])) });
+    }
+    versaoPermissoes.current = assinaturaPermissoes;
+  }, [demo, sessao?.user.id, consulta.data, consulta.isError, assinaturaPermissoes, cache]);
   return (
     <ContextoAcesso.Provider
       value={{

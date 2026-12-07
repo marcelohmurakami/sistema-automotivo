@@ -1,4 +1,5 @@
 import { termosBuscaCompras } from "./navegacaoCompras.ts";
+import { recursoPorRota } from "./planosAcesso.ts";
 
 export const gruposAssistencia = [
   "Dia a dia",
@@ -227,6 +228,7 @@ export function navegacaoServicos(manutencao = false, limpeza = false) {
       };
   return navegacaoAssistencia.map((n) => ({
     ...n,
+    recurso: recursoPorRota[n.rota] || n.recurso,
     nome: manutencao || limpeza ? nomes[n.rota] || n.nome : n.nome,
   }));
 }

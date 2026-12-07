@@ -1,3 +1,4 @@
+import { podeAlterar } from "../auth/permissoes";
 import { IconeTipoServico } from "../components/TipoServico";
 import { BuscaOperacao } from "../components/BuscaOperacao";
 import { lazy, memo, Suspense, useCallback, useMemo, useRef, useState } from "react";
@@ -187,6 +188,7 @@ const AcoesEtapaMapa = memo(function AcoesEtapaMapa({ veiculo }: { veiculo: Veic
       trava.current = false;
     }
   };
+  if (!podeAlterar(acesso, "work_orders")) return null;
   const conferencia = veiculo.situacao === "quality_check";
   const erro =
     movimento.isError &&
@@ -251,7 +253,7 @@ const AcoesEtapaMapa = memo(function AcoesEtapaMapa({ veiculo }: { veiculo: Veic
                   <button
                     key={direcao}
                     className={direcao === "avancar" ? "mapa-avancar" : undefined}
-                    disabled={movimento.isPending || !destino}
+                    disabled={movimento.isPending || !destino || (destino === "delivered" && acesso.oficina?.perfil === "staff")}
                     title={
                       destino === "delivered"
                         ? "Registrar entrega e finalizar a OS, com baixa de estoque e atualização do financeiro."
@@ -472,7 +474,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
     setAvisoEdicao("");
     setEdicao(valor);
   }, []);
-  const editar = acesso.permite("work_orders") ? editarCard : undefined;
+  const editar = podeAlterar(acesso, "work_orders") && acesso.oficina?.perfil !== "staff" ? editarCard : undefined;
   const consulta = useQuery({
     queryKey: ["mapa-oficina", acesso.demo, acesso.oficina!.id],
     queryFn: ({ signal }) =>
@@ -591,7 +593,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
             Mapa da oficina<span>.</span>
           </h1>
         </div>
-        <button className="botao-primario" onClick={abrirNovaOS}>
+        <button className="botao-primario" disabled={!podeAlterar(acesso, "work_orders") || acesso.oficina?.perfil === "staff"} onClick={abrirNovaOS}>
           <Plus size={20} /> Nova ordem de serviço
           <ArrowUpRight size={18} />
         </button>
