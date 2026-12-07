@@ -26,6 +26,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useAcesso } from "../auth/contexto";
+import { podeAlterar } from "../auth/permissoes";
 import { erroPublico } from "../lib/supabase";
 import { consultarRelatorioOficina } from "../services/relatorioOficina";
 
@@ -160,6 +161,7 @@ export function Relatorios() {
       a.oficina!.id,
       periodo.inicio,
       periodo.fim,
+      podeAlterar(a, "finance"),
     ],
     queryFn: ({ signal }) =>
       consultarRelatorioFinanceiro(
@@ -168,6 +170,7 @@ export function Relatorios() {
         periodo.inicio,
         periodo.fim,
         signal,
+        podeAlterar(a, "finance"),
       ),
     enabled: gerente && financeiro && aba === "financeiro",
     staleTime: 60000,

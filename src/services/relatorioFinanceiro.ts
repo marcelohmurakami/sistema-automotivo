@@ -14,6 +14,7 @@ export async function consultarRelatorioFinanceiro(
   inicio: string,
   fim: string,
   signal?: AbortSignal,
+  atualizarRecorrencias = false,
 ): Promise<RelatorioFinanceiro> {
   if (
     !inicio ||
@@ -26,7 +27,8 @@ export async function consultarRelatorioFinanceiro(
     throw new Error("Escolha um período válido de até 367 dias.");
   if (!demo) {
     if (signal?.aborted) throw new DOMException("Consulta cancelada", "AbortError");
-    await rpc("sincronizar_contas_recorrentes", { p_oficina: oficina });
+    if (atualizarRecorrencias)
+      await rpc("sincronizar_contas_recorrentes", { p_oficina: oficina });
     // Não interrompe a gravação idempotente das recorrências; cancela apenas a leitura vencida.
     if (signal?.aborted) throw new DOMException("Consulta cancelada", "AbortError");
     return rpc(

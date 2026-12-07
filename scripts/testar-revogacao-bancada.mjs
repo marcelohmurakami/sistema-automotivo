@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {setTimeout as esperar} from 'node:timers/promises';
-import {pasta,ler,salvar,conexoes,autenticar,conferir,lote} from './lib/bancada-permissoes.mjs';
+import {pasta,ler,salvar,conexoes,autenticar,conferir,lote,authQA} from './lib/bancada-permissoes.mjs';
 if(!process.argv.includes('--publicado')){console.log('Altera e restaura permissões das empresas QA publicadas. Use --publicado explicitamente.');process.exit(0)}
 // Executar após a matriz comum: altera temporariamente somente empresas QA.
 // A restauração é obrigatória e preserva o estado original de cada cadastro.
@@ -9,7 +9,7 @@ const m=await ler('credenciais.local.json'),{novo,admin}=await conexoes();
 await mkdir(`${pasta}/revogacao`,{recursive:true});
 const limite=Number(process.argv.find(x=>x.startsWith('--limite='))?.split('=')[1]||78);
 for(const e of m.empresas.slice(0,limite)){
- const file=`revogacao/${e.setor}-${e.plano}.json`;try{if((await ler(file)).completo)continue}catch(err){if(err.code!=='ENOENT')throw err}
+ const file=`revogacao/${e.setor}-${e.plano}.json`;try{const antigo=await ler(file);if(antigo.completo&&antigo.casos.length>=20)continue}catch(err){if(err.code!=='ENOENT')throw err}
  if(process.argv.includes('--aguardar-ui')){
   for(;;){let pronta=true;for(const u of e.usuarios)for(const w of [360,1440])try{if(!(await ler(`ui-depois/${e.setor}-${e.plano}-${u.papel}-${w}.json`)).completo)pronta=false}catch{pronta=false}
    try{if(!(await ler(`fotos-depois/${e.setor}-${e.plano}.json`)).completo)pronta=false}catch{pronta=false}
@@ -61,7 +61,7 @@ for(const e of m.empresas.slice(0,limite)){
   await caso('Assinatura restaurada libera somente o plano original',async()=>{const a=conferir(await c.rpc('consultar_meu_acesso'),'Restaurado')[0];assert.equal(a.codigo_plano,e.plano);assert.equal(a.modulos.financeiro,e.plano==='basic'?'nenhum':'padrao')});
   const meta=conferir(await staff.auth.getUser(),'Metadados').user.user_metadata;
   try{
-   conferir(await staff.auth.updateUser({data:{perfil:'owner',role:'owner',plano:'complete',oficina_id:outro.id}}),'Metadados QA');
+   await authQA('Metadados QA',()=>staff.auth.updateUser({data:{perfil:'owner',role:'owner',plano:'complete',oficina_id:outro.id}}));
    await caso('Metadados editáveis não elevam perfil nem trocam empresa',async()=>{const a=conferir(await staff.rpc('consultar_meu_acesso'),'Verificar perfil')[0];assert.equal(a.perfil,'staff');assert.equal(a.id,e.id);assert.equal(a.codigo_plano,e.plano)});
    await caso('Metadados adulterados não liberam administração',()=>negar(rpc(staff,'consultar_equipe')));
   }finally{conferir(await admin.auth.admin.updateUserById(tec.id,{user_metadata:{...meta,perfil:null,role:null,plano:null,oficina_id:null}}),'Restaurar metadados QA')}
@@ -69,7 +69,7 @@ for(const e of m.empresas.slice(0,limite)){
   await plano(assinatura);
   conferir(await admin.from('membros_oficina').update({ativo:membro.ativo}).eq('oficina_id',e.id).eq('usuario_id',ger.id),'Restaurar membro');
   await regras(original?.regras||{});
-  await salvar(file,{setor:e.setor,plano:e.plano,casos,completo:true});
+  await salvar(file,{setor:e.setor,plano:e.plano,casos,completo:casos.length===20});
  }
  console.log(`REVOGAÇÃO ${e.setor}/${e.plano}: ${casos.length} verificações; ${casos.filter(x=>!x.ok).length} falhas`);
 }

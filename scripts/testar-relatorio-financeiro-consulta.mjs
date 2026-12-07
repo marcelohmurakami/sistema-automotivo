@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import ts from 'typescript';
+const codigo=ts.transpileModule(await readFile('src/services/relatorioFinanceiro.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+let chamadas=[],erroSincronizacao;const exp={};
+new Function('exports','require',codigo)(exp,path=>path==='../lib/rpc'?{rpc:async nome=>{chamadas.push(nome);if(nome==='sincronizar_contas_recorrentes'&&erroSincronizacao)throw erroSincronizacao;return {resumo:{receita:100}}}}:{});
+const consultar=(signal,sincronizar)=>exp.consultarRelatorioFinanceiro(false,'empresa-qa','2026-12-01','2026-12-31',signal,sincronizar);
+const checks=[];
+await consultar();assert.deepEqual(chamadas,['consultar_relatorio_financeiro']);checks.push('Leitura padrão não grava recorrências');
+chamadas=[];await consultar(undefined,false);assert.deepEqual(chamadas,['consultar_relatorio_financeiro']);checks.push('Usuário de consulta recebe relatório sem sincronização');
+chamadas=[];await consultar(undefined,true);assert.deepEqual(chamadas,['sincronizar_contas_recorrentes','consultar_relatorio_financeiro']);checks.push('Permissão de escrita preserva sincronização antes do relatório');
+chamadas=[];erroSincronizacao=Object.assign(new Error('Negado'),{code:'42501'});await assert.rejects(()=>consultar(undefined,true),e=>e.code==='42501');assert.deepEqual(chamadas,['sincronizar_contas_recorrentes']);checks.push('Erro de autorização não é ocultado nem contornado');
+chamadas=[];await assert.rejects(()=>consultar(AbortSignal.abort(),true),e=>e.name==='AbortError');assert.deepEqual(chamadas,[]);checks.push('Consulta cancelada não inicia gravação');
+await mkdir('output/bancada-permissoes-20261207',{recursive:true});await writeFile('output/bancada-permissoes-20261207/relatorio-consulta-local.json',JSON.stringify({ok:true,checks},null,2));console.log(`PASS ${checks.length} verificações do relatório somente consulta`);

@@ -28,6 +28,7 @@ export function nivelEsperado(plano,perfil,modulo){
 export async function salvar(nome,dados){await mkdir(pasta,{recursive:true});const p=`${pasta}/${nome}`;await writeFile(p+'.tmp',JSON.stringify(dados,null,2),{mode:0o600});for(let n=0;;n++){try{await rename(p+'.tmp',p);break}catch(e){if(!['EPERM','EBUSY'].includes(e.code)||n===10)throw e;await esperar(100*(n+1))}}}
 export async function ler(nome){return JSON.parse(await readFile(`${pasta}/${nome}`,'utf8'));}
 export function conferir(r,operacao){if(r.error)throw Object.assign(new Error(`${operacao}: ${r.error.code||r.error.status||'ERRO'} ${r.error.message||''}`),{code:r.error.code,status:r.error.status});return r.data;}
+export async function authQA(operacao,fn){for(let n=0;n<15;n++){const r=await fn();if(r.error?.status===429){console.log('Limite de autenticação: aguardando 60 segundos para continuar a bancada.');await esperar(60000);continue}return conferir(r,operacao)}throw Error(`${operacao}: limite de autenticação persiste`)}
 export async function conexoes(){
  const env=parseEnv(await readFile('.env.local','utf8')),adminEnv=parseEnv(await readFile('output/contas-teste/admin.env.local','utf8'));
  if(env.VITE_SUPABASE_URL!==`https://${projeto}.supabase.co`)throw Error('Projeto inesperado');
