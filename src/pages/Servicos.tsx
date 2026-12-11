@@ -1,6 +1,7 @@
 import { podeAlterar } from "../auth/permissoes";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 import { AtalhoRegistro } from "../components/AtalhoRegistro";
+import { abrirRegistroAoClicar } from "../lib/abrirRegistroAoClicar";
 import { IconeTipoServico } from "../components/TipoServico";
 import { IndicadorEntrega } from "../components/PrazoEntrega";
 import { classificarEntrega } from "../lib/entregaPrometida";
@@ -39,6 +40,7 @@ import {
   CircuitBoard,
   ClipboardCheck,
   MapPin,
+  Pencil,
   Plus,
   Users,
   Wrench,
@@ -198,7 +200,21 @@ export function Servicos({ tela }: { tela: string }) {
   const editor: Editor | null =
     editorLocal || (reservaLink ? { tipo: "agenda", item: reservaLink } : null);
   function setEditor(e: Editor | null) {
-    if (e && (!podeAlterar(a, e.tipo === "objeto" ? "customers" : e.tipo === "agenda" || e.tipo === "recurso" ? "scheduling" : tela === "/orcamentos" ? "quotes" : "work_orders") || a.oficina?.perfil === "staff")) return;
+    if (
+      e &&
+      (!podeAlterar(
+        a,
+        e.tipo === "objeto"
+          ? "customers"
+          : e.tipo === "agenda" || e.tipo === "recurso"
+            ? "scheduling"
+            : tela === "/orcamentos"
+              ? "quotes"
+              : "work_orders",
+      ) ||
+        a.oficina?.perfil === "staff")
+    )
+      return;
     setEditorLocal(e);
     if (
       !e &&
@@ -312,7 +328,12 @@ export function Servicos({ tela }: { tela: string }) {
     abrir(criarEditorAtendimento());
   }
   // O atalho da ficha abre o formulário uma vez, preservando a seleção do cliente.
-  if (params.get("novo") === "1" && ultimoAtalho !== local.key && podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") && a.oficina?.perfil !== "staff") {
+  if (
+    params.get("novo") === "1" &&
+    ultimoAtalho !== local.key &&
+    podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") &&
+    a.oficina?.perfil !== "staff"
+  ) {
     setUltimoAtalho(local.key);
     setEditorLocal(criarEditorAtendimento());
   }
@@ -358,6 +379,7 @@ export function Servicos({ tela }: { tela: string }) {
   ];
   const atendimentos = dados.atendimentos;
   const podeOrdens = a.permite("work_orders");
+  const podeEditarOrdens = podeAlterar(a, "work_orders");
   return (
     <section className="servicos-pagina">
       <div className="servicos-titulo">
@@ -405,7 +427,10 @@ export function Servicos({ tela }: { tela: string }) {
           podeOrdens && (
             <button
               className="botao-primario"
-              disabled={!podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") || a.oficina?.perfil === "staff"}
+              disabled={
+                !podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") ||
+                a.oficina?.perfil === "staff"
+              }
               data-preparar-modulo="formularioServico"
               onClick={() => novoAtendimento()}
             >
@@ -637,13 +662,19 @@ export function Servicos({ tela }: { tela: string }) {
                 {atendimentos.map((t) => {
                   const operacional = resumoOperacao(t, hoje, dados.agenda);
                   return (
-                    <article className="servico-card" key={t.id}>
+                    <article
+                      className="servico-card registro-consultavel"
+                      key={t.id}
+                      onClick={(evento) =>
+                        abrirRegistroAoClicar(evento, () => setDetalhe(t.id))
+                      }
+                    >
                       <div className="lista-registro-identificacao">
                         <AtalhoRegistro
                           nome={`Alterar ícone do atendimento #${t.numero}`}
                           desabilitado={atualizandoLista}
                           alterar={
-                            podeOrdens &&
+                            podeEditarOrdens &&
                             !["concluido", "cancelado"].includes(t.situacao)
                               ? () => setAtalho({ id: t.id, campo: "tipo" })
                               : undefined
@@ -674,7 +705,7 @@ export function Servicos({ tela }: { tela: string }) {
                           nome={`Alterar situação do atendimento #${t.numero}`}
                           desabilitado={atualizandoLista}
                           alterar={
-                            podeOrdens && t.situacao !== "cancelado"
+                            podeEditarOrdens && t.situacao !== "cancelado"
                               ? () => setAtalho({ id: t.id, campo: "situacao" })
                               : undefined
                           }
@@ -686,9 +717,10 @@ export function Servicos({ tela }: { tela: string }) {
                         <strong>{dinheiro(t.valor_centavos)}</strong>
                         <AtalhoRegistro
                           nome={`Alterar entrega do atendimento #${t.numero}`}
+                          classe="atalho-entrega"
                           desabilitado={atualizandoLista}
                           alterar={
-                            podeOrdens &&
+                            podeEditarOrdens &&
                             !["concluido", "cancelado"].includes(t.situacao)
                               ? () => setAtalho({ id: t.id, campo: "entrega" })
                               : undefined
@@ -715,6 +747,10 @@ export function Servicos({ tela }: { tela: string }) {
                               )}
                             />
                           )}
+                          {podeEditarOrdens &&
+                            !["concluido", "cancelado"].includes(t.situacao) && (
+                              <Pencil size={14} aria-hidden="true" />
+                            )}
                         </AtalhoRegistro>
                         {(operacional.espera ||
                           t.ficha_especialidade?.campos.pendencia) && (
@@ -732,7 +768,7 @@ export function Servicos({ tela }: { tela: string }) {
                             aria-label={`Etapa técnica de ${t.titulo}`}
                             value={t.ficha_especialidade?.etapa || ""}
                             disabled={
-                              !podeOrdens ||
+                              !podeEditarOrdens ||
                               salvar.isPending ||
                               ["concluido", "cancelado"].includes(t.situacao)
                             }

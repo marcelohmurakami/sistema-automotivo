@@ -50,6 +50,7 @@ import { useBuscaDebounced } from "../lib/useBuscaDebounced";
 import { DesistenciaAtendimento } from "../components/DesistenciaAtendimento";
 import { IconeTipoServico } from "../components/TipoServico";
 import { AtalhoRegistro } from "../components/AtalhoRegistro";
+import { abrirRegistroAoClicar } from "../lib/abrirRegistroAoClicar";
 import type { EdicaoMapa } from "../components/EdicaoRapidaMapa";
 const EdicaoRapidaMapa = componenteSobDemanda(async () => ({
   default: (await import("../components/EdicaoRapidaMapa")).EdicaoRapidaMapa,
@@ -234,7 +235,8 @@ export function OrdensServico() {
   const acesso = useAcesso(),
     qc = useQueryClient(),
     oficina = acesso.oficina?.id ?? "";
-  const podeEditar = podeAlterar(acesso, "work_orders") && acesso.oficina?.perfil !== "staff";
+  const podeEditar =
+    podeAlterar(acesso, "work_orders") && acesso.oficina?.perfil !== "staff";
   const [busca, setBusca] = useState(""),
     [filtro, setFiltro] = useState(""),
     [pagina, setPagina] = useState(0);
@@ -616,7 +618,9 @@ export function OrdensServico() {
               const dataServico = dataServicoDoCampo(w);
               const dataServicoFormatada = dataDocumento(dataServico, false);
               const editavel =
-                !w.arquivado_em && !["delivered", "cancelled"].includes(w.situacao);
+                podeAlterar(acesso, "work_orders") &&
+                !w.arquivado_em &&
+                !["delivered", "cancelled"].includes(w.situacao);
               const editarCampo = (campo: EdicaoMapa["campo"]) =>
                 setAtalho({
                   campo,
@@ -634,7 +638,11 @@ export function OrdensServico() {
                 setAviso("");
               };
               return (
-                <article className="registro-os" key={w.id}>
+                <article
+                  className="registro-os registro-consultavel"
+                  key={w.id}
+                  onClick={(evento) => abrirRegistroAoClicar(evento, abrirRegistro)}
+                >
                   <div
                     className="linha-ordem-servico linha-os-interativa"
                     data-prazo={
@@ -704,6 +712,7 @@ export function OrdensServico() {
                     <span className="os-lista-entrega">
                       <AtalhoRegistro
                         nome={`Alterar entrega da OS #${w.numero}`}
+                        classe="atalho-entrega"
                         desabilitado={atualizandoLista}
                         alterar={editavel ? () => editarCampo("entrega") : undefined}
                       >
@@ -714,6 +723,7 @@ export function OrdensServico() {
                             agora,
                           )}
                         />
+                        {editavel && <Pencil size={14} aria-hidden="true" />}
                       </AtalhoRegistro>
                     </span>
                     {mostraPagamentos &&
@@ -1061,7 +1071,8 @@ export function OrdensServico() {
         complementoCabecalho={
           o &&
           !encerrada &&
-          !o.arquivado_em && podeAlterar(acesso, "work_orders") && (
+          !o.arquivado_em &&
+          podeAlterar(acesso, "work_orders") && (
             <AndamentoOS
               podeEntregar={acesso.oficina?.perfil !== "staff"}
               key={o.id}
@@ -1253,7 +1264,13 @@ export function OrdensServico() {
               )}
               {aba === "atendimento" && (
                 <ResumoOS
-                  responsavel={<ResponsavelDocumento id={o.id} revisao={o.revisao} usuario={o.responsavel_usuario_id} />}
+                  responsavel={
+                    <ResponsavelDocumento
+                      id={o.id}
+                      revisao={o.revisao}
+                      usuario={o.responsavel_usuario_id}
+                    />
+                  }
                   os={o}
                   verSecao={setAba}
                   permitePagamento={

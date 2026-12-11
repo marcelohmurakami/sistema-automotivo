@@ -66,3 +66,23 @@
   outline-offset: 4px;
   border-radius: 4px;
 }
+
+.registro-consultavel,
+.registro-consultavel .linha-os-interativa {
+  cursor: pointer;
+}
+.registro-consultavel:hover {
+  box-shadow: inset 0 0 0 1px var(--ui-borda);
+}
+.atalho-entrega {
+  width: 100%;
+  gap: 6px;
+}
+.atalho-entrega > .entrega-indicador {
+  flex: 1;
+  min-width: 0;
+}
+.atalho-entrega > svg {
+  flex-shrink: 0;
+  color: var(--ui-suave);
+}
