@@ -1,0 +1,82 @@
+{
+  "name": "Pátio • Diagnóstico técnico de OS | Completo",
+  "id": "PatioDiagOs26V01",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "nodes": [
+    {
+      "name": "Receber especialidade",
+      "id": "66f75d2e-f919-47a5-b8bc-b63e456afeb1",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a0ebd6ec-407e-4001-aa7c-7adf59e677aa",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patio-diagnostico-os-v1",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "name": "Selecionar roteiro técnico",
+      "id": "c6858682-d836-4838-80f9-0892494059f3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        270,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const roteiros = {\n  \"mecanica\": \"Mecânica • Compare motor frio e quente, regime, manutenção recente e códigos já lidos. Separe falha de ignição, alimentação e admissão por evidências.\",\n  \"retifica\": \"Retífica • Relacione sintomas e histórico de montagem com medições disponíveis de vedação, geometria e lubrificação. Exija especificação do motor antes de indicar usinagem.\",\n  \"autoeletrica\": \"Autoelétrica • Diferencie partida, carga e consumo em repouso. Peça medições já feitas e histórico de acessórios. Não intervenha em alta tensão ou airbags.\",\n  \"autocenter\": \"Centro automotivo • Diferencie vibração por velocidade, rotação, frenagem ou piso com base no relato. Considere pneus, rodas, suspensão e direção.\",\n  \"borracharia\": \"Pneus • Diferencie perda de pressão, dano estrutural e desgaste pelo local e pelo tempo de perda. Não recomende rodar com dano suspeito.\",\n  \"estetica\": \"Estética • Identifique o acabamento, o produto aplicado e a iluminação. Diferencie resíduo superficial, risco e falha de verniz antes de remover material.\",\n  \"lava_rapido\": \"Lavagem • Relacione pontos, manchas ou riscos à água, secagem, material e histórico dos produtos. Não indique misturas.\",\n  \"troca_oleo\": \"Lubrificação • Confira no relato a especificação, volume, filtro, intervalo, vazamento e alertas. Alerta de pressão exige parar e encaminhar.\",\n  \"acessorios\": \"Acessórios • Cruze compatibilidade, versão e instalação recente com o início do sintoma. Não oriente pontes ou desativação de proteções.\",\n  \"funilaria\": \"Funilaria e pintura • Localize dano, substrato, acabamento e histórico de reparo. Separe defeitos visuais de risco estrutural e evite instruções de solda.\",\n  \"assistencia_geral\": \"Assistência técnica • Separe alimentação externa, configuração e defeito interno pelo histórico, indicadores e acessórios compatíveis.\",\n  \"assistencia_celulares\": \"Celulares • Considere versão, carga, impacto, umidade, tela e acessórios. Preserve dados e trate bateria inchada como risco imediato.\",\n  \"assistencia_informatica\": \"Informática • Diferencie energia, inicialização, sistema e periféricos. Priorize integridade dos dados e verificações reversíveis.\",\n  \"assistencia_eletrodomesticos\": \"Eletrodomésticos • Identifique a fase do ciclo, alertas e condições de instalação. Limite a conferências externas seguras.\",\n  \"assistencia_eletronica\": \"Eletrônica • Relacione alimentação, periféricos, aquecimento e histórico de bancada. Sem instruções em placas energizadas ou capacitores.\",\n  \"manutencao_climatizacao\": \"Climatização • Compare ventilação, temperatura, modo, drenagem e último serviço. Não oriente intervenção em circuito refrigerante ou energizado.\",\n  \"manutencao_eletrica\": \"Manutenção elétrica • Delimite alcance da falha, horários, cargas e registros existentes. Não oriente rearmes, abertura ou medições na rede.\",\n  \"manutencao_hidraulica\": \"Hidráulica • Diferencie infiltração, vazamento, perda de pressão e obstrução por localização, horário e uso. Não abra sistemas sob pressão.\",\n  \"manutencao_equipamentos\": \"Equipamentos • Relacione carga, ciclos, alarmes, vibração e última manutenção. Sem instruções de acesso a partes móveis.\",\n  \"manutencao_geral\": \"Manutenção de campo • Delimite o ativo, ambiente, recorrência, mudanças recentes, registros e condição de acesso seguro.\",\n  \"limpeza_residencial\": \"Limpeza residencial • Diferencie tipo de superfície, sujeira, tempo de contato e acabamento. Considere crianças, animais e ventilação.\",\n  \"limpeza_comercial\": \"Limpeza comercial • Compare tráfego, tipo de piso, equipamento e resíduos. Considere risco de escorregamento e isolamento da área.\",\n  \"limpeza_pos_obra\": \"Pós-obra • Separe poeira, argamassa, respingos e dano permanente pelo substrato e tempo de cura. Não recomende abrasivos ou ácidos sem compatibilidade.\",\n  \"limpeza_estofados\": \"Estofados • Confira fibra, etiqueta, origem da mancha, migração de cor e secagem. Evite saturação do enchimento.\",\n  \"limpeza_vidros\": \"Vidros • Diferencie marcas minerais, película, riscos e deterioração do revestimento. Não oriente trabalho em altura.\",\n  \"limpeza_geral\": \"Limpeza • Identifique material, acabamento, contaminante e produtos já usados. Priorize compatibilidade pelo rótulo e nunca misture produtos.\"\n};\nconst b = $input.first().json.body;\nif (!b || Object.keys(b).length !== 2 || typeof b.setor !== 'string' || !Object.hasOwn(roteiros,b.setor) || typeof b.reavaliar !== 'boolean') return [{json:{erro:'Parâmetros inválidos'}}];\nreturn [{json:{setor:b.setor, roteiro:roteiros[b.setor], reavaliar:b.reavaliar}}];"
+      }
+    },
+    {
+      "name": "Preparar consulta GPT-6.3 Astra",
+      "id": "10359e4a-f4d1-45c4-8e22-857932297763",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const {setor,roteiro,reavaliar,erro} = $input.first().json;\nif (erro) return [{json:{erro}}];\nconst foco = reavaliar ? 'Use os resultados relatados para descartar hipóteses, evite repetir testes e escolha a próxima verificação que melhor distingue as causas restantes.' : 'Comece pelo teste seguro mais rápido que diferencia as causas. Se faltarem evidências, priorize as perguntas de maior valor.';\nreturn [{json:{versao:1,model:'gpt-6.3-astra',setor,reavaliar,instructions:roteiro+' '+foco}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Receber especialidade": {
+      "main": [
+        [
+          {
+            "node": "Selecionar roteiro técnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selecionar roteiro técnico": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta GPT-6.3 Astra",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -3,6 +3,7 @@ import type { OrdemServico } from "../../services/ordensServico";
 import { dinheiro } from "../../lib/formatacao";
 import { quantidadeDocumento } from "../../lib/documentoCliente";
 import { ResumoPagamentoOS } from "./ResumoPagamentoOS";
+import { AtalhoDiagnostico } from "../diagnostico/AtalhoDiagnostico";
 import type { ReactNode } from "react";
 
 export function ResumoOS({
@@ -22,6 +23,11 @@ export function ResumoOS({
   return (
     <div className="os-resumo-limpo">
       {responsavel}
+      <AtalhoDiagnostico
+        documento={os.id}
+        equipamento={[os.dados_veiculo?.modelo, os.dados_veiculo?.motor].filter(Boolean).join(" · ")}
+        sintomas={[os.queixa_cliente, os.codigos_falha].filter(Boolean).join("\n")}
+      />
       {permitePagamento && (
         <ResumoPagamentoOS os={os} verHistorico={() => verSecao("pagamento")} />
       )}

@@ -28,3 +28,7 @@ verify_jwt = false
 # Assinatura somente leitura, autenticada por segredo aleatório revogável.
 verify_jwt = false
 
+[functions.auxiliar-diagnostico]
+# Validação via auth.getUser e reserva atômica vinculada à OS antes da IA.
+verify_jwt = false
+

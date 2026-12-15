@@ -26,6 +26,7 @@ import { OcorrenciaHistorico } from "./OcorrenciaHistorico";
 import type { EventoGestao } from "../services/gestao";
 import { CobrancaDiagnostico } from "./CobrancaDiagnostico";
 import { FerramentasAtendimento } from "./FerramentasAtendimento";
+import { AtalhoDiagnostico } from "./diagnostico/AtalhoDiagnostico";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -366,6 +367,13 @@ export function DetalhesAtendimento({
             {aba === "resumo" && (
               <>
                 <ResponsavelDocumento id={a.id} revisao={a.revisao} usuario={a.responsavel_usuario_id} />
+                {(a.situacao !== "orcamento" || a.dados.documento === "ordem") && (
+                  <AtalhoDiagnostico
+                    documento={a.id}
+                    equipamento={interfaceAtual.assistencia ? d.objeto.nome : ""}
+                    sintomas={a.titulo}
+                  />
+                )}
                 <div className="atendimento-resumo">
                   <div>
                     <span>

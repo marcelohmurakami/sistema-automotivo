@@ -1,0 +1,352 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clipboard,
+  Pencil,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
+import { Dialogo } from "../Dialogo";
+import { supabase } from "../../lib/supabase";
+import type { Ramo } from "../../lib/ramos";
+import type { ContextoOS } from "./AtalhoDiagnostico";
+import "./Diagnostico.css";
+
+type Hipotese = { causa: string; indicio: string; verificar: string; correcao: string };
+type Resultado = {
+  estado: "verificar" | "parar" | "perguntar";
+  resumo: string;
+  primeiroPasso: string;
+  hipoteses: Hipotese[];
+  perguntas: string[];
+};
+type Props = ContextoOS & {
+  oficina: string;
+  especialidade: string;
+  ramo: Ramo;
+  aberto: boolean;
+  fechar: () => void;
+};
+const dicas = {
+  automotivo: [
+    "Veículo e motor",
+    "Ex. Falha na primeira partida a frio. Código P0301.",
+  ],
+  assistencia_tecnica: [
+    "Equipamento e modelo",
+    "Ex. A tela fica escura após uma ligação.",
+  ],
+  manutencao_campo: [
+    "Equipamento ou instalação",
+    "Ex. A vazão caiu apenas na torneira da cozinha.",
+  ],
+  limpeza: ["Material ou superfície", "Ex. Surgiu uma mancha circular após a secagem."],
+};
+
+function relatorio(d: Resultado) {
+  return [
+    "Hipóteses da IA para conferência profissional",
+    d.resumo,
+    d.primeiroPasso,
+    ...d.hipoteses.map((h, i) =>
+      [
+        i + 1 + ". " + h.causa,
+        h.indicio,
+        "Verificar • " + h.verificar,
+        "Se confirmado • " + h.correcao,
+      ].join("\n"),
+    ),
+    ...d.perguntas,
+  ].join("\n\n");
+}
+
+export default function Diagnostico(p: Props) {
+  const [equipamento, equipar] = useState(p.equipamento.slice(0, 180));
+  const [sintomas, descrever] = useState(p.sintomas.slice(0, 1200));
+  const [testes, registrar] = useState("");
+  const [analise, mostrar] = useState<Resultado>();
+  const [editar, edicao] = useState(true);
+  const [ocupado, ocupar] = useState(false);
+  const [erro, avisar] = useState("");
+  const [copia, copiar] = useState("");
+  const [ultimo, guardar] = useState("");
+  const atual = useRef<AbortController | null>(null);
+  const topo = useRef<HTMLDivElement>(null);
+  const resultados = useRef<HTMLTextAreaElement>(null);
+  const [rotulo, exemplo] = dicas[p.ramo];
+  const fatos = {
+    equipamento: equipamento.trim(),
+    sintomas: sintomas.trim(),
+    testes: testes.trim(),
+  };
+  const igual = !!analise && JSON.stringify(fatos) === ultimo;
+  useEffect(() => () => atual.current?.abort(), []);
+  function inicio() {
+    const d = topo.current?.closest("dialog");
+    if (d) d.scrollTop = 0;
+  }
+  async function analisar() {
+    if (atual.current) return;
+    if (igual) {
+      edicao(false);
+      inicio();
+      return;
+    }
+    if (!navigator.onLine || !supabase) {
+      avisar("Conecte-se à internet para analisar. Os campos continuam preenchidos.");
+      return;
+    }
+    const controlador = new AbortController();
+    atual.current = controlador;
+    const tempo = window.setTimeout(() => controlador.abort(), 70000);
+    ocupar(true);
+    avisar("");
+    copiar("");
+    try {
+      const { data, error } = await supabase.functions.invoke("auxiliar-diagnostico", {
+        body: {
+          oficina: p.oficina,
+          documento: p.documento,
+          chave: crypto.randomUUID(),
+          ...fatos,
+        },
+        signal: controlador.signal,
+      });
+      if (error) {
+        const msg =
+          error.context instanceof Response
+            ? (await error.context.json().catch(() => null))?.erro
+            : "";
+        throw Error(
+          typeof msg === "string" && msg
+            ? msg
+            : "Sem resposta da IA. Confira sua conexão e tente de novo.",
+        );
+      }
+      const d = data?.diagnostico as Resultado;
+      if (
+        !d?.primeiroPasso ||
+        !d.resumo ||
+        !Array.isArray(d.hipoteses) ||
+        !Array.isArray(d.perguntas)
+      )
+        throw Error("Resposta incompleta. Revise os dados e tente novamente.");
+      guardar(JSON.stringify(fatos));
+      mostrar(d);
+      edicao(false);
+      inicio();
+    } catch (e) {
+      avisar(
+        controlador.signal.aborted
+          ? "A consulta demorou demais. Confira a conexão."
+          : e instanceof Error
+            ? e.message
+            : "Não foi possível concluir a análise.",
+      );
+    } finally {
+      window.clearTimeout(tempo);
+      atual.current = null;
+      ocupar(false);
+    }
+  }
+  function revisar(focar: boolean) {
+    edicao(true);
+    avisar("");
+    inicio();
+    if (focar) requestAnimationFrame(() => resultados.current?.focus());
+  }
+  return (
+    <Dialogo
+      aberto={p.aberto}
+      fechar={p.fechar}
+      classe="diagnostico-os"
+      titulo="Diagnóstico com IA"
+    >
+      <div className="diag-corpo" ref={topo}>
+        <div className="diag-setor">
+          <span>{p.especialidade}</span>
+          <span>GPT-6.3 Astra</span>
+        </div>
+        {editar || !analise ? (
+          <form
+            className="diag-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void analisar();
+            }}
+          >
+            <label>
+              {rotulo} <small>(opcional)</small>
+              <input
+                maxLength={180}
+                value={equipamento}
+                onChange={(e) => equipar(e.target.value)}
+                disabled={ocupado}
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              O que está acontecendo?
+              <textarea
+                placeholder={exemplo}
+                rows={3}
+                required
+                minLength={8}
+                maxLength={1200}
+                value={sintomas}
+                onChange={(e) => descrever(e.target.value)}
+                disabled={ocupado}
+              />
+            </label>
+            {!!analise?.perguntas.length && (
+              <ul className="diag-perguntas">
+                {analise.perguntas.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            )}
+            <label>
+              Testes e resultados <small>(opcional)</small>
+              <textarea
+                ref={resultados}
+                rows={2}
+                placeholder="O que já verificou? Quais foram as leituras?"
+                maxLength={1000}
+                value={testes}
+                onChange={(e) => registrar(e.target.value)}
+                disabled={ocupado}
+              />
+            </label>
+            <p className="diag-aviso">
+              Revise antes de enviar à OpenAI. Retire nomes, contatos, senhas e outros
+              dados pessoais. A análise não altera a OS.
+            </p>
+            {erro && <p role="alert">{erro}</p>}
+            <button
+              type="submit"
+              className="botao-primario"
+              aria-busy={ocupado}
+              disabled={ocupado || fatos.sintomas.length < 8}
+            >
+              <Sparkles size={17} aria-hidden />
+              <span aria-live="polite">
+                {ocupado
+                  ? "Analisando sintomas…"
+                  : igual
+                    ? "Ver análise anterior"
+                    : analise
+                      ? "Reavaliar diagnóstico"
+                      : "Analisar sintomas"}
+              </span>
+            </button>
+            {analise && !igual && !ocupado && (
+              <button
+                type="button"
+                className="botao-secundario"
+                onClick={() => {
+                  edicao(false);
+                  inicio();
+                }}
+              >
+                Ver análise anterior
+              </button>
+            )}
+          </form>
+        ) : (
+          <section className="diag-resultado" aria-label="Resultado da análise">
+            <div className={"diag-primeiro " + analise.estado} role="status">
+              <h3>
+                {analise.estado === "parar" ? (
+                  <>
+                    <ShieldAlert size={19} aria-hidden /> Atenção
+                  </>
+                ) : analise.estado === "perguntar" ? (
+                  "Antes de concluir"
+                ) : (
+                  "Por onde começar"
+                )}
+              </h3>
+              <p>{analise.primeiroPasso}</p>
+              <small>{analise.resumo}</small>
+            </div>
+            {analise.hipoteses.length > 0 && (
+              <div className="diag-lista">
+                <h3>Possíveis causas</h3>
+                {analise.hipoteses.map((h, i) => (
+                  <details key={i} open={i === 0}>
+                    <summary>
+                      <span>{i + 1}</span>
+                      {h.causa}
+                      <ChevronDown size={17} aria-hidden />
+                    </summary>
+                    <div>
+                      <p>{h.indicio}</p>
+                      <h4>O que verificar</h4>
+                      <p>{h.verificar}</p>
+                      <h4>Se a hipótese se confirmar</h4>
+                      <p>{h.correcao}</p>
+                    </div>
+                  </details>
+                ))}
+              </div>
+            )}
+            {!!analise.perguntas.length && (
+              <div>
+                <h3>Para refinar a análise</h3>
+                <ul className="diag-perguntas">
+                  {analise.perguntas.map((q, i) => (
+                    <li key={i}>{q}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="diag-aviso">
+              Confirme as hipóteses com o procedimento do fabricante antes de intervir.
+            </p>
+            <div className="diag-acoes">
+              <button
+                type="button"
+                className="botao-secundario"
+                onClick={() => revisar(false)}
+              >
+                <Pencil size={16} /> Revisar dados
+              </button>
+              {analise.estado !== "parar" && (
+                <>
+                  <button
+                    type="button"
+                    className="botao-secundario"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(relatorio(analise));
+                        copiar("Copiado");
+                      } catch {
+                        copiar("Selecione o texto para copiar");
+                      }
+                    }}
+                  >
+                    {copia === "Copiado" ? (
+                      <Check size={17} />
+                    ) : (
+                      <Clipboard size={17} />
+                    )}{" "}
+                    {copia || "Copiar análise"}
+                  </button>
+                  <button
+                    type="button"
+                    className="botao-primario"
+                    onClick={() => revisar(true)}
+                  >
+                    Informar resultado <ArrowRight size={16} />
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    </Dialogo>
+  );
+}
