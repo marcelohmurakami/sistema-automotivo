@@ -16,7 +16,7 @@ import "./Diagnostico.css";
 
 type Hipotese = { causa: string; indicio: string; verificar: string; correcao: string };
 type Resultado = {
-  estado: "verificar" | "parar" | "perguntar";
+  estado: "verificar" | "parar" | "perguntar" | "orientar";
   resumo: string;
   primeiroPasso: string;
   hipoteses: Hipotese[];
@@ -447,7 +447,7 @@ export default function Diagnostico(p: Props) {
                       ) : analise.estado === "perguntar" ? (
                         "Antes de concluir"
                       ) : (
-                        "Por onde começar"
+                        "Próximo passo"
                       )}
                     </h3>
                     <p>{analise.primeiroPasso}</p>

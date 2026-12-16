@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { roteiros } from "../supabase/functions/auxiliar-diagnostico/roteiros.ts";
 import {
   continuar,
+  evitarRepeticao,
   lerCaso,
   obterRoteiro,
   triagem,
@@ -201,4 +202,83 @@ test("a triagem preserva riscos anteriores e ignora perguntas como evidência", 
   assert.equal(triagem(f, memoria), null);
   memoria.turnos[0].resposta = "Cheiro de gás";
   assert.match(triagem(f, memoria), /Interrompa/);
+});
+const pergunta = {
+  estado: "perguntar",
+  resumo: "A partida é demorada só a frio e o giro está normal.",
+  primeiroPasso: "Consulte os códigos já registrados antes de decidir o que testar.",
+  hipoteses: [],
+  perguntas: ["Qual combustível predomina no tanque?"],
+  assuntoPergunta: "combustível predominante",
+};
+
+test("a informação lateral entra no caso e a pergunta pendente não volta, mesmo reformulada", () => {
+  const anterior = { ...continuar(lerCaso(pedido).fatos), diagnostico: pergunta };
+  const fatos = lerCaso({ ...pedido, testes: "O giro está normal." }).fatos;
+  const ctx = continuar(fatos, anterior);
+  assert.equal(ctx.turnos.at(-1).assuntoPergunta, "combustível predominante");
+  assert.equal(ctx.turnos.at(-1).resposta, "O giro está normal.");
+  for (const [texto, assunto] of [
+    ["QUAL COMBUSTIVEL PREDOMINA NO TANQUE!", undefined],
+    ["O tanque contém mais etanol ou gasolina?", "combustivel_predominante"],
+    ["Você pode informar qual combustível predomina no tanque?", "tipo"],
+  ]) {
+    const d = evitarRepeticao(
+      { ...pergunta, perguntas: [texto], assuntoPergunta: assunto },
+      ctx.turnos,
+    );
+    assert(respostaValida(d));
+    assert.equal(d.estado, "orientar");
+    assert.equal(d.primeiroPasso, pergunta.primeiroPasso);
+    assert.deepEqual(d.perguntas, []);
+  }
+  const novo = continuar(
+    { ...fatos, testes: "Já fiz e não há códigos." },
+    { ...ctx, diagnostico: evitarRepeticao(pergunta, ctx.turnos) },
+  );
+  assert.deepEqual(novo.turnos.at(-1).perguntas, []);
+  assert.equal(novo.turnos.at(-1).passoSugerido, pergunta.primeiroPasso);
+  assert.deepEqual(evitarRepeticao(pergunta, novo.turnos).perguntas, []);
+});
+
+test("mantém pergunta nova e hipóteses válidas, inclusive ao retomar conversa antiga", () => {
+  const antiga = [{ perguntas: pergunta.perguntas, resposta: "Não sei." }];
+  const h = { causa: "a", indicio: "b", verificar: "c", correcao: "d" };
+  const proposta = { ...pergunta, estado: "verificar", hipoteses: [h] };
+  const d = evitarRepeticao(proposta, antiga);
+  assert(respostaValida(d));
+  assert.equal(d.estado, "verificar");
+  assert.deepEqual(d.hipoteses, [h]);
+  assert.deepEqual(d.perguntas, []);
+  const nova = {
+    ...proposta,
+    assuntoPergunta: "temperatura",
+    perguntas: ["O motor falha a quente?"],
+  };
+  assert.deepEqual(evitarRepeticao(nova, antiga).perguntas, nova.perguntas);
+  assert.deepEqual(
+    evitarRepeticao(nova, [{ perguntas: ["O motor falha a frio?"], resposta: "Sim" }])
+      .perguntas,
+    nova.perguntas,
+  );
+  assert.deepEqual(evitarRepeticao(pergunta, []).perguntas, pergunta.perguntas);
+  const parar = { ...pergunta, estado: "parar", perguntas: [], assuntoPergunta: "" };
+  assert.deepEqual(evitarRepeticao(parar, antiga), parar);
+  assert(!respostaValida({ ...parar, estado: "orientar", hipoteses: [h] }));
+  assert(!respostaValida({ ...pergunta, perguntas: ["Uma?", "Outra?"] }));
+});
+
+test("os 26 setores permitem orientar sem exigir uma pergunta nem inventar hipóteses", () => {
+  const base = { ...pergunta, estado: "orientar", perguntas: [], assuntoPergunta: "" };
+  assert(respostaValida(base));
+  for (const setor of Object.keys(roteiros)) {
+    const req = prepararConsulta(
+      obterRoteiro(setor, true),
+      continuar(lerCaso(pedido).fatos),
+    );
+    const schema = req.text.format.schema.properties;
+    assert(schema.estado.enum.includes("orientar"));
+    assert.equal(schema.perguntas.maxItems, 1);
+    assert.match(req.instructions, /Deixe-o desconhecido/);
+  }
 });

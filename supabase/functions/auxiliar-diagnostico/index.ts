@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   type Conversa,
   continuar,
+  evitarRepeticao,
   lerCaso,
   modelo,
   obterRoteiro,
@@ -170,7 +171,7 @@ Deno.serve(async (req) => {
     const diagnostico = JSON.parse(parte.text);
     if (!respostaValida(diagnostico))
       return erro("Análise incompleta. Revise os sintomas informados.", 502);
-    return await salvar(diagnostico);
+    return await salvar(evitarRepeticao(diagnostico, contexto.turnos));
   } catch (e) {
     if (e instanceof Error && e.name === "TimeoutError")
       return erro("A análise demorou mais que o esperado. Tente novamente.", 504);
