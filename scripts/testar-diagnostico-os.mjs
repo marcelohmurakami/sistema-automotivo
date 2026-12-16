@@ -6,6 +6,7 @@ import { roteiros } from "../supabase/functions/auxiliar-diagnostico/roteiros.ts
 import {
   continuar,
   evitarRepeticao,
+  formatoInvalido,
   lerAnalise,
   lerCaso,
   obterRoteiro,
@@ -353,4 +354,20 @@ test("a combinação de pergunta com hipóteses mantém o conteúdo e respeita a
   assert.equal(lerAnalise({ ...pergunta, resumo: "" }), null);
   assert.equal(lerAnalise({ ...pergunta, perguntas: [] }), null);
   assert.equal(lerAnalise(null), null);
+});
+
+test("aceita uma dúvida útil sem ação prematura, sem salvar uma resposta incompleta", () => {
+  const semPasso = { ...pergunta, primeiroPasso: "  " };
+  const lida = lerAnalise(semPasso);
+  assert(respostaValida(lida));
+  assert.deepEqual(lida.perguntas, pergunta.perguntas);
+  assert.equal(lida.estado, "perguntar");
+  assert.equal(lerAnalise({ ...semPasso, perguntas: [""] }), null);
+  assert.equal(lerAnalise({ ...semPasso, estado: "parar" }), null);
+  assert.equal(lerAnalise({ ...semPasso, hipoteses: [{}] }), null);
+  assert.equal(lerAnalise({ ...semPasso, resumo: "" }), null);
+  assert.equal(lerAnalise({ ...semPasso, primeiroPasso: null }), null);
+  assert.match(formatoInvalido(semPasso), /passo=false/);
+  const marca = "texto do cliente";
+  assert(!formatoInvalido({ estado: marca, perguntas: [marca] }).includes(marca));
 });

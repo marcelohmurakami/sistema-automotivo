@@ -3,6 +3,7 @@ import {
   type Conversa,
   continuar,
   evitarRepeticao,
+  formatoInvalido,
   lerAnalise,
   lerCaso,
   modelo,
@@ -171,9 +172,14 @@ Deno.serve(async (req) => {
     );
     if (r.status !== "completed" || !parte?.text)
       return erro("Não foi possível concluir a análise. Revise a descrição.", 422);
-    const diagnostico = lerAnalise(JSON.parse(parte.text));
-    if (!diagnostico)
+    const recebido: unknown = JSON.parse(parte.text);
+    const diagnostico = lerAnalise(recebido);
+    if (!diagnostico) {
+      console.warn("diagnostico_formato_invalido", formatoInvalido(recebido));
       return erro("A IA retornou uma análise incompleta. Tente novamente.", 502);
+    }
+    if (recebido !== diagnostico)
+      console.info("diagnostico_formato_ajustado", formatoInvalido(recebido));
     return await salvar(evitarRepeticao(diagnostico, contexto.turnos));
   } catch (e) {
     if (e instanceof Error && e.name === "TimeoutError")

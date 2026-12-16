@@ -168,8 +168,22 @@ export function respostaValida(v: unknown): v is Diagnostico {
   );
 }
 
-// Uma pergunta útil pode vir acompanhada de hipóteses. Aceite uma troca de
-// etiqueta entre esses dois modos só se o conteúdo passar na validação completa.
+// Registre só indicadores de formato. Nunca envie relatos ou respostas aos logs.
+export function formatoInvalido(valor: unknown) {
+  if (!objeto(valor)) return "objeto";
+  const estado = estados.find((e) => e === valor.estado) ?? "outro";
+  const tamanho = (v: unknown) => (Array.isArray(v) ? v.length : -1);
+  return [
+    estado,
+    "resumo=" + texto(valor.resumo, 600, 1),
+    "passo=" + texto(valor.primeiroPasso, 600, 1),
+    "perguntas=" + tamanho(valor.perguntas),
+    "hipoteses=" + tamanho(valor.hipoteses),
+  ].join(" ");
+}
+
+// Uma pergunta suficiente para avançar não exige indicar um teste prematuro.
+// Não completar dados técnicos nem flexibilizar uma parada de segurança.
 export function lerAnalise(valor: unknown): Diagnostico | null {
   if (respostaValida(valor)) return valor;
   if (
@@ -180,9 +194,16 @@ export function lerAnalise(valor: unknown): Diagnostico | null {
     !Array.isArray(valor.hipoteses)
   )
     return null;
+  const apenasPergunta = valor.hipoteses.length === 0;
+  const semPasso =
+    typeof valor.primeiroPasso === "string" && !valor.primeiroPasso.trim();
   const ajustada = {
     ...valor,
-    estado: valor.hipoteses.length ? "verificar" : "perguntar",
+    estado: apenasPergunta ? "perguntar" : "verificar",
+    ...(apenasPergunta &&
+      semPasso && {
+        primeiroPasso: "Use o que já observou antes de iniciar um novo teste.",
+      }),
   };
   return respostaValida(ajustada) ? ajustada : null;
 }
