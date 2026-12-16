@@ -1,6 +1,8 @@
 .dialogo.diagnostico-os {
   width: min(650px, calc(100vw - 24px));
   max-height: 92dvh;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
   color: var(--grafite);
   background: var(--superficie);
 }
@@ -84,36 +86,61 @@
   gap: 7px;
 }
 .diag-primeiro {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  overflow: clip;
+  --recuo-analise: clamp(12px, 3vw, 16px);
+}
+.diag-passo {
   display: grid;
   gap: 6px;
+  padding: var(--recuo-analise);
   background: var(--gestao-suave);
-  border: 1px solid var(--borda);
-  border-inline-start: 4px solid #86a94b;
-  padding: 14px 16px;
-  border-radius: 12px;
+}
+.diag-passo p {
+  line-height: 1.45;
+  font-weight: 600;
+}
+.diag-passo h3 svg {
+  color: var(--tema-texto-6b922c, #688d29);
+  flex-shrink: 0;
+}
+.diag-primeiro.parar .diag-passo {
+  background: transparent;
+}
+.diag-primeiro.parar h3 svg {
+  color: inherit;
 }
 .diag-primeiro.parar,
 .diag-corpo [role="alert"] {
   background: color-mix(in srgb, #e98a36 13%, var(--superficie));
   border-inline-start: 4px solid #dd8734;
+}
+.diag-corpo [role="alert"] {
   padding: 14px;
   border-radius: 12px;
 }
 .diag-lista {
-  gap: 8px;
+  gap: 0;
+  border-top: 1px solid var(--borda);
+  padding: 10px var(--recuo-analise) 3px;
 }
-.diag-lista details {
-  border-radius: 12px;
-  border: 1px solid var(--borda);
+.diag-lista details + details {
+  border-top: 1px solid var(--borda);
+}
+.diag-lista details[open] summary {
+  font-weight: 800;
 }
 .diag-lista summary {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   font-weight: 750;
   cursor: pointer;
-  padding: 12px;
+  padding: 8px 0;
+  min-height: 44px;
   list-style: none;
 }
 .diag-lista summary::-webkit-details-marker {
@@ -131,7 +158,7 @@
   transform: rotate(180deg);
 }
 .diag-lista details > div {
-  padding: 0 16px 14px;
+  padding: 0 0 12px 36px;
 }
 .diag-lista details h4 {
   padding-top: 10px;
@@ -171,10 +198,32 @@
 .diag-resposta textarea {
   background: var(--superficie);
 }
-.diag-primeiro.perguntar {
-  padding: 0;
-  border: 0;
-  background: none;
+.diag-resposta.com-pergunta textarea {
+  margin-top: 0;
+}
+@media (min-width: 620px) {
+  .diag-resposta:not(:has(.diag-previa, .diag-gravando, [role="alert"])) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .diag-resposta > :is(label, .diag-pergunta) {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diag-primeiro,
+  .diag-pergunta,
+  .diag-lista details[open] > div {
+    animation: diag-entrada 180ms ease-out;
+  }
+  .diag-lista summary svg {
+    transition: transform 160ms ease-out;
+  }
+}
+@keyframes diag-entrada {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
 }
 .diag-acoes button {
   flex: 1 1 auto;
@@ -225,6 +274,12 @@
   white-space: pre-wrap;
 }
 @media (max-width: 560px) {
+  .dialogo.diagnostico-os {
+    max-height: calc(100dvh - 20px);
+  }
+  .diag-lista details > div {
+    padding-left: 0;
+  }
   .diag-form :is(input, textarea) {
     font-size: 16px;
   }

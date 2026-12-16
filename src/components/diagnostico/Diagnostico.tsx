@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  ArrowRightCircle,
   LockKeyhole,
   MessageCircleQuestion,
   Send,
@@ -126,7 +127,9 @@ export default function Diagnostico(p: Props) {
   const [erro, avisar] = useState("");
   const [copia, copiar] = useState("");
   const atual = useRef<AbortController | null>(null);
-  const topo = useRef<HTMLDivElement>(null);
+  const rascunho = useRef(false);
+  const corpo = useRef<HTMLDivElement>(null);
+  const formularioResposta = useRef<HTMLFormElement>(null);
   const perguntaId = useId();
   const temPergunta = !!analise?.perguntas.length;
   const [setor, selecionarSetor] = useState(p.especialidade);
@@ -160,7 +163,6 @@ export default function Diagnostico(p: Props) {
       desatualizado(false);
       avisar("");
       copiar("");
-      inicio();
     },
     [p.equipamento, p.sintomas, p.especialidade, p.ramo],
   );
@@ -209,7 +211,6 @@ export default function Diagnostico(p: Props) {
   );
 
   // Consultar a memória somente ao abrir o auxiliar. Preservar rascunhos locais.
-  const rascunho = useRef(false);
   useEffect(() => {
     if (p.aberto && !rascunho.current) void recuperar();
   }, [p.aberto, recuperar]);
@@ -220,10 +221,59 @@ export default function Diagnostico(p: Props) {
     },
     [],
   );
-  function inicio() {
-    const d = topo.current?.closest("dialog");
-    if (d) d.scrollTop = 0;
-  }
+  // Só acompanha a troca de análise. Digitar, abrir uma causa ou consultar
+  // o histórico não deve reposicionar a conversa nem a OS que está por trás.
+  useEffect(() => {
+    if (!p.aberto || carregando) return;
+    const dialogo = corpo.current?.closest("dialog");
+    if (!dialogo?.open) return;
+    const form = formularioResposta.current;
+    const campo = form?.querySelector("textarea");
+    const tela = window.visualViewport;
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = suave ? "smooth" : "instant";
+    if (!form || !campo) {
+      // Cadastro, revisão do relato ou interrupção por segurança.
+      dialogo.scrollTo({ top: 0, behavior });
+      return;
+    }
+
+    const acompanhar = () => {
+      const fundo =
+        Math.min(
+          dialogo.getBoundingClientRect().bottom,
+          tela ? tela.offsetTop + tela.height : window.innerHeight,
+        ) - 12;
+      const cabecalho = dialogo.querySelector(".dialogo-cabecalho");
+      const topo =
+        Math.max(
+          cabecalho?.getBoundingClientRect().bottom ??
+            dialogo.getBoundingClientRect().top,
+          tela?.offsetTop ?? 0,
+        ) + 8;
+      const caixa = form.getBoundingClientRect();
+      const fim = caixa.bottom - fundo;
+      // Se a tela for curta, prioriza a pergunta e o campo sobre os anexos.
+      const minimo = campo.getBoundingClientRect().bottom - fundo;
+      const deslocamento = erro
+        ? fim
+        : Math.min(fim, Math.max(minimo, caixa.top - topo));
+      dialogo.scrollBy({ top: deslocamento, behavior });
+    };
+    const quadro = requestAnimationFrame(() => {
+      if (!erro && !conflito && window.matchMedia("(pointer: fine)").matches)
+        campo.focus({ preventScroll: true });
+      acompanhar();
+    });
+    const ajustarTeclado = () => {
+      if (campo === document.activeElement) acompanhar();
+    };
+    tela?.addEventListener("resize", ajustarTeclado);
+    return () => {
+      cancelAnimationFrame(quadro);
+      tela?.removeEventListener("resize", ajustarTeclado);
+    };
+  }, [p.aberto, carregando, analise, editar, erro, conflito]);
   async function analisar() {
     if (atual.current) return;
     if (!estado || conflito || preparando) return;
@@ -299,8 +349,24 @@ export default function Diagnostico(p: Props) {
       bloqueado={ocupado || conflito}
     />
   );
-  const resposta = analise && analise.estado !== "parar" && (
+  const aviso = (
+    <>
+      {erro && <p role="alert">{erro}</p>}
+      {(conflito || !estado) && (
+        <button
+          type="button"
+          className="botao-secundario"
+          onClick={() => void recuperar(undefined, !!testes.trim() || temMidia)}
+        >
+          Atualizar conversa
+        </button>
+      )}
+    </>
+  );
+  const respostaAtiva = !editar && analise && analise.estado !== "parar";
+  const resposta = respostaAtiva && (
     <form
+      ref={formularioResposta}
       className={
         temPergunta ? "diag-form diag-resposta com-pergunta" : "diag-form diag-resposta"
       }
@@ -310,7 +376,7 @@ export default function Diagnostico(p: Props) {
       }}
     >
       {temPergunta && (
-        <div className="diag-pergunta" aria-live="polite">
+        <div key={estado?.versao} className="diag-pergunta" aria-live="polite">
           <span>
             <MessageCircleQuestion size={19} aria-hidden /> Pergunta da IA
           </span>
@@ -318,8 +384,9 @@ export default function Diagnostico(p: Props) {
         </div>
       )}
       <label>
-        {temPergunta ? "Sua resposta" : "Resultado do teste ou nova informação"}
+        {!temPergunta && "Resultado do teste ou nova informação"}
         <textarea
+          aria-label={temPergunta ? "Sua resposta" : undefined}
           aria-describedby={temPergunta ? perguntaId : undefined}
           rows={2}
           required={!temMidia}
@@ -336,6 +403,7 @@ export default function Diagnostico(p: Props) {
         />
       </label>
       {anexos}
+      {aviso}
       <button
         type="submit"
         className="botao-primario"
@@ -363,7 +431,7 @@ export default function Diagnostico(p: Props) {
       classe="diagnostico-os"
       titulo="Diagnóstico com IA"
     >
-      <div className="diag-corpo" ref={topo}>
+      <div className="diag-corpo" ref={corpo}>
         <div className="diag-setor">
           {editar && estado && !carregando ? (
             <select
@@ -393,16 +461,7 @@ export default function Diagnostico(p: Props) {
           <p role="status">Abrindo conversa…</p>
         ) : (
           <>
-            {erro && <p role="alert">{erro}</p>}
-            {(conflito || !estado) && (
-              <button
-                type="button"
-                className="botao-secundario"
-                onClick={() => void recuperar(undefined, !!testes.trim() || temMidia)}
-              >
-                Atualizar conversa
-              </button>
-            )}
+            {!respostaAtiva && aviso}
             {conversa && (
               <details
                 className="diag-historico"
@@ -564,7 +623,6 @@ export default function Diagnostico(p: Props) {
                         rascunho.current = !!testes || temMidia;
                         edicao(false);
                         avisar("");
-                        inicio();
                       }}
                     >
                       {dadosIguais ? "Voltar à análise" : "Cancelar correções"}
@@ -573,44 +631,50 @@ export default function Diagnostico(p: Props) {
                 </form>
               ) : (
                 <section className="diag-resultado" aria-label="Resultado da análise">
-                  {temPergunta && resposta}
-                  <div className={"diag-primeiro " + analise.estado} role="status">
-                    <h3>
-                      {analise.estado === "parar" ? (
-                        <>
-                          <ShieldAlert size={19} aria-hidden /> Atenção
-                        </>
-                      ) : analise.estado === "perguntar" ? (
-                        "Antes de concluir"
-                      ) : (
-                        "Próximo passo"
-                      )}
-                    </h3>
-                    <p>{analise.primeiroPasso}</p>
-                    <small>{analise.resumo}</small>
-                  </div>
-                  {analise.hipoteses.length > 0 && (
-                    <div className="diag-lista">
-                      <h3>Possíveis causas</h3>
-                      {analise.hipoteses.map((h, i) => (
-                        <details key={i} open={i === 0}>
-                          <summary>
-                            <span>{i + 1}</span>
-                            {h.causa}
-                            <ChevronDown size={17} aria-hidden />
-                          </summary>
-                          <div>
-                            <p>{h.indicio}</p>
-                            <h4>O que verificar</h4>
-                            <p>{h.verificar}</p>
-                            <h4>Se a hipótese se confirmar</h4>
-                            <p>{h.correcao}</p>
-                          </div>
-                        </details>
-                      ))}
+                  <article
+                    key={estado.versao}
+                    className={"diag-primeiro " + analise.estado}
+                  >
+                    <div className="diag-passo" role="status">
+                      <h3>
+                        {analise.estado === "parar" ? (
+                          <>
+                            <ShieldAlert size={19} aria-hidden /> Atenção
+                          </>
+                        ) : analise.estado === "perguntar" ? (
+                          "Antes de concluir"
+                        ) : (
+                          <>
+                            <ArrowRightCircle size={19} aria-hidden /> Próximo passo
+                          </>
+                        )}
+                      </h3>
+                      <p>{analise.primeiroPasso}</p>
+                      <small>{analise.resumo}</small>
                     </div>
-                  )}
-                  {!temPergunta && resposta}
+                    {analise.hipoteses.length > 0 && (
+                      <div className="diag-lista">
+                        <h3>Possíveis causas</h3>
+                        {analise.hipoteses.map((h, i) => (
+                          <details key={i}>
+                            <summary>
+                              <span>{i + 1}</span>
+                              {h.causa}
+                              <ChevronDown size={17} aria-hidden />
+                            </summary>
+                            <div>
+                              <p>{h.indicio}</p>
+                              <h4>O que verificar</h4>
+                              <p>{h.verificar}</p>
+                              <h4>Se a hipótese se confirmar</h4>
+                              <p>{h.correcao}</p>
+                            </div>
+                          </details>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                  {resposta}
                   <p className="diag-aviso">
                     Confirme as hipóteses com o procedimento do fabricante antes de
                     intervir.
@@ -623,7 +687,6 @@ export default function Diagnostico(p: Props) {
                       onClick={() => {
                         edicao(true);
                         avisar("");
-                        inicio();
                       }}
                     >
                       <Pencil size={16} /> Revisar dados
