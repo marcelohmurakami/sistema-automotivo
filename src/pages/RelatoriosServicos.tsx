@@ -6,7 +6,6 @@ import {
 } from "../components/relatorios/ControlesRelatorios";
 import { useMemo, useRef, useState } from "react";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
-import { usePublicarContextoAssistente } from "../lib/contextoAssistente";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Printer, ArrowUpRight, CalendarDays } from "lucide-react";
@@ -133,7 +132,6 @@ export function RelatoriosServicos({ inicial = "financeiro" }: { inicial?: strin
     setCliente = (v: string) => setParametro("cliente", v),
     setFuncionario = (v: string) => setParametro("funcionario", v);
   const [conta, setConta] = useState<string | null>(null);
-  usePublicarContextoAssistente({ inicio, fim, ...(cliente ? { cliente } : {}) });
   const equipe = acesso.permite("employee_reports"),
     financeiro = acesso.permite("finance");
   const tabs = [

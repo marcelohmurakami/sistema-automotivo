@@ -32,7 +32,7 @@ Remove-Item Env:DB_TESTAR_UPGRADE
 
 Resultados: 63 verificações no banco traduzido e 115 no cenário de migração com dados. Auth e Storage são simulados nesses testes. A aplicação no Supabase e a verificação do catálogo remoto foram realizadas pelo painel; isso ainda não substitui testes reais do aplicativo.
 
-Login, clientes e orçamentos estão integrados. As demais telas, WhatsApp automático e execução de automações ainda precisam ser implementados.
+O diagnóstico técnico da OS é a única integração de IA. Consulte o [guia do diagnóstico](../n8n/README.md).
 
 ## Clientes e planos — migração 6
 

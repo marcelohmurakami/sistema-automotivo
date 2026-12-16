@@ -51,14 +51,13 @@ export function FormularioOS({
   );
   const [criando, setCriando] = useState(false);
   const [fotos, setFotos] = useState<FotoOffline[]>([]);
-  const [fotoAssistida, setFotoAssistida] = useState<FotoOffline | null>(null);
+  const [fotoRelato, setFotoRelato] = useState<FotoOffline | null>(null);
   const [preparandoFotos, setPreparandoFotos] = useState(false);
-  const [preparandoAssistida, setPreparandoAssistida] = useState(false);
+  const [preparandoRelato, setPreparandoRelato] = useState(false);
   const [itemEmEdicao, setItemEmEdicao] = useState(false);
   const [servicoPronto, setServicoPronto] = useState(false);
   const [dataServico, setDataServico] = useState(() => dataServicoDoCampo(anterior));
   const [relatoRapido, setRelatoRapido] = useState<string | null>(null);
-  const [kmRapido, setKmRapido] = useState<number | null>(null);
   const [erroEntrega, setErroEntrega] = useState("");
   const [cliente, setCliente] = useState(
     anterior && !anterior.cliente_id
@@ -82,9 +81,9 @@ export function FormularioOS({
   );
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (itemEmEdicao || preparandoFotos || preparandoAssistida) return;
-    if (fotos.length + (fotoAssistida ? 1 : 0) > 12) {
-      setErroEntrega("Use até 12 fotos, incluindo a foto da leitura assistida.");
+    if (itemEmEdicao || preparandoFotos || preparandoRelato) return;
+    if (fotos.length + (fotoRelato ? 1 : 0) > 12) {
+      setErroEntrega("Use até 12 fotos, incluindo a foto do relato.");
       return;
     }
     if (
@@ -153,7 +152,7 @@ export function FormularioOS({
       return;
     }
     d.prioridade = anterior?.prioridade || "normal";
-    salvar(d, [...fotos, ...(fotoAssistida ? [fotoAssistida] : [])]);
+    salvar(d, [...fotos, ...(fotoRelato ? [fotoRelato] : [])]);
   }
   const campo = (nome: keyof OrdemServico, titulo: string, tipo = "text") => (
     <label>
@@ -164,12 +163,7 @@ export function FormularioOS({
         min={tipo === "number" ? 0 : undefined}
         max={nome === "combustivel_percentual" ? 100 : undefined}
         maxLength={160}
-        key={nome === "quilometragem_entrada" ? String(kmRapido) : nome}
-        defaultValue={String(
-          nome === "quilometragem_entrada" && kmRapido != null
-            ? kmRapido
-            : (anterior?.[nome] ?? ""),
-        )}
+        defaultValue={String(anterior?.[nome] ?? "")}
       />
     </label>
   );
@@ -321,46 +315,23 @@ export function FormularioOS({
                 </p>
               </details>
               <details className="os-detalhes">
-                <summary>
-                  Relato do cliente e preenchimento por voz ou foto (opcional)
-                </summary>
+                <summary>Relato do cliente e foto (opcional)</summary>
                 <AtendimentoExpresso
-                  aoPrepararFoto={setPreparandoAssistida}
+                  aoPrepararFoto={setPreparandoRelato}
                   aoSelecionarFoto={(imagem) =>
-                    setFotoAssistida(
+                    setFotoRelato(
                       imagem
                         ? {
                             id: crypto.randomUUID(),
                             imagem,
                             fase: "before",
-                            legenda: "Foto da leitura assistida na criação da OS",
+                            legenda: "Foto do atendimento",
                             sincronizada: false,
                           }
                         : null,
                     )
                   }
-                  aplicar={(c) => {
-                    setRelatoRapido(
-                      [
-                        c.relato,
-                        c.placa ? `Placa lida: ${c.placa}` : "",
-                        ...c.itens.map((i) => `${i.quantidade} × ${i.descricao}`),
-                      ]
-                        .filter(Boolean)
-                        .join("\n"),
-                    );
-                    if (c.quilometragem != null) setKmRapido(c.quilometragem);
-                    if (!anterior && c.placa) {
-                      const v = aux.veiculos.find(
-                        (v) => v.placa?.replace(/[^A-Z0-9]/g, "") === c.placa,
-                      );
-                      const link = v && aux.vinculos.find((x) => x.veiculo_id === v.id);
-                      if (v && link) {
-                        setCliente(link.cliente_id);
-                        setVeiculo(v.id);
-                      }
-                    }
-                  }}
+                  aplicar={setRelatoRapido}
                 />
                 {texto("queixa_cliente", "O que o cliente relatou?")}
               </details>
@@ -420,7 +391,7 @@ export function FormularioOS({
         <button
           className="botao-primario acao-salvar-fixa"
           type="submit"
-          disabled={itemEmEdicao || preparandoFotos || preparandoAssistida}
+          disabled={itemEmEdicao || preparandoFotos || preparandoRelato}
         >
           {ocupado
             ? "Salvando…"

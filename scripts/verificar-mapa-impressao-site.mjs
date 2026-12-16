@@ -52,7 +52,6 @@ try{
  assert(dimensoes.pagina<=width+1&&dimensoes.conteudo<=dimensoes.quadro+1,JSON.stringify(dimensoes));
  assert.equal(await p.locator('.cabecalho .acesso-rapido-header').count(),0);assert.equal(await p.locator('.assistente-atalho').count(),0);
  await p.screenshot({path:pasta+'/mapa-'+width+'.png',fullPage:true});
- if(width<=390){const fab=await p.locator('.assistente-flutuante').boundingBox(),nav=await p.locator('.navegacao-inferior').boundingBox();assert(fab.y+fab.height<=nav.y);await p.getByRole('button',{name:'Abrir assistente por voz ou texto',exact:true}).click();const d=p.getByRole('dialog',{name:'Assistente',exact:true});assert(await d.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await p.screenshot({path:pasta+'/assistente-'+width+'.png'});await d.getByRole('button',{name:'Fechar janela',exact:true}).click();}
  resultados.push({cenario:'Mapa publicado '+width+'x'+height,ok:true,...dimensoes});
  }
  }

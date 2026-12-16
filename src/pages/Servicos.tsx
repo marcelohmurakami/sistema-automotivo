@@ -28,7 +28,6 @@ import { AtalhoLocalizacao } from "../components/AtalhoLocalizacao";
 import { usePagamentoAposRegistro } from "../lib/pagamentoAposRegistro";
 import { novoId } from "../lib/uuid.ts";
 import { AcoesAgendamento } from "../components/AcoesAgendamento";
-import { usePublicarContextoAssistente } from "../lib/contextoAssistente";
 import {
   keepPreviousData,
   useMutation,
@@ -45,7 +44,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAcesso } from "../auth/contexto";
 
@@ -107,15 +106,6 @@ export function Servicos({ tela }: { tela: string }) {
   const [ultimoAtalho, setUltimoAtalho] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<string | null>(null);
   const [abrirAprovacao, setAbrirAprovacao] = useState(false);
-  useEffect(() => {
-    const fecharFicha = () => {
-      setDetalhe(null);
-      setAbrirAprovacao(false);
-    };
-    window.addEventListener("patio:abrir-registro-assistente", fecharFicha);
-    return () =>
-      window.removeEventListener("patio:abrir-registro-assistente", fecharFicha);
-  }, []);
   const [abrirFotos, setAbrirFotos] = useState(false);
   const [editorLocal, setEditorLocal] = useState<Editor | null>(null),
     [busca, setBusca] = useState(""),
@@ -125,7 +115,6 @@ export function Servicos({ tela }: { tela: string }) {
     [foco, setFoco] = useState<FiltroOperacao>(""),
     [aviso, setAviso] = useState("");
   const [agendaDia, setAgendaDia] = useState(diaLocal(new Date()));
-  usePublicarContextoAssistente(tela === "/agenda" ? { data: agendaDia } : {});
   const [agendaVisao, setAgendaVisao] = useState<"dia" | "semana" | "mes">("semana");
   const diasDaAgenda = diasCalendario(agendaDia, agendaVisao);
   const primeiroDia = diasDaAgenda[0];

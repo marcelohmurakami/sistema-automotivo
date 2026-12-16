@@ -56,11 +56,9 @@ Referências: [chaves e ambientes](https://docs.stripe.com/keys), [Checkout](htt
 
 O SMTP padrão do Supabase tem restrições para destinatários e não deve ser tratado como envio comercial pronto. [Configuração oficial de SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Os modelos seguem as [variáveis oficiais](https://supabase.com/docs/guides/auth/auth-email-templates).
 
-## 4. IA, WhatsApp e n8n
+## 4. Diagnóstico técnico
 
-Atualização de 02/10: o [atendimento de entrada por WhatsApp](atendimento-whatsapp.md) foi publicado para a instância de estudos, com conexão aberta verificada. Os dois fluxos de salões foram desativados. A validação de entrega real ainda depende de mensagem enviada de outro WhatsApp. Isso é independente dos lembretes e da IA descritos abaixo.
-
-O fluxo existente está salvo e inativo. Seguir `expansao-documentos-site-automacoes.md` para configurar os segredos do servidor e o canal `estudos-whatsapp`. A interface exige revisão dos avisos; não habilitar disparos antes de validar um destinatário controlado. A chave de IA, modelo e limites precisam ser configurados e testados antes de declarar as sugestões operacionais.
+Siga o [guia do diagnóstico por OS](../n8n/README.md). Não há agendador de mensagens. O envio de links é manual.
 
 ## 5. Backup e recuperação
 

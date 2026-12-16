@@ -462,43 +462,11 @@ export function EditorOrcamento({
                   />
                   <AtendimentoExpresso
                     compacto
-                    aplicar={(c) => {
+                    aplicar={(relato) =>
                       setObservacoes((v) =>
-                        [
-                          v,
-                          c.relato,
-                          c.quilometragem != null
-                            ? `KM informado: ${c.quilometragem}`
-                            : "",
-                          c.placa ? `Placa lida: ${c.placa}` : "",
-                        ]
-                          .filter(Boolean)
-                          .join("\n")
-                          .slice(0, 4000),
-                      );
-                      setItens((v) =>
-                        [
-                          ...v,
-                          ...c.itens.map((i) => ({
-                            ...i,
-                            id: novoId(),
-                            unidade: "un",
-                            preco_unitario_centavos: 0,
-                          })),
-                        ].slice(0, 100),
-                      );
-                      if (c.placa) {
-                        const v = aux.veiculos.find(
-                          (v) => v.placa?.replace(/[^A-Z0-9]/g, "") === c.placa,
-                        );
-                        const vinculo =
-                          v && aux.vinculos.find((x) => x.veiculo_id === v.id);
-                        if (v && vinculo) {
-                          setCliente(vinculo.cliente_id);
-                          setVeiculo(v.id);
-                        }
-                      }
-                    }}
+                        [v, relato].filter(Boolean).join("\n").slice(0, 4000),
+                      )
+                    }
                   />
                   <p className="texto-suave">
                     Relato, diagnóstico, códigos e fotos aparecem para o cliente e

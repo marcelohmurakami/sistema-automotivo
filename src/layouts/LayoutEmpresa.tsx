@@ -7,7 +7,6 @@ import { ProvedorPagamentoAposRegistro } from "../components/ProvedorPagamentoAp
 import { LayoutSistema } from "./LayoutSistema";
 import { EstruturaAssistencia } from "./EstruturaAssistencia";
 import { RecursoProtegido } from "../pages/Entrar";
-import { AcessoAssistente } from "../components/AcessoAssistente";
 import { recursoPorRota } from "../lib/planosAcesso";
 import "../pages/Servicos.css";
 const Servicos = lazy(() =>
@@ -21,7 +20,6 @@ const RelatoriosServicos = lazy(() =>
 const modulos = [
   ["/laudos", "Laudos técnicos", "work_orders"],
   ["/contratos", "Contratos preventivos", "finance"],
-  // As rotas do assistente continuam protegidas pelo plano e pelas RPCs.
   ["/", "Visão geral", "customers"],
   ["/atendimentos", "Atendimentos", "work_orders"],
   ["/orcamentos", "Orçamentos", "work_orders"],
@@ -66,9 +64,6 @@ export function LayoutPorRamo() {
   return (
     <ProvedorLembretesFinanceiros key={`${a.demo}:${a.usuario}:${a.oficina?.id}`}>
       {recurso ? <RecursoProtegido recurso={recurso}>{layout}</RecursoProtegido> : layout}
-      {a.oficina && a.permite("ai") && (
-        <AcessoAssistente key={`${a.usuario}:${a.oficina.id}`} />
-      )}
     </ProvedorLembretesFinanceiros>
   );
 }

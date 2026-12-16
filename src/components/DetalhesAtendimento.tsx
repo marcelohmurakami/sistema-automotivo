@@ -56,7 +56,6 @@ import { ResumoLimpeza } from "./ResumoLimpeza";
 import { ResumoManutencao } from "./ResumoManutencao";
 import { AceiteServico } from "./AceiteServico";
 import { Dialogo } from "./Dialogo";
-import { AssistenteContextual } from "./AtalhoAssistente";
 import { BuscaCompra } from "./BuscaCompra";
 import {
   consultarDetalhesAtendimento,
@@ -246,15 +245,6 @@ export function DetalhesAtendimento({
   return (
     <Dialogo
       aberto
-      acoesCabecalho={
-        <AssistenteContextual
-          contexto={{
-            atendimento: id,
-            cliente: a?.cliente_id,
-            titulo: a ? `${interfaceAtual.ordem} #${a.numero}` : interfaceAtual.ordem,
-          }}
-        />
-      }
       fechar={() => {
         if (!ocupado) fechar();
       }}

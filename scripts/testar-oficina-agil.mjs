@@ -14,7 +14,6 @@ import {
   incluirDependencias,
   retirarGrupo,
 } from "../src/lib/orcamentoInteligente.ts";
-import { conferirCaptura } from "../src/lib/capturaAtendimento.ts";
 import {
   guardarBase,
   basesDoUsuario,
@@ -154,43 +153,6 @@ test("Margem alerta prejuízo e dados incompletos sem dividir por zero", () => {
       [{ ...item("A", 100), custo_unitario_previsto_centavos: 200 }],
       0,
     ).saldo < 0,
-  );
-});
-test("Captura normaliza placa e mantém incerteza vazia", () => {
-  assert.equal(
-    conferirCaptura({
-      placa: "abc-1d23",
-      quilometragem: 123000,
-      relato: "Barulho",
-      itens: [],
-    }).placa,
-    "ABC1D23",
-  );
-  assert.equal(
-    conferirCaptura({ placa: null, quilometragem: null, relato: "", itens: [] })
-      .quilometragem,
-    null,
-  );
-});
-test("Captura não aceita placa inventada, KM negativo ou item fora do limite", () => {
-  assert.throws(() =>
-    conferirCaptura({
-      placa: "ABCDEFG",
-      quilometragem: 0,
-      relato: "",
-      itens: [],
-    }),
-  );
-  assert.throws(() =>
-    conferirCaptura({ placa: null, quilometragem: -1, relato: "", itens: [] }),
-  );
-  assert.throws(() =>
-    conferirCaptura({
-      placa: null,
-      quilometragem: 1,
-      relato: "",
-      itens: [{ descricao: "Peça", tipo: "part", quantidade: 0 }],
-    }),
   );
 });
 test("Offline isola por pessoa e oficina; sair apaga somente os dados da conta", async () => {

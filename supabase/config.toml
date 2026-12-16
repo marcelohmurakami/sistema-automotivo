@@ -1,11 +1,5 @@
 [functions.fotos-proposta]
 verify_jwt = false
-[functions.assistente-oficina]
-verify_jwt = false
-[functions.automacoes-oficina]
-verify_jwt = false
-[functions.recontatos-oleo]
-verify_jwt = false
 [functions.cobranca-oficina]
 verify_jwt = false
 [functions.webhook-cobranca]
@@ -14,11 +8,6 @@ verify_jwt = false
 [functions.pix-os]
 verify_jwt = false
 [functions.webhook-pix]
-verify_jwt = false
-[functions.capturar-atendimento]
-verify_jwt = false
-[functions.assistente-operacional]
-# A função autentica o JWT em auth.getUser antes de qualquer consulta ou cota.
 verify_jwt = false
 [functions.planejar-trajeto]
 # O JWT é validado por auth.getUser e a empresa pela RPC antes de chamar o provedor.
@@ -31,4 +20,3 @@ verify_jwt = false
 [functions.auxiliar-diagnostico]
 # Validação via auth.getUser e reserva atômica vinculada à OS antes da IA.
 verify_jwt = false
-

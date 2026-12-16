@@ -257,7 +257,9 @@ try {
     .fill("QA Foto capturada mobile");
   await p.getByLabel("Carro", { exact: true }).fill("Fiat Palio");
   await p.getByLabel("Motor", { exact: true }).fill("Fire");
-  const adicionaisFotos = p.locator(".os-informacoes-adicionais");
+  const adicionaisFotos = p.locator(".documento-mais-opcoes").filter({
+    has: p.locator(".fotos-criacao-os"),
+  });
   assert.equal(await adicionaisFotos.evaluate((e) => e.open), false);
   assert.equal(await p.locator(".fotos-criacao-os").isVisible(), false);
   await adicionaisFotos.locator(":scope > summary").click();
@@ -311,27 +313,28 @@ try {
     "Fotos começam recolhidas; selecionar, recolher, salvar e reabrir preserva imagem",
   );
   await p.getByRole("button", { name: "Editar OS", exact: true }).click();
+  await adicionaisFotos.locator(":scope > summary").click();
   await p
     .getByText("Informações adicionais do atendimento (opcional)", { exact: true })
     .click();
   await p
-    .getByText("Relato do cliente e preenchimento por voz ou foto (opcional)", {
+    .getByText("Relato do cliente e foto (opcional)", {
       exact: true,
     })
     .click();
-  await p.getByText("Preencher por voz ou foto", { exact: true }).click();
+  await p.getByText("Ditar ou digitar relato", { exact: true }).click();
   await p
-    .getByLabel("Foto para leitura assistida", { exact: true })
+    .getByLabel("Foto do atendimento", { exact: true })
     .setInputFiles(imagem);
   await p
-    .getByText("Esta foto também será anexada à OS ao salvar.", { exact: true })
+    .getByText("Esta foto será anexada à OS ao salvar.", { exact: true })
     .waitFor();
   await p.getByRole("button", { name: "Salvar alterações da OS", exact: true }).click();
   await p.locator(".os-cabecalho-resumo").waitFor();
   await p.getByRole("button", { name: "Fotos", exact: true }).click();
   await p
     .getByRole("img", {
-      name: "Foto da leitura assistida na criação da OS",
+      name: "Foto do atendimento",
       exact: true,
     })
     .waitFor();
@@ -344,7 +347,7 @@ try {
     2,
   );
   pass(
-    "Foto da leitura assistida também aparece nos detalhes, sem substituir a anterior",
+    "Foto do relato também aparece nos detalhes, sem substituir a anterior",
   );
   for (const width of [390, 1920]) {
     await p.setViewportSize({ width, height: width === 390 ? 844 : 1080 });

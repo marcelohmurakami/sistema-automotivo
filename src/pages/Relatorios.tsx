@@ -10,7 +10,6 @@ const RelatorioOficina = componenteSobDemanda(async () => ({
 }));
 import { usePeriodoRelatorios } from "../lib/usePeriodoRelatorios";
 import { baixarCSV } from "../lib/csv";
-import { usePublicarContextoAssistente } from "../lib/contextoAssistente";
 import { dinheiro } from "../lib/formatacao";
 import { useRef, useState } from "react";
 
@@ -107,7 +106,6 @@ export function Relatorios() {
     );
   }
   const { periodo, aplicar, invalido } = usePeriodoRelatorios();
-  usePublicarContextoAssistente({ inicio: periodo.inicio, fim: periodo.fim });
   const secao = ["resumo", "caixa", "devedores", "desempenho"].includes(
     params.get("secao") || "",
   )

@@ -4,7 +4,7 @@
 
 | Recurso | Caminho | Funcionamento |
 | --- | --- | --- |
-| Atendimento expresso | Novo orçamento ou nova OS → Atendimento expresso | Ditado pelo navegador ou teclado; relato aproveitado sem IA; foto de placa/painel e extração assistida no Completo. Sempre revisar antes de aplicar. |
+| Atendimento expresso | Mais opções no orçamento ou na OS | Digite ou dite o relato. Na OS também é possível anexar uma foto. |
 | Margem prevista | Edição do orçamento → Conferir margem | Custo das peças, tempo, custo da hora, despesas extras e desconto. Dados incompletos geram aviso; não confundir estimativa com lucro realizado. |
 | Aprovação por grupos | Item do orçamento → Explicar serviço | Grupo, prioridade, explicação e dependência. O cliente pode selecionar grupos; a OS recebe somente os autorizados com desconto proporcional. A proposta original permanece íntegra. |
 | Retorno de clientes | Oportunidades | Orçamentos sem resposta há um dia, serviços adiados e manutenções próximas. Registrar contato, combinar retorno, preparar orçamento e acompanhar recebimentos da OS vinculada. |
@@ -14,13 +14,12 @@
 | Sem conexão | Rascunhos no aparelho | Preparar online, guardar relato/KM e até 12 fotos por atendimento, selecionar cliente/veículo e sincronizar. A retomada reutiliza a mesma OS e as mesmas reservas de fotos. |
 | Funilaria e terceiros | OS → Etapas e terceiros | Modelo de seis etapas ou etapas próprias; responsável, situação, prazo e fornecedor. A etapa aparece no mapa; terceiro concluído pode gerar conta a pagar vinculada à OS. |
 | Primeiros passos | Começar por aqui | Identidade da oficina, importações, catálogo e primeiro atendimento. Mostra notinhas no Básico e orçamento nos demais planos. |
-| Aviso de envio incerto | Assistente e automações | Conferir no WhatsApp antes de marcar enviado, devolver para revisão ou cancelar. Nenhum reenvio cego. |
 
 As opções avançadas ficam recolhidas para manter o atendimento curto. Os menus de mapa, orçamento, OS e clientes aparecem primeiro. Restrições de plano, vínculo com a oficina e permissões também são verificadas no servidor.
 
 ## Banco e funções
 
-As cinco migrações `20261005000100` a `20261005000500` foram aplicadas ao projeto Supabase `hzihxtjirttetnfdujcx`. Foram publicadas `pix-os`, `webhook-pix` e `capturar-atendimento`. As duas funções usadas pelo aplicativo validam o usuário no Supabase; o webhook valida assinatura e consulta o pagamento no provedor. A validação legada de JWT do gateway fica desligada porque a autenticação é feita pelo código.
+As funções de pagamento Pix validam o usuário, a assinatura dos avisos do provedor e o estado do pagamento.
 
 `npm run preparar:funcoes` gera arquivos únicos para o editor do Supabase em `tmp/funcoes`. Os arquivos originais permanecem em `supabase/functions`. Credenciais de recebimento e IA pertencem exclusivamente a Edge Functions → Secrets, nunca a variáveis `VITE_*`.
 
@@ -36,13 +35,13 @@ Adaptador implementado para Mercado Pago Payments API; assinatura do SaaS contin
 
 Valor, moeda, recebedor, ambiente e referência são conferidos no servidor. Eventos repetidos não duplicam baixas. Divergência com pagamento manual e reembolso parcial exigem conferência; não há tentativa de corrigir dinheiro automaticamente por suposição. Cobrança cuja criação teve resultado incerto conserva a identificação para consulta e requer conciliação caso o provedor continue indisponível. Sem credenciais, a interface orienta usar o registro manual de recebimento.
 
-### IA, voz e mensagens
+### Diagnóstico, voz e mensagens
 
-A leitura assistida usa `OPENAI_API_KEY` e `OPENAI_VISION_MODEL` (ou `OPENAI_MODEL`), com modelo compatível com imagens e saída estruturada. Exige plano Completo e segue a quota existente de IA. A imagem e o relato enviados pelo usuário são processados pelo provedor para gerar somente um rascunho; não são registrados no histórico da IA, que recebe apenas a descrição genérica da execução. Custos de peças e diagnósticos não são inventados. A leitura real de fotos por IA não foi homologada com credenciais de produção.
+O [diagnóstico técnico](../n8n/README.md) exige o plano Completo e uma solicitação explícita na OS. O relato rápido e as fotos ficam separados do diagnóstico.
 
 Ditado depende do suporte e da permissão do navegador. O teclado continua disponível. Não houve captura do microfone ou da câmera nesta validação.
 
-O atendimento autônomo de mensagens recebidas no WhatsApp continua desativado. A tela Oportunidades prepara uma conversa para revisão manual. As rotinas transacionais existentes dependem da conexão e configuração previamente estabelecidas, e o novo tratamento de envio incerto não as reativa.
+O compartilhamento de links e as mensagens pelo WhatsApp dependem de ação do usuário.
 
 ## Offline e publicação
 

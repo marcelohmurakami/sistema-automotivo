@@ -12,7 +12,7 @@ export const recursosPorPlano = {
   basic: recursosBasicos,
   intermediate: recursosIntermediarios,
   complete: [...recursosIntermediarios, "employee_reports", "contracts", "opportunities",
-    "website", "customer_portal", "parts_requests", "automations", "ai"],
+    "website", "customer_portal", "parts_requests", "ai"],
 };
 export const modulosAcesso: Record<string, { nome: string; recurso: string }> = {
   atendimentos: { nome: "Mapa e ordens de serviço", recurso: "work_orders" },
@@ -37,7 +37,7 @@ export const modulosAcesso: Record<string, { nome: string; recurso: string }> = 
   contratos: { nome: "Contratos", recurso: "contracts" },
   oportunidades: { nome: "Clientes para contatar", recurso: "opportunities" },
   site: { nome: "Site e portal do cliente", recurso: "website" },
-  integracoes: { nome: "Automações e IA", recurso: "automations" },
+  integracoes: { nome: "Diagnóstico com IA", recurso: "ai" },
   administracao: { nome: "Configurações da empresa", recurso: "" },
 };
 export const recursoPorRota: Record<string, string> = {

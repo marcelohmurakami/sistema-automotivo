@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist", "tmp", "backups", "output", "n8n/diagnostico-whatsapp.js"]),
+  globalIgnores(["dist", "tmp", "backups", "output"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

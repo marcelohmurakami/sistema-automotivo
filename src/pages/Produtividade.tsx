@@ -18,7 +18,6 @@ import {
   dadosDistribuicao,
   type CandidatoTecnico,
 } from "../services/distribuicaoTecnicos";
-import { usePublicarContextoAssistente } from "../lib/contextoAssistente";
 import { Dialogo } from "../components/Dialogo";
 import { PlanejamentoVisita } from "../components/PlanejamentoVisita";
 import { RoteiroVisitas } from "../components/RoteiroVisitas";
@@ -107,7 +106,6 @@ export function Produtividade() {
   const [agenda, setAgenda] = useState<Agendamento | null>(null),
     [pacote, setPacote] = useState<Pacote | null>(null),
     [itens, setItens] = useState<Pacote["itens"]>([]);
-  usePublicarContextoAssistente({ data: dataAgenda });
   const [agendaChave, setAgendaChave] = useState(() => novoId()),
     [pacoteChave, setPacoteChave] = useState(() => novoId());
   const q = useQuery({

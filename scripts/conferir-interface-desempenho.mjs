@@ -11,7 +11,7 @@ const filtros=process.env.QA_PERFIS?.split(',');
 const contas=JSON.parse(await readFile('output/contas-teste/20261019/credenciais.local.json','utf8')).contas.filter(c=>!filtros||filtros.includes(c.especialidade));
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}),resultados=[],componentes=new Set();
 const profundo=new Set(['mecanica','assistencia_celulares','manutencao_climatizacao','limpeza_geral']);
-const salvar=()=>writeFile(resolve(out,'resultados.json'),JSON.stringify({ok:resultados.every(x=>x.ok),componentesExecutados:[...componentes].sort(),ambiente:{url:base,build:health.build,larguras:[1366,390],operacoes:'Leitura; formulários abertos e fechados, sem gravação; assistente sem envio ao provedor'},resultados},null,2));
+const salvar=()=>writeFile(resolve(out,'resultados.json'),JSON.stringify({ok:resultados.every(x=>x.ok),componentesExecutados:[...componentes].sort(),ambiente:{url:base,build:health.build,larguras:[1366,390],operacoes:'Leitura; formulários abertos e fechados, sem gravação'},resultados},null,2));
 try{for(const c of contas){
  assert(c.empresa.startsWith('ZZ [TESTE 20261019] '));
  const ctx=await browser.newContext({viewport:{width:1366,height:900},locale:'pt-BR',serviceWorkers:'block'}),p=await ctx.newPage();p.setDefaultTimeout(25000);
@@ -42,12 +42,6 @@ try{for(const c of contas){
    }
   });}
   if(profundo.has(c.especialidade)&&!process.env.QA_SKIP_DEEP){
-   await check('Assistente: primeira abertura, texto preservado e reabertura',async()=>{
-    await p.goto(base);await pronto();await p.evaluate(()=>window.dispatchEvent(new CustomEvent('patio:abrir-assistente',{detail:{pedido:'QA: preparar serviço; não enviar'}})));
-    const d=p.getByRole('dialog',{name:'Assistente',exact:true});await d.waitFor();await pronto();assert.equal(await d.getByLabel('Seu pedido',{exact:true}).inputValue(),'QA: preparar serviço; não enviar');await layout();await fechar();
-    await p.getByRole('button',{name:'Abrir assistente por voz ou texto'}).click();await d.waitFor();assert.equal(await d.getByLabel('Seu pedido',{exact:true}).inputValue(),'QA: preparar serviço; não enviar');await fechar();
-    const link=p.locator('a[href="/clientes"]').first();await p.setViewportSize({width:1366,height:900});await link.click();await pronto();assert.equal(await p.locator('dialog[open]').count(),0);
-   });
    await check('Serviços: ficha, editor, importação e impressão carregam ao abrir',async()=>{
     await p.goto(base+'/catalogo');await pronto();await p.getByRole('button',{name:'Novo serviço',exact:true}).click();await p.getByRole('dialog').last().waitFor();await layout();await fechar();
     await p.getByRole('button',{name:'Importar serviços',exact:true}).click();await p.getByRole('dialog',{name:'Importar serviços'}).waitFor();await layout();

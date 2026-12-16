@@ -1056,7 +1056,6 @@
 }
 @media (max-width: 760px) {
   .estrutura-sistema .rodape-pagina {
-    /* Mantém as últimas ações acima do menu e do assistente fixos no celular. */
     padding-bottom: calc(140px + env(safe-area-inset-bottom));
   }
 }

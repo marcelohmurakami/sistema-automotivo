@@ -27,7 +27,7 @@ Execute `npm install` e `npm run dev`. Em `/entrar`, use uma conta existente no 
 |---|---|
 | Básico (`basic`) | Clientes e veículos, catálogo, notas de atendimento |
 | Intermediário (`intermediate`) | Básico + orçamentos, OS, mapa, fotos e checklist |
-| Completo (`complete`) | Intermediário + site, portal do cliente, pedidos de peças, automações e IA |
+| Completo (`complete`) | Intermediário + site, portal do cliente, pedidos de peças e diagnóstico com IA |
 
 O banco usa `planos`, `recursos`, `recursos_plano` e `assinaturas_oficina` como fonte de autorização. As descrições da comparação visual correspondem à matriz inicial; mantenha-as alinhadas ao evoluir a oferta. O front obtém os recursos efetivamente autorizados por `consultar_meu_acesso`.
 
@@ -39,7 +39,7 @@ A empresa não tem permissão para escrever em `assinaturas_oficina`, `planos` o
 
 Para registrar um contrato real, um administrador confiável altera a assinatura da oficina identificada por UUID, no Supabase ou em um backend administrativo. Configure `codigo_plano`, `situacao` e `valido_ate` de acordo com o contrato efetivo. `valido_ate = null` significa sem expiração automática; não equivale a confirmação de pagamento.
 
-O gateway de pagamentos e a sincronização de cobrança ainda não estão implementados. No futuro, uma Edge Function deve validar a assinatura do webhook do provedor, conferir o vínculo entre assinatura externa e oficina e aplicar alterações de forma idempotente. Nunca aceite o plano informado pelo navegador como comprovação de contratação. Workers de n8n/IA também precisam verificar o recurso no servidor antes de cada execução: a chave `service_role` é administrativa e ultrapassa RLS.
+O servidor valida a assinatura da empresa e o acesso à OS antes de reservar o diagnóstico. A chave administrativa fica apenas no servidor.
 
 A interface revalida permissões a cada 30 segundos e ao recuperar foco. O banco verifica a assinatura na operação; portanto, revogação e vencimento não dependem do menu atualizar. Downloads já concedidos por URL assinada precisam de validade curta quando esse fluxo for implementado.
 

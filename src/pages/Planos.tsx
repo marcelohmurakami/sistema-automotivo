@@ -30,8 +30,7 @@ const descricoes: Record<string, string> = {
   website: "Site da oficina",
   customer_portal: "Área do cliente",
   parts_requests: "Pedidos de peças",
-  automations: "Automações",
-  ai: "Inteligência artificial",
+  ai: "Diagnóstico com IA",
   employee_reports: "Comissões e relatórios de funcionários",
 };
 const situacoes: Record<string, string> = {
@@ -135,7 +134,7 @@ export function Planos() {
                 ? "O essencial para organizar o atendimento."
                 : plano === "intermediate"
                   ? "Tudo do Básico, mais gestão da empresa."
-                  : "Tudo do Intermediário, mais integração e automação."}
+                  : "Tudo do Intermediário, mais site integrado e diagnóstico com IA."}
             </p>
             <ul>
               {recursosPorPlano[plano].filter(recurso => plano === "basic" || !(recursosPorPlano[plano === "complete" ? "intermediate" : "basic"] as string[]).includes(recurso)).map((recurso) => (

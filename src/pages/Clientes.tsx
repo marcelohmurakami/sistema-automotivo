@@ -12,7 +12,6 @@ import { useBuscaDebounced } from "../lib/useBuscaDebounced";
 import { atualizarConsultas } from "../lib/atualizarConsultas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { AssistenteContextual } from "../components/AtalhoAssistente";
 
 import {
   Building2,
@@ -490,13 +489,6 @@ export function Clientes() {
           })
         }
         titulo="Ficha do cliente"
-        acoesCabecalho={
-          clienteSelecionado && (
-            <AssistenteContextual
-              contexto={{ cliente: clienteSelecionado, titulo: "Cliente selecionado" }}
-            />
-          )
-        }
         classe="dialogo-ficha-cliente"
       >
         {clienteSelecionado && (

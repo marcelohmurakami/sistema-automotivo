@@ -471,19 +471,6 @@
     padding: 16px 12px 24px;
     background: var(--ui-fundo);
   }
-  .estrutura-sistema .dialogo-detalhes-os .dialogo-cabecalho .assistente-contextual {
-    padding: 10px;
-    min-width: 40px;
-    min-height: 40px;
-    flex-shrink: 0;
-  }
-  .estrutura-sistema
-    .dialogo-detalhes-os
-    .dialogo-cabecalho
-    .assistente-contextual
-    span {
-    display: none;
-  }
   .estrutura-sistema .dialogo-detalhes-os .os-cabecalho-resumo {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;

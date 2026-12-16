@@ -223,18 +223,13 @@ export function NovosAtendimentosOffline({
             <fieldset disabled={emUso}>
               {(!edit.ramo || edit.ramo === "automotivo") && (
                 <AtendimentoExpresso
-                  aplicar={(c) =>
+                  aplicar={(relato) =>
                     alterar({
                       ...edit,
-                      relato: [
-                        edit.relato,
-                        c.relato,
-                        c.placa ? `Placa lida: ${c.placa}` : "",
-                      ]
+                      relato: [edit.relato, relato]
                         .filter(Boolean)
                         .join("\n")
                         .slice(0, 4000),
-                      quilometragem: c.quilometragem ?? edit.quilometragem,
                     })
                   }
                 />

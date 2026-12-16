@@ -82,7 +82,6 @@ import { PecasNaEntrega } from "../components/PecasNaEntrega";
 import { faltaOrigemPeca } from "../lib/origemPecas";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AssistenteContextual } from "../components/AtalhoAssistente";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -1056,17 +1055,6 @@ export function OrdensServico() {
           }
         }}
         titulo={o ? `Ordem de serviço #${o.numero}` : "Ordem de serviço"}
-        acoesCabecalho={
-          o && (
-            <AssistenteContextual
-              contexto={{
-                os: o.id,
-                cliente: o.cliente_id || undefined,
-                titulo: `OS #${o.numero} · ${o.dados_cliente.nome}`,
-              }}
-            />
-          )
-        }
         classe="dialogo-orcamento dialogo-detalhes-os"
         complementoCabecalho={
           o &&

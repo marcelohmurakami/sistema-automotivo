@@ -7,7 +7,6 @@ import {
   operacaoQualidade,
   type LinhaSatisfacao,
   type SatisfacaoQualidade,
-  type ConfigPesquisa,
   type PesquisaQualidade,
 } from "../services/qualidadeAvancada";
 import {
@@ -22,7 +21,6 @@ export function SatisfacaoQualidade({ inicio, fim }: { inicio: string; fim: stri
     w = a.oficina!.id,
     qc = useQueryClient();
   const [pagina, setPagina] = useState(0),
-    [config, setConfig] = useState<ConfigPesquisa | null>(null),
     [linha, setLinha] = useState<LinhaSatisfacao | null>(null),
     [acao, setAcao] = useState("resolver"),
     [registro, setRegistro] = useState(""),
@@ -98,15 +96,7 @@ export function SatisfacaoQualidade({ inicio, fim }: { inicio: string; fim: stri
       );
     });
   }
-  const t = q.data?.totais,
-    configPadrao = {
-      ativa: false,
-      atraso_dias: 1,
-      validade_dias: 30,
-      site: location.origin.startsWith("https:")
-        ? location.origin
-        : "https://patio-gestao-peach.vercel.app",
-    };
+  const t = q.data?.totais;
   const etapas = [
     { nome: "Atendimentos concluídos", n: t?.concluidos || 0 },
     { nome: "Pesquisas criadas", n: t?.convidados || 0 },
@@ -123,16 +113,6 @@ export function SatisfacaoQualidade({ inicio, fim }: { inicio: string; fim: stri
             não receberam pesquisa.
           </p>
         </div>
-        <button
-          className="botao-secundario"
-          disabled={ocupado}
-          onClick={() => {
-            setConfig(q.data?.configuracao || configPadrao);
-            setErro("");
-          }}
-        >
-          Configurar pesquisa automática
-        </button>
       </div>
       {erro && (
         <p role="alert" className="qa-erro">
@@ -326,98 +306,6 @@ export function SatisfacaoQualidade({ inicio, fim }: { inicio: string; fim: stri
           </div>
         </>
       )}
-      <Dialogo
-        aberto={!!config}
-        fechar={() => {
-          if (!ocupado) setConfig(null);
-        }}
-        titulo="Pesquisa após o atendimento"
-        classe="qa-dialogo"
-      >
-        <form
-          className="qa-form"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!config) return;
-            const ok = await executar(() =>
-              operacaoQualidade(a.demo, "configurar_pesquisa_qualidade", {
-                p_oficina: w,
-                p_ativa: config.ativa,
-                p_atraso: config.atraso_dias,
-                p_validade: config.validade_dias,
-                p_site: config.site.replace(/\/$/, ""),
-              }),
-            );
-            if (ok) {
-              setConfig(null);
-              setAviso("Configuração salva.");
-            }
-          }}
-        >
-          {config && (
-            <fieldset disabled={ocupado}>
-              <label className="qa-checkbox">
-                <input
-                  type="checkbox"
-                  checked={config.ativa}
-                  onChange={(e) => setConfig({ ...config, ativa: e.target.checked })}
-                />
-                Criar e agendar pesquisas após novos atendimentos
-              </label>
-              <p className="qa-ajuda">
-                Envia somente para clientes com autorização registrada e telefone
-                válido. A entrega usa o canal e o agendador configurados nas automações.
-              </p>
-              <div className="qa-campos">
-                <label>
-                  Enviar após (dias)
-                  <input
-                    type="number"
-                    min={0}
-                    max={30}
-                    step={1}
-                    required
-                    value={config.atraso_dias}
-                    onChange={(e) =>
-                      setConfig({ ...config, atraso_dias: Number(e.target.value) })
-                    }
-                  />
-                </label>
-                <label>
-                  Validade do link (dias)
-                  <input
-                    type="number"
-                    min={1}
-                    max={90}
-                    step={1}
-                    required
-                    value={config.validade_dias}
-                    onChange={(e) =>
-                      setConfig({ ...config, validade_dias: Number(e.target.value) })
-                    }
-                  />
-                </label>
-              </div>
-              <details>
-                <summary>Endereço do site (opcional)</summary>
-                <label>
-                  Site publicado
-                  <input
-                    type="url"
-                    required
-                    value={config.site}
-                    onChange={(e) => setConfig({ ...config, site: e.target.value })}
-                  />
-                </label>
-              </details>
-              {erro && <p role="alert">{erro}</p>}
-              <button className="botao-primario">
-                {ocupado ? "Salvando…" : "Salvar configuração"}
-              </button>
-            </fieldset>
-          )}
-        </form>
-      </Dialogo>
       <Dialogo
         aberto={!!linha}
         fechar={() => {

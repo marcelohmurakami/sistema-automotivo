@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createServer } from 'vite';
 import { novoId } from '../src/lib/uuid.ts';
-import { gerarSugestaoOleo } from '../supabase/functions/recontatos-oleo/gerar.ts';
 import { novaFichaEspecialidade } from '../src/lib/perfisAtendimento.ts';
 import { subsetoresDoRamo } from '../src/lib/operacaoServicos.ts';
 import { registrarRetirada } from '../src/lib/assistenciaTecnica.ts';
@@ -42,10 +41,5 @@ try {
   a=fluxo.avancarAssistencia(a,especialidade);assert.equal(fluxo.etapaPainelAssistencia(a),'prontos');
   a=registrarRetirada(a,'Cliente QA',especialidade);assert.equal(fluxo.etapaPainelAssistencia(a),null);
  }
- let corpo;
- const req=async(url,args)=>{assert.equal(url,'https://api.openai.com/v1/responses');corpo=JSON.parse(args.body);return Response.json({status:'completed',output:[{type:'reasoning'},{content:[{type:'output_text',text:'Qual a quilometragem atual? Podemos agendar sua revisão?'}]}]});};
- await gerarSugestaoOleo({data_prevista:'2026-11-01',proxima_km:90000,km_na_troca:85000,km_por_dia:50,base:'uso informado',nome:'NÃO ENVIAR'},'chave-falsa','modelo-teste',req);
- assert.equal(corpo.store,false);assert.doesNotMatch(corpo.input,/NÃO ENVIAR/);
- await assert.rejects(()=>gerarSugestaoOleo({},'x','x',async()=>Response.json({status:'incomplete'})),/incompleta/);
- console.log(`PASS 4 telas em ${subsetoresDoRamo('automotivo').length} subsetores sem randomUUID, 10 mil UUIDs, contrato real de comissão, fluxo de 5 assistências e IA isolada.`);
+ console.log(`PASS 4 telas em ${subsetoresDoRamo('automotivo').length} subsetores sem randomUUID, 10 mil UUIDs, contrato real de comissão, fluxo de 5 assistências.`);
 } finally { await server.close();Object.defineProperty(globalThis,'crypto',{configurable:true,value:cryptoOriginal});delete globalThis.capturarRpcRevisao; }

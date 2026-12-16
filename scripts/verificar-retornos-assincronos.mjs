@@ -13,7 +13,7 @@ const base=server.resolvedUrls.local[0],browser=await chromium.launch({headless:
 const antes=!!process.env.QA_SOURCE_DIR;
 try {
  for(const width of [1920,390]){
-  const context=await browser.newContext({viewport:{width,height:900},locale:'pt-BR'});let analises=0,usuarioSalvo,consultasConta=0,falharConta=false;
+  const context=await browser.newContext({viewport:{width,height:900},locale:'pt-BR'});let usuarioSalvo,consultasConta=0,falharConta=false;
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url());if(url.origin!==new URL(base).origin)return route.abort();
    if(url.pathname==='/rest/v1/rpc/consultar_cobrancas_pix')return route.fulfill({json:[{id:'pix-a',situacao:'pendente',valor_centavos:1000,codigo_pix:'PIX-TESTE-A'},{id:'pix-b',situacao:'pendente',valor_centavos:2000,codigo_pix:'PIX-TESTE-B'}]});
@@ -31,7 +31,6 @@ try {
    if(url.pathname==='/rest/v1/rpc/consultar_vinculo_analitico'){
     await new Promise(r=>setTimeout(r,120));return route.fulfill({json:{dados:{descricao:'Descrição original',documento_id:'os-a'},revisao:1,ativo:true}});
    }
-   if(url.pathname==='/functions/v1/capturar-atendimento'){analises++;await new Promise(r=>setTimeout(r,150));return route.fulfill({json:{captura:{placa:null,quilometragem:null,relato:'Relato simulado para teste',itens:[]}}});}
    if(url.pathname==='/rest/v1/rpc/consultar_depositos_estoque'){
     const args=route.request().postDataJSON(),todos=Array.from({length:35},(_,i)=>({id:i?'local-'+i:'central',nome:i?'Depósito '+i:'Central',ativo:true})),filtrados=todos.filter(d=>d.nome.toLowerCase().includes((args.p_busca||'').toLowerCase()));
     return route.fulfill({json:{padrao:'central',total:filtrados.length,itens:filtrados.slice(0,30)}});
@@ -49,7 +48,7 @@ try {
   if(!antes)assert.equal(imagensAntigas,0,'Não pode manter QR da cobrança anterior após falha de geração');
   resultados.push({width,caso:'trocar cobrança e falhar QR da nova',imagensAntigas});
   await page.screenshot({path:resolve(out,`pix-${width}.png`),fullPage:true});
-  await page.goto(base+'scripts/fixtures/retornos-assincronos.html?tela=foto');await page.getByText('Preencher por voz ou foto',{exact:true}).click();
+  await page.goto(base+'scripts/fixtures/retornos-assincronos.html?tela=foto');await page.getByText('Ditar ou digitar relato',{exact:true}).click();
   const arquivos=await page.evaluate(()=>['#ff0000','#0000ff'].map(cor=>{const c=document.createElement('canvas');c.width=c.height=8;c.getContext('2d').fillStyle=cor;c.getContext('2d').fillRect(0,0,8,8);return c.toDataURL('image/png').split(',')[1]}));
   const input=page.locator('input[type=file]');await input.setInputFiles({name:'foto-antiga.png',mimeType:'image/png',buffer:Buffer.from(arquivos[0],'base64')});
   await input.setInputFiles({name:'foto-atual.png',mimeType:'image/png',buffer:Buffer.from(arquivos[1],'base64')});
@@ -59,10 +58,8 @@ try {
   if(!antes)assert(preservouUltima,'Resposta da foto antiga não deve sobrescrever a seleção recente');
   resultados.push({width,caso:'duas fotos com retorno fora de ordem',preservouUltima});
   await page.getByLabel('Relato rápido').fill('Veículo apresenta ruído ao frear');
-  await page.getByRole('button',{name:'Organizar e ler com IA',exact:true}).evaluate(b=>{b.click();b.click()});
-  await page.getByRole('heading',{name:'Confira antes de usar'}).waitFor();
-  if(!antes)assert.equal(analises,1,'A mesma análise não deve ser enviada duas vezes');
-  resultados.push({width,caso:'duplo acionamento da análise',requisicoes:analises});
+  await page.getByRole('button',{name:'Usar relato',exact:true}).click();
+  await page.getByText('Relato incluído. Confira os dados abaixo.').waitFor();
   await page.screenshot({path:resolve(out,`foto-${width}.png`),fullPage:true});
   await page.goto(base+'scripts/fixtures/retornos-assincronos.html?tela=deposito');
   const busca=page.getByLabel('Encontrar local de estoque');await busca.waitFor();
