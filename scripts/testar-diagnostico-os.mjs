@@ -1,5 +1,11 @@
 // node --experimental-strip-types --test scripts/testar-diagnostico-os.mjs
 import { test } from "node:test";
+import { wavMono } from "../src/components/diagnostico/audioDiagnostico.ts";
+import {
+  lerAnexos,
+  lerPedido,
+  limitePedido,
+} from "../supabase/functions/auxiliar-diagnostico/anexos.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { especialidades } from "../src/lib/especialidades.ts";
@@ -17,6 +23,7 @@ import {
   triagem,
   prepararConsulta,
   respostaValida,
+  separarObservacao,
 } from "../supabase/functions/auxiliar-diagnostico/contrato.ts";
 
 const pedido = {
@@ -420,4 +427,76 @@ test("o diagnóstico fora das oficinas não recebe exemplos de partida de carro"
     );
     assert.doesNotMatch(instructions, /carro que não pega|motor gira|partida a frio/i);
   }
+});
+
+const sinal = (n) =>
+  Float32Array.from({ length: n }, (_, i) => 0.25 * Math.sin(i * 0.2));
+test("um áudio pode iniciar a conversa ou responder sem texto e não é reenviado", () => {
+  const audio = wavMono([sinal(24000)]);
+  const anexos = lerAnexos({ audio });
+  assert.equal(anexos.audio, audio);
+  const caso = lerCaso({ ...pedido, sintomas: "" }, anexos);
+  assert(caso);
+  assert(!lerCaso({ ...pedido, sintomas: "" }));
+  const contexto = continuar(caso.fatos);
+  const req = prepararConsulta("teste", contexto, anexos);
+  assert.equal(req.store, false);
+  assert.deepEqual(
+    req.input[0].content.map((c) => c.type),
+    ["input_text", "input_audio"],
+  );
+  assert.equal(req.input[0].content[1].audio_url, audio);
+  assert(req.text.format.schema.required.includes("observacaoAnexos"));
+  assert.equal(separarObservacao({}, anexos, contexto.turnos), null);
+  const d = separarObservacao(
+    {
+      estado: "perguntar",
+      perguntas: ["Quando ocorre?"],
+      observacaoAnexos: "Dois sinais. CPF: 123.456.789-00",
+    },
+    anexos,
+    contexto.turnos,
+  );
+  assert(!("observacaoAnexos" in d));
+  const proxima = continuar(
+    { ...caso.fatos, testes: "Ao ligar." },
+    { ...contexto, diagnostico: d },
+  );
+  const req2 = prepararConsulta("teste", proxima);
+  assert.match(req2.input, /Dois sinais/);
+  assert.doesNotMatch(req2.input, /data:|base64|123\.456/);
+  assert(!req2.text.format.schema.required.includes("observacaoAnexos"));
+  assert.equal(proxima.turnos[1].perguntas[0], "Quando ocorre?");
+});
+
+test("rejeita arquivos adulterados, links, áudio sem som ou acima do limite", () => {
+  assert.throws(() => wavMono([new Float32Array(4800)]), /sem som/);
+  assert.throws(() => wavMono([sinal(400)]), /curto/);
+  const audio = wavMono([sinal(15 * 24000)]);
+  assert(lerAnexos({ audio }));
+  const bytes = Buffer.from(audio.split(",")[1], "base64");
+  bytes.writeUInt32LE(8000, 24);
+  const errado = "data:audio/wav;base64," + bytes.toString("base64");
+  for (const item of [
+    null,
+    {},
+    [],
+    { audio, foto: "" },
+    { audio: errado },
+    { audio: audio + "AAAA" },
+    { audio, extra: 1 },
+    { foto: audio },
+    { foto: "data:image/jpeg;base64,AAAA" },
+    { foto: "https://example.invalid" },
+    { audio: "https://example.invalid" },
+    { audio: [audio] },
+  ])
+    assert.equal(lerAnexos(item), null);
+  assert.equal(lerAnexos(undefined), undefined);
+});
+test("limita o corpo da análise mesmo quando falta content-length", async () => {
+  const enviar = (body) =>
+    lerPedido(new Request("https://teste.invalid", { method: "POST", body }));
+  assert.deepEqual(await enviar(JSON.stringify(pedido)), pedido);
+  await assert.rejects(enviar(" ".repeat(limitePedido + 1)), RangeError);
 });

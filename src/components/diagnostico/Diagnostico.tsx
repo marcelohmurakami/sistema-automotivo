@@ -15,6 +15,7 @@ import { supabase } from "../../lib/supabase";
 import { especialidades } from "../../lib/especialidades";
 import type { Ramo } from "../../lib/ramos";
 import type { ContextoOS } from "./AtalhoDiagnostico";
+import { AnexosDiagnostico, type Midias } from "./AnexosDiagnostico";
 import "./Diagnostico.css";
 
 type Hipotese = { causa: string; indicio: string; verificar: string; correcao: string };
@@ -31,6 +32,7 @@ type Conversa = {
   sintomas: string;
   diagnostico: Resultado;
   turnos: {
+    evidencia?: string;
     perguntas: string[];
     resposta: string;
     equipamento?: string;
@@ -110,6 +112,9 @@ export default function Diagnostico(p: Props) {
   const [equipamento, equipar] = useState(p.equipamento.slice(0, 180));
   const [sintomas, descrever] = useState(p.sintomas.slice(0, 1200));
   const [testes, registrar] = useState("");
+  const [midias, anexar] = useState<Midias>({});
+  const [preparando, preparar] = useState(false);
+  const temMidia = !!(midias.foto || midias.audio);
   const [estado, guardar] = useState<Estado>();
   const [carregando, carregar] = useState(true);
   const [conflito, desatualizado] = useState(false);
@@ -146,7 +151,10 @@ export default function Diagnostico(p: Props) {
       equipar(c?.equipamento ?? p.equipamento.slice(0, 180));
       descrever(c?.sintomas ?? p.sintomas.slice(0, 1200));
       selecionarSetor(focoSalvo(c, p.ramo, p.especialidade));
-      if (!manterResposta) registrar("");
+      if (!manterResposta) {
+        registrar("");
+        anexar({});
+      }
       edicao(!c);
       confirmar(false);
       desatualizado(false);
@@ -218,8 +226,8 @@ export default function Diagnostico(p: Props) {
   }
   async function analisar() {
     if (atual.current) return;
-    if (!estado || conflito) return;
-    if (dadosIguais && (editar || !fatos.testes)) return;
+    if (!estado || conflito || preparando) return;
+    if (dadosIguais && (editar || (!fatos.testes && !temMidia))) return;
     if (!navigator.onLine || !supabase) {
       avisar("Conecte-se à internet para analisar. Os campos continuam preenchidos.");
       return;
@@ -239,6 +247,7 @@ export default function Diagnostico(p: Props) {
           versao: estado.versao,
           especialidade: setor,
           ...fatos,
+          ...(temMidia && { anexos: midias }),
         },
         signal: controlador.signal,
       });
@@ -279,6 +288,17 @@ export default function Diagnostico(p: Props) {
       ocupar(false);
     }
   }
+  const anexos = p.aberto && (
+    <AnexosDiagnostico
+      valor={midias}
+      alterar={(novo) => {
+        rascunho.current = !!(novo.foto || novo.audio || testes || editar);
+        anexar(novo);
+      }}
+      processando={preparar}
+      bloqueado={ocupado || conflito}
+    />
+  );
   const resposta = analise && analise.estado !== "parar" && (
     <form
       className={
@@ -302,24 +322,25 @@ export default function Diagnostico(p: Props) {
         <textarea
           aria-describedby={temPergunta ? perguntaId : undefined}
           rows={2}
-          required
+          required={!temMidia}
           maxLength={1000}
           placeholder={
             temPergunta ? "Digite sua resposta aqui…" : "O que você observou?"
           }
           value={testes}
           onChange={(e) => {
-            rascunho.current = !!e.target.value;
+            rascunho.current = !!e.target.value || temMidia;
             registrar(e.target.value);
           }}
           disabled={ocupado}
         />
       </label>
+      {anexos}
       <button
         type="submit"
         className="botao-primario"
         aria-busy={ocupado}
-        disabled={ocupado || conflito || !fatos.testes}
+        disabled={ocupado || preparando || conflito || (!fatos.testes && !temMidia)}
       >
         <Send size={17} aria-hidden />
         <span aria-live="polite">
@@ -349,7 +370,7 @@ export default function Diagnostico(p: Props) {
               aria-label="Especialidade do diagnóstico"
               title="Altera apenas o foco da análise"
               value={setor}
-              disabled={ocupado || conflito}
+              disabled={ocupado || conflito || preparando}
               onChange={(e) => {
                 rascunho.current = true;
                 selecionarSetor(e.target.value);
@@ -377,7 +398,7 @@ export default function Diagnostico(p: Props) {
               <button
                 type="button"
                 className="botao-secundario"
-                onClick={() => void recuperar(undefined, !!testes.trim())}
+                onClick={() => void recuperar(undefined, !!testes.trim() || temMidia)}
               >
                 Atualizar conversa
               </button>
@@ -406,6 +427,7 @@ export default function Diagnostico(p: Props) {
                       {t.equipamento && <p>{t.equipamento}</p>}
                       {t.sintomas && <p>{t.sintomas}</p>}
                       {t.resposta && <p>{t.resposta}</p>}
+                      {t.evidencia && <p>{t.evidencia}</p>}
                     </li>
                   ))}
                 </ol>
@@ -424,7 +446,7 @@ export default function Diagnostico(p: Props) {
                       </button>
                       <button
                         type="button"
-                        disabled={ocupado || conflito}
+                        disabled={ocupado || conflito || preparando}
                         className="botao-secundario"
                         onClick={() => void recuperar(estado?.versao)}
                       >
@@ -436,7 +458,7 @@ export default function Diagnostico(p: Props) {
                   <button
                     type="button"
                     className="botao-secundario"
-                    disabled={ocupado || conflito}
+                    disabled={ocupado || conflito || preparando}
                     onClick={() => confirmar(true)}
                   >
                     Limpar conversa
@@ -471,8 +493,8 @@ export default function Diagnostico(p: Props) {
                     <textarea
                       placeholder={exemplo}
                       rows={3}
-                      required
-                      minLength={8}
+                      required={!temMidia}
+                      minLength={temMidia ? undefined : 8}
                       maxLength={1200}
                       value={sintomas}
                       onChange={(e) => descrever(e.target.value)}
@@ -500,16 +522,24 @@ export default function Diagnostico(p: Props) {
                       </p>
                     )
                   )}
-                  <p className="diag-aviso">
-                    Conversa salva para você nesta OS. Remova dados pessoais e senhas
-                    antes de enviar à OpenAI.
-                  </p>
+                  {(!analise || temMidia) && anexos}
+                  {!temMidia && (
+                    <p className="diag-aviso">
+                      Conversa salva para você nesta OS. Remova dados pessoais e senhas
+                      antes de enviar à OpenAI.
+                    </p>
+                  )}
                   {!dadosIguais && (
                     <button
                       type="submit"
                       className="botao-primario"
                       aria-busy={ocupado}
-                      disabled={ocupado || conflito || fatos.sintomas.length < 8}
+                      disabled={
+                        ocupado ||
+                        preparando ||
+                        conflito ||
+                        (!temMidia && fatos.sintomas.length < 8)
+                      }
                     >
                       <Sparkles size={17} aria-hidden />
                       <span aria-live="polite">
@@ -517,7 +547,7 @@ export default function Diagnostico(p: Props) {
                           ? "Analisando sintomas…"
                           : !analise
                             ? "Analisar sintomas"
-                            : fatos.testes
+                            : fatos.testes || temMidia
                               ? "Enviar correções e resposta"
                               : "Reavaliar diagnóstico"}
                       </span>
@@ -531,7 +561,7 @@ export default function Diagnostico(p: Props) {
                         equipar(conversa.equipamento);
                         descrever(conversa.sintomas);
                         selecionarSetor(salvo);
-                        rascunho.current = !!testes;
+                        rascunho.current = !!testes || temMidia;
                         edicao(false);
                         avisar("");
                         inicio();
@@ -589,7 +619,7 @@ export default function Diagnostico(p: Props) {
                     <button
                       type="button"
                       className="botao-secundario"
-                      disabled={ocupado || conflito}
+                      disabled={ocupado || conflito || preparando}
                       onClick={() => {
                         edicao(true);
                         avisar("");

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { lerAnexos, lerPedido } from "./anexos.ts";
 import { setorDoCaso } from "./roteiros.ts";
 import {
   type Conversa,
@@ -10,6 +11,7 @@ import {
   modelo,
   obterRoteiro,
   prepararConsulta,
+  separarObservacao,
   triagem,
 } from "./contrato.ts";
 
@@ -29,16 +31,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return erro("Método inválido.", 405);
   const token = req.headers.get("Authorization") || "";
   if (!/^Bearer \S+$/i.test(token)) return erro("Entre na sua conta.", 401);
-  if (Number(req.headers.get("content-length")) > 14000)
-    return erro("Reduza a descrição.", 413);
-  const caso = lerCaso(await req.json().catch(() => null));
-  if (!caso)
-    return erro(
-      "Revise os campos. Descreva os sintomas com pelo menos 8 caracteres.",
-      400,
-    );
-
-  let id: string | undefined, origem: string | undefined;
+  let execucao: { id: string; oficina: string } | undefined;
+  let origem: string | undefined;
   let entrada: number | undefined,
     saida: number | undefined,
     sucesso = false;
@@ -52,6 +46,27 @@ Deno.serve(async (req) => {
       error: falha,
     } = await client.auth.getUser();
     if (falha || !user) return erro("Sessão inválida. Entre novamente.", 401);
+    let pedido: unknown;
+    try {
+      pedido = await lerPedido(req);
+    } catch (e) {
+      return e instanceof RangeError
+        ? erro("Anexos grandes demais. Reduza a foto ou o áudio.", 413)
+        : erro("Envio inválido.", 400);
+    }
+    const anexos = lerAnexos(
+      pedido && typeof pedido === "object" && "anexos" in pedido
+        ? pedido.anexos
+        : undefined,
+    );
+    if (anexos === null)
+      return erro("Foto ou áudio inválido. Escolha outro arquivo.", 400);
+    const caso = lerCaso(pedido, anexos);
+    if (!caso)
+      return erro(
+        "Descreva o problema com pelo menos 8 caracteres ou envie uma foto ou áudio.",
+        400,
+      );
     const key = Deno.env.get("OPENAI_API_KEY");
     if (!key) return erro("A integração da IA precisa ser configurada.", 503);
 
@@ -98,7 +113,8 @@ Deno.serve(async (req) => {
       }
     }
     if (!data?.id || !data.setor) return erro("Especialidade indisponível.", 403);
-    id = data.id;
+    const id = data.id;
+    execucao = { id, oficina: caso.oficina };
     const especialidade = setorDoCaso(
       data.setor,
       caso.especialidade ?? anterior?.especialidade,
@@ -151,7 +167,7 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(55000),
       redirect: "error",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify(prepararConsulta(roteiro, contexto)),
+      body: JSON.stringify(prepararConsulta(roteiro, contexto, anexos)),
     });
     const r = await resposta.json();
     if (!resposta.ok) {
@@ -167,6 +183,11 @@ Deno.serve(async (req) => {
         return erro("O saldo da API de IA acabou. Avise o administrador.", 503);
       if (r?.error?.code === "insufficient_quota")
         return erro("A cota da OpenAI está esgotada. Avise o administrador.", 503);
+      if (anexos && resposta.status === 400)
+        return erro(
+          "Não foi possível analisar a mídia. Confira a foto ou o áudio e tente novamente.",
+          422,
+        );
       return erro("O GPT-6.3 Astra está indisponível. Tente mais tarde.", 503);
     }
     entrada = r.usage?.input_tokens;
@@ -177,7 +198,8 @@ Deno.serve(async (req) => {
     );
     if (r.status !== "completed" || !parte?.text)
       return erro("Não foi possível concluir a análise. Revise a descrição.", 422);
-    const recebido: unknown = JSON.parse(parte.text);
+    const bruto: unknown = JSON.parse(parte.text);
+    const recebido = anexos ? separarObservacao(bruto, anexos, contexto.turnos) : bruto;
     const diagnostico = lerAnalise(recebido);
     if (!diagnostico) {
       console.warn("diagnostico_formato_invalido", formatoInvalido(recebido));
@@ -191,7 +213,7 @@ Deno.serve(async (req) => {
       return erro("A análise demorou mais que o esperado. Tente novamente.", 504);
     return erro("Não foi possível concluir o diagnóstico. Tente novamente.", 502);
   } finally {
-    if (id) {
+    if (execucao) {
       try {
         // A chave administrativa só conclui o registro devolvido pela própria reserva.
         const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -206,8 +228,8 @@ Deno.serve(async (req) => {
             tokens_saida: saida,
             finalizado_em: new Date().toISOString(),
           })
-          .eq("oficina_id", caso.oficina)
-          .eq("id", id)
+          .eq("oficina_id", execucao.oficina)
+          .eq("id", execucao.id)
           .eq("tipo_tarefa", "diagnostico_os")
           .eq("situacao", "running");
         if (error) console.error("diagnostico_conclusao", error.code);

@@ -233,3 +233,68 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.diag-midias {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.diag-midias input[type="file"][hidden],
+.diag-anexar:empty {
+  display: none;
+}
+.diag-anexar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.diag-midias .diag-anexar button,
+.diag-midias .diag-previa button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  gap: 5px;
+  padding: 7px 10px;
+  color: var(--grafite);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.diag-midias .diag-anexar button:hover,
+.diag-midias .diag-previa button:hover {
+  background: var(--gestao-suave);
+}
+.diag-previa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.diag-previa img {
+  max-height: 135px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.diag-previa audio {
+  min-width: 0;
+  width: 100%;
+}
+.diag-gravando svg {
+  color: #db5353;
+}
+@media (max-width: 560px) {
+  .diag-midias .diag-anexar button {
+    flex: 1 0 auto;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .diag-anexar {
+    gap: 4px;
+  }
+}
