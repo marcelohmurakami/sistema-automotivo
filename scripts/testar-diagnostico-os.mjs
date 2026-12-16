@@ -85,6 +85,10 @@ test("mantém anos e modelos curtos sem expor placas, telefones e documentos", (
     "Na verdade, era 2019",
     "O ANO ERA 2023",
     "Corrigi pra 2018",
+    "Esta é a referência Ônix 2011.",
+    "O\u0302nix 2011",
+    "Água 2024",
+    "Módulo ÔNIX 2020",
   ]) {
     assert.equal(lerCaso({ ...pedido, testes }).fatos.testes, testes);
   }
@@ -104,6 +108,13 @@ test("mantém anos e modelos curtos sem expor placas, telefones e documentos", (
   ]) {
     assert.equal(lerCaso({ ...pedido, testes }).fatos.testes, "[omitido]");
   }
+});
+test("preserva o modelo acentuado e oculta a placa que vem em seguida", () => {
+  const testes = "Ônix 2011, ABC-1234. Série de teste.";
+  assert.equal(
+    lerCaso({ ...pedido, testes }).fatos.testes,
+    "Ônix 2011, [omitido]. Série de teste.",
+  );
 });
 test("rejeita campos inválidos e evita consultas em situações de risco", () => {
   for (const [campo, v] of Object.entries({

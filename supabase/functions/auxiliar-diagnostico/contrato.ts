@@ -33,21 +33,28 @@ function preservarAnoOuMascarar(valor: string, indice: number, texto: string) {
 }
 
 function filtrar(s: string) {
-  return s
-    .trim()
-    .replace(
-      /\bplaca\s*(?:[:=]|é|era)?\s*[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi,
-      "[omitido]",
-    )
-    .replace(/https?:\/\/[^\s]+|\S+@\S+|\b[A-HJ-NPR-Z0-9]{17}\b/gi, "[omitido]")
-    .replace(/\b[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi, preservarAnoOuMascarar)
-    .replace(/(?:\+?55\s*)?(?:\(\d{2}\)\s*)?\d(?:[-./\s]?\d){7,13}\b/g, (valor) =>
-      /^(?:19|20)\d{2}\/(?:19|20)\d{2}$/.test(valor) ? valor : "[omitido]",
-    )
-    .replace(
-      /\b(?:senha|pin|cpf|cnpj|imei|telefone|chassi|e-mail|cliente|endereço)\s*[:=]\s*[^\n,;]*/gi,
-      "[omitido]",
-    );
+  return (
+    s
+      .trim()
+      .replace(
+        /\bplaca\s*(?:[:=]|é|era)?\s*[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi,
+        "[omitido]",
+      )
+      .replace(/https?:\/\/[^\s]+|\S+@\S+|\b[A-HJ-NPR-Z0-9]{17}\b/gi, "[omitido]")
+      // A fronteira ASCII de \b divide “Ônix 2011” logo após o Ô.
+      // Exija o início da palavra inteira, inclusive para acentos decompostos.
+      .replace(
+        /(?<![\p{L}\p{M}\p{N}_])[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/giu,
+        preservarAnoOuMascarar,
+      )
+      .replace(/(?:\+?55\s*)?(?:\(\d{2}\)\s*)?\d(?:[-./\s]?\d){7,13}\b/g, (valor) =>
+        /^(?:19|20)\d{2}\/(?:19|20)\d{2}$/.test(valor) ? valor : "[omitido]",
+      )
+      .replace(
+        /\b(?:senha|pin|cpf|cnpj|imei|telefone|chassi|e-mail|cliente|endereço)\s*[:=]\s*[^\n,;]*/gi,
+        "[omitido]",
+      )
+  );
 }
 export function lerCaso(b: unknown) {
   if (
