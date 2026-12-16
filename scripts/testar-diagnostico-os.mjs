@@ -79,11 +79,22 @@ test("mantém anos e modelos curtos sem expor placas, telefones e documentos", (
     "Uno 1999",
     "BMW 2022",
     "Fit 2007",
+    "O ano era 2024, corrigi agora.",
+    "O modelo era 2021",
+    "O ano de fabricação foi 2020",
+    "Na verdade, era 2019",
+    "O ANO ERA 2023",
+    "Corrigi pra 2018",
   ]) {
     assert.equal(lerCaso({ ...pedido, testes }).fatos.testes, testes);
   }
   for (const testes of [
     "Placa: GOL 2018",
+    "placa é GOL 2018",
+    "placa era ABC 2024",
+    "ERA 2024",
+    "ERA-2024",
+    "ERA2024",
     "GOL-2018",
     "ABC 2018",
     "ABC1D23",

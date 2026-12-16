@@ -9,28 +9,45 @@ const texto = (s: unknown, max: number, min = 0): s is string =>
 const objeto = (s: unknown): s is Record<string, unknown> =>
   !!s && typeof s === "object" && !Array.isArray(s);
 
+function preservarAnoOuMascarar(valor: string, indice: number, texto: string) {
+  // Sem separador, com hífen ou com letra no número, continua sendo uma placa.
+  if (!/^[A-Z]{3} (?:19|20)\d{2}$/i.test(valor)) return "[omitido]";
+  const palavra = valor.slice(0, 3).toLowerCase();
+  if (
+    /^(?:ano|gol|uno|fox|fit|toy|kia|bmw|byd|jac|rav|suv|van|pal|jet|eco|com|dez|nov|out|set|ago|jul|jun|mai|abr|mar|fev|jan)$/.test(
+      palavra,
+    )
+  )
+    return valor;
+  // Em “o ano era 2024”, ERA não é o prefixo de uma placa. Exigir contexto
+  // para manter o mascaramento de um identificador avulso como “ERA 2024”.
+  const antes = texto.slice(Math.max(0, indice - 48), indice);
+  if (
+    /^(?:era|foi|pro|por|pra)$/.test(palavra) &&
+    /\b(?:ano|modelo|fabricação|instalação|compra|produção|versão|data|corrigindo|na verdade|corrigi|troquei|mudei)\s*[,.:]?\s+$/iu.test(
+      antes,
+    )
+  )
+    return valor;
+  return "[omitido]";
+}
+
 function filtrar(s: string) {
-  return (
-    s
-      .trim()
-      .replace(/\bplaca\s*[:=]?\s*[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi, "[omitido]")
-      .replace(/https?:\/\/[^\s]+|\S+@\S+|\b[A-HJ-NPR-Z0-9]{17}\b/gi, "[omitido]")
-      // Modelos curtos e “ano 2019” têm o mesmo formato de uma placa antiga.
-      .replace(/\b[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi, (valor) =>
-        /^(?:ano|gol|uno|fox|fit|toy|kia|bmw|byd|jac|rav|suv|van|pal|jet|eco|up!|com|dez|nov|out|set|ago|jul|jun|mai|abr|mar|fev|jan) (?:19|20)\d{2}$/i.test(
-          valor,
-        )
-          ? valor
-          : "[omitido]",
-      )
-      .replace(/(?:\+?55\s*)?(?:\(\d{2}\)\s*)?\d(?:[-./\s]?\d){7,13}\b/g, (valor) =>
-        /^(?:19|20)\d{2}\/(?:19|20)\d{2}$/.test(valor) ? valor : "[omitido]",
-      )
-      .replace(
-        /\b(?:senha|pin|cpf|cnpj|imei|telefone|chassi|e-mail|cliente|endereço)\s*[:=]\s*[^\n,;]*/gi,
-        "[omitido]",
-      )
-  );
+  return s
+    .trim()
+    .replace(
+      /\bplaca\s*(?:[:=]|é|era)?\s*[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi,
+      "[omitido]",
+    )
+    .replace(/https?:\/\/[^\s]+|\S+@\S+|\b[A-HJ-NPR-Z0-9]{17}\b/gi, "[omitido]")
+    .replace(/\b[A-Z]{3}[- ]?\d[A-Z0-9]\d{2}\b/gi, preservarAnoOuMascarar)
+    .replace(/(?:\+?55\s*)?(?:\(\d{2}\)\s*)?\d(?:[-./\s]?\d){7,13}\b/g, (valor) =>
+      /^(?:19|20)\d{2}\/(?:19|20)\d{2}$/.test(valor) ? valor : "[omitido]",
+    )
+    .replace(
+      /\b(?:senha|pin|cpf|cnpj|imei|telefone|chassi|e-mail|cliente|endereço)\s*[:=]\s*[^\n,;]*/gi,
+      "[omitido]",
+    );
 }
 export function lerCaso(b: unknown) {
   if (
