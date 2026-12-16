@@ -351,6 +351,69 @@ test("os 26 setores permitem orientar sem exigir uma pergunta nem inventar hipó
   }
 });
 
+test("conclusão explícita nos 26 setores exige evidência do relato, inclusive com anexos", () => {
+  const trechoDecisivo = "O ajuste de horário eliminou a falha.";
+  const final = {
+    estado: "concluido",
+    resumo: "O relógio estava fora de sincronia.",
+    trechoDecisivo,
+    primeiroPasso: "Registre o ajuste na ficha.",
+    hipoteses: [],
+    perguntas: [],
+    assuntoPergunta: "",
+  };
+  const fato = lerCaso({ ...pedido, testes: trechoDecisivo }).fatos;
+  const contexto = continuar(fato);
+  assert(respostaValida(final));
+  assert(!respostaValida({ ...final, perguntas: ["Qual o horário?"] }));
+  assert(
+    !respostaValida({
+      ...final,
+      hipoteses: [{ causa: "a", indicio: "b", verificar: "c", correcao: "d" }],
+    }),
+  );
+  assert.equal(lerAnalise(final, contexto), final);
+  assert.equal(
+    lerAnalise(final, continuar({ ...fato, sintomas: trechoDecisivo, testes: "" })),
+    final,
+  );
+  const semProva = continuar({ ...fato, testes: "" });
+  Object.assign(semProva.turnos[0], {
+    perguntas: [trechoDecisivo],
+    evidencia: trechoDecisivo,
+    passoSugerido: trechoDecisivo,
+  });
+  for (const d of [
+    final,
+    { ...final, trechoDecisivo: "" },
+    { ...final, trechoDecisivo: "[omitido]" },
+  ]) {
+    const pendente = lerAnalise(d, semProva);
+    assert.equal(pendente.estado, "orientar");
+    assert(!JSON.stringify(pendente).includes(final.resumo));
+  }
+  for (const setor of Object.keys(roteiros)) {
+    for (const anexos of [undefined, { foto: "imagem simulada" }]) {
+      const req = prepararConsulta(obterRoteiro(setor, true), contexto, anexos);
+      assert(req.text.format.schema.properties.estado.enum.includes("concluido"));
+      assert(req.text.format.schema.required.includes("trechoDecisivo"));
+      assert.match(req.instructions, /Risco sempre exige parar/);
+    }
+  }
+  const nova = continuar(
+    { ...fato, testes: "Houve um novo episódio." },
+    { ...contexto, diagnostico: final },
+  );
+  assert.equal(nova.turnos.at(-1).conclusaoAnterior, final.resumo);
+  const entrada = prepararConsulta("teste", nova).input;
+  assert(!entrada.includes(final.resumo));
+  assert(entrada.includes(trechoDecisivo));
+  assert.equal(
+    lerAnalise({ ...final, estado: "orientar", trechoDecisivo: "" }, contexto).estado,
+    "orientar",
+  );
+});
+
 test("uma condição nova pode mudar o diagnóstico mesmo com frases quase iguais", () => {
   for (const [antes, depois] of [
     ["motor frio", "motor quente"],

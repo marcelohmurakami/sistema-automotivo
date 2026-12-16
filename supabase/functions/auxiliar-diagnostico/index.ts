@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
       return erro("Não foi possível concluir a análise. Revise a descrição.", 422);
     const bruto: unknown = JSON.parse(parte.text);
     const recebido = anexos ? separarObservacao(bruto, anexos, contexto.turnos) : bruto;
-    const diagnostico = lerAnalise(recebido);
+    const diagnostico = lerAnalise(recebido, contexto);
     if (!diagnostico) {
       console.warn("diagnostico_formato_invalido", formatoInvalido(recebido));
       return erro("A IA retornou uma análise incompleta. Tente novamente.", 502);

@@ -56,6 +56,18 @@ try {
     assert.equal(Number(await gravar(0)), 1);
     await assert.rejects(() => gravar(0), { code: "PT409" });
     caso.equipamento = "Equipamento QA 2019";
+    caso.turnos.push({
+      perguntas: [],
+      resposta: "O ajuste de horário eliminou a falha.",
+    });
+    caso.diagnostico = {
+      estado: "concluido",
+      resumo: "O relógio estava fora de sincronia.",
+      trechoDecisivo: caso.turnos[0].resposta,
+      primeiroPasso: "Registre o ajuste.",
+      perguntas: [],
+      hipoteses: [],
+    };
     assert.equal(Number(await gravar(1)), 2);
     await login(ids.stranger);
     await assert.rejects(() => ler(), { code: "42501" });

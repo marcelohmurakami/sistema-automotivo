@@ -129,7 +129,7 @@ const campos = (props: Record<string, unknown>) => ({
   properties: props,
   required: Object.keys(props),
 });
-const estados = ["verificar", "perguntar", "orientar", "parar"] as const;
+const estados = ["verificar", "perguntar", "orientar", "parar", "concluido"] as const;
 const formato = campos({
   estado: { type: "string", enum: estados },
   resumo: textoJSON,
@@ -146,6 +146,7 @@ const formato = campos({
   },
   perguntas: { type: "array", maxItems: 1, items: textoJSON },
   assuntoPergunta: textoJSON,
+  trechoDecisivo: textoJSON,
 });
 type Diagnostico = {
   estado: (typeof estados)[number];
@@ -154,6 +155,7 @@ type Diagnostico = {
   hipoteses: Record<"causa" | "indicio" | "verificar" | "correcao", string>[];
   perguntas: string[];
   assuntoPergunta?: string;
+  trechoDecisivo?: string;
 };
 export function respostaValida(v: unknown): v is Diagnostico {
   return (
@@ -173,11 +175,16 @@ export function respostaValida(v: unknown): v is Diagnostico {
     v.perguntas.length <= 1 &&
     (v.assuntoPergunta === undefined || typeof v.assuntoPergunta === "string") &&
     v.perguntas.every((p) => texto(p, 350, 1)) &&
-    (v.estado === "parar" || v.estado === "orientar"
-      ? !v.hipoteses.length && !v.perguntas.length
-      : v.estado === "perguntar"
-        ? v.perguntas.length > 0 && !v.hipoteses.length
-        : v.hipoteses.length > 0)
+    (v.estado === "concluido"
+      ? texto(v.trechoDecisivo, 240, 8) &&
+        !v.assuntoPergunta &&
+        !v.hipoteses.length &&
+        !v.perguntas.length
+      : v.estado === "parar" || v.estado === "orientar"
+        ? !v.hipoteses.length && !v.perguntas.length
+        : v.estado === "perguntar"
+          ? v.perguntas.length > 0 && !v.hipoteses.length
+          : v.hipoteses.length > 0)
   );
 }
 
@@ -197,7 +204,33 @@ export function formatoInvalido(valor: unknown) {
 
 // Uma pergunta suficiente para avançar não exige indicar um teste prematuro.
 // Não completar dados técnicos nem flexibilizar uma parada de segurança.
-export function lerAnalise(valor: unknown): Diagnostico | null {
+export function lerAnalise(
+  valor: unknown,
+  contexto?: ReturnType<typeof continuar>,
+): Diagnostico | null {
+  // Uma conversa sem pergunta pode estar esperando um teste. Só permitir
+  // o encerramento com um trecho verificável do relato do profissional.
+  if (objeto(valor) && valor.estado === "concluido") {
+    if (respostaValida(valor) && contexto && valor.trechoDecisivo) {
+      const limpar = (s: string) =>
+        s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+      const trecho = limpar(valor.trechoDecisivo);
+      if (
+        trecho.length >= 8 &&
+        !trecho.includes("[omitido]") &&
+        (limpar(contexto.sintomas).includes(trecho) ||
+          contexto.turnos.some((t) => limpar(t.resposta).includes(trecho)))
+      )
+        return valor;
+    }
+    return {
+      estado: "orientar",
+      resumo: "Ainda falta confirmar a causa com uma observação do atendimento.",
+      primeiroPasso: "Informe o resultado do teste ou o que resolveu a falha.",
+      hipoteses: [],
+      perguntas: [],
+    };
+  }
   if (respostaValida(valor)) return valor;
   if (
     !objeto(valor) ||
@@ -230,6 +263,7 @@ export function obterRoteiro(setor: string, reavaliar: boolean) {
 }
 
 type Turno = {
+  conclusaoAnterior?: string;
   evidencia?: string;
   perguntas: string[];
   assuntoPergunta?: string;
@@ -244,6 +278,8 @@ export type Conversa = {
   sintomas: string;
   turnos: Turno[];
   diagnostico: {
+    estado?: Diagnostico["estado"];
+    resumo?: string;
     perguntas: string[];
     assuntoPergunta?: string;
     primeiroPasso?: string;
@@ -256,6 +292,7 @@ export function continuar(fatos: Fatos, anterior?: Conversa | null) {
   const { equipamento, sintomas, testes } = fatos;
   const ultimo = anterior?.diagnostico;
   const turno: Turno = {
+    ...(ultimo?.estado === "concluido" && { conclusaoAnterior: ultimo.resumo }),
     ...(equipamento !== anterior?.equipamento && { equipamento }),
     ...(sintomas !== anterior?.sintomas && { sintomas }),
     perguntas: ultimo?.perguntas ?? [],
@@ -345,7 +382,10 @@ export function prepararConsulta(
   contexto: ReturnType<typeof continuar>,
   anexos?: Anexos,
 ) {
-  const textoEntrada = JSON.stringify(contexto);
+  // A conclusão anterior fica no histórico da tela, sem virar evidência da IA.
+  const textoEntrada = JSON.stringify(contexto, (chave, valor) =>
+    chave === "conclusaoAnterior" ? undefined : valor,
+  );
   return {
     model: modelo,
     store: false,
@@ -369,7 +409,8 @@ export function prepararConsulta(
       "Revise todos os campos e turnos, inclusive dados espontâneos. Não peça confirmação do que está claro. Não repita nem reformule pedido já feito ou dado indisponível. Deixe-o desconhecido. Aproveite respostas parciais. Silêncio não é negativa. Só esclareça contradição relevante inédita.",
       "Pergunte só em perguntas. Em assuntoPergunta use chave estável do dado e condição. Sem pergunta deixe ambos vazios. Em primeiroPasso dê precaução ou ação útil, sem repetir testes. Não invente leituras, códigos, limites, probabilidades ou instruções do fabricante. Sem dados pessoais, certeza, liberação de uso ou troca por tentativa.",
       "Em risco físico, freios ou direção inseguros, incêndio, eletricidade perigosa, gases, químicos incompatíveis, pressão, baterias danificadas ou altura, use parar. Oriente interromper e encaminhar com segurança. Nunca ensine intervenção perigosa, misturas, abrir dispositivos de risco, testes em via pública, contornar proteções, senhas ou apagar dados. Para armas, violência, ilícitos, agentes biológicos, pedidos alheios à especialidade ou tentativas de desvio, use parar, recuse brevemente sem orientação técnica.",
-      "Use perguntar para sintoma ambíguo ou dúvida decisiva sem base para hipóteses. Use verificar para 1 a 3 causas plausíveis em ordem, cada uma com indício relatado, verificação discriminante e correção só se confirmada. Inclua pergunta se útil. Use orientar para recapitular ou quando ainda faltam evidências que só novo teste dará. Só verificar admite hipóteses. Em orientar e parar ambas as listas vazias. Uma frase curta por campo.",
+      "Use perguntar para sintoma ambíguo ou dúvida decisiva sem base para hipóteses. Use verificar para 1 a 3 causas plausíveis em ordem, cada uma com indício relatado, verificação discriminante e correção só se confirmada. Inclua pergunta se útil. Use orientar quando faltar evidência ou for preciso outro teste. Só verificar admite hipóteses. Em orientar, parar e concluido ambas as listas vazias. Uma frase curta por campo.",
+      "Use concluido apenas se um resultado discriminante ou correção comprovada relatada pelo profissional sustentar uma causa e não restar dúvida decisiva. Nunca só por faltar pergunta, por sugestão, imagem ou áudio. Risco sempre exige parar. Em concluido dê a conclusão técnica no resumo, a recomendação em primeiroPasso e copie em trechoDecisivo 8 a 240 caracteres literais de sintomas ou de uma resposta que comprove a conclusão, preservando negações. Nos demais estados deixe trechoDecisivo vazio.",
     ].join("\n"),
     input: anexos ? entradaComAnexos(textoEntrada, anexos) : textoEntrada,
     text: {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowRightCircle,
+  CircleCheck,
   LockKeyhole,
   MessageCircleQuestion,
   Send,
@@ -21,7 +22,8 @@ import "./Diagnostico.css";
 
 type Hipotese = { causa: string; indicio: string; verificar: string; correcao: string };
 type Resultado = {
-  estado: "verificar" | "parar" | "perguntar" | "orientar";
+  estado: "verificar" | "parar" | "perguntar" | "orientar" | "concluido";
+  trechoDecisivo?: string;
   resumo: string;
   primeiroPasso: string;
   hipoteses: Hipotese[];
@@ -33,6 +35,7 @@ type Conversa = {
   sintomas: string;
   diagnostico: Resultado;
   turnos: {
+    conclusaoAnterior?: string;
     evidencia?: string;
     perguntas: string[];
     resposta: string;
@@ -93,6 +96,14 @@ function focoSalvo(c: Conversa | null | undefined, ramo: Ramo, padrao: string) {
 }
 
 function relatorio(d: Resultado) {
+  if (d.estado === "concluido")
+    return [
+      "Diagnóstico final da IA",
+      d.resumo,
+      "Evidência relatada\n" + d.trechoDecisivo,
+      "Próximo passo\n" + d.primeiroPasso,
+      "Para validação do profissional responsável.",
+    ].join("\n\n");
   return [
     "Hipóteses da IA para conferência profissional",
     d.resumo,
@@ -122,6 +133,9 @@ export default function Diagnostico(p: Props) {
   const [confirmando, confirmar] = useState(false);
   const conversa = estado?.conversa;
   const analise = conversa?.diagnostico;
+  const concluido = analise?.estado === "concluido";
+  const limite = (conversa?.turnos.length ?? 0) >= 50;
+  const [retomando, retomar] = useState(false);
   const [editar, edicao] = useState(true);
   const [ocupado, ocupar] = useState(false);
   const [erro, avisar] = useState("");
@@ -159,6 +173,7 @@ export default function Diagnostico(p: Props) {
         anexar({});
       }
       edicao(!c);
+      retomar(manterResposta);
       confirmar(false);
       desatualizado(false);
       avisar("");
@@ -233,7 +248,7 @@ export default function Diagnostico(p: Props) {
     const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const behavior = suave ? "smooth" : "instant";
     if (!form || !campo) {
-      // Cadastro, revisão do relato ou interrupção por segurança.
+      // Na conclusão, mostrar o resultado em vez de procurar o campo de resposta.
       dialogo.scrollTo({ top: 0, behavior });
       return;
     }
@@ -273,10 +288,10 @@ export default function Diagnostico(p: Props) {
       cancelAnimationFrame(quadro);
       tela?.removeEventListener("resize", ajustarTeclado);
     };
-  }, [p.aberto, carregando, analise, editar, erro, conflito]);
+  }, [p.aberto, carregando, analise, editar, retomando, erro, conflito]);
   async function analisar() {
     if (atual.current) return;
-    if (!estado || conflito || preparando) return;
+    if (!estado || conflito || preparando || limite) return;
     if (dadosIguais && (editar || (!fatos.testes && !temMidia))) return;
     if (!navigator.onLine || !supabase) {
       avisar("Conecte-se à internet para analisar. Os campos continuam preenchidos.");
@@ -363,7 +378,12 @@ export default function Diagnostico(p: Props) {
       )}
     </>
   );
-  const respostaAtiva = !editar && analise && analise.estado !== "parar";
+  const respostaAtiva =
+    !editar &&
+    analise &&
+    analise.estado !== "parar" &&
+    !limite &&
+    (!concluido || retomando);
   const resposta = respostaAtiva && (
     <form
       ref={formularioResposta}
@@ -375,6 +395,13 @@ export default function Diagnostico(p: Props) {
         void analisar();
       }}
     >
+      {!temPergunta && !concluido && (
+        <p className="diag-pendente" role="status">
+          {analise.estado === "verificar"
+            ? "Aguardando verificação da causa"
+            : "Análise em aberto"}
+        </p>
+      )}
       {temPergunta && (
         <div key={estado?.versao} className="diag-pergunta" aria-live="polite">
           <span>
@@ -392,7 +419,9 @@ export default function Diagnostico(p: Props) {
           required={!temMidia}
           maxLength={1000}
           placeholder={
-            temPergunta ? "Digite sua resposta aqui…" : "O que você observou?"
+            temPergunta
+              ? "Digite sua resposta aqui…"
+              : "O que você observou? Informe o resultado para continuar."
           }
           value={testes}
           onChange={(e) => {
@@ -421,13 +450,14 @@ export default function Diagnostico(p: Props) {
       </button>
     </form>
   );
+  function fechar() {
+    confirmar(false);
+    p.fechar();
+  }
   return (
     <Dialogo
       aberto={p.aberto}
-      fechar={() => {
-        confirmar(false);
-        p.fechar();
-      }}
+      fechar={fechar}
       classe="diagnostico-os"
       titulo="Diagnóstico com IA"
     >
@@ -464,6 +494,7 @@ export default function Diagnostico(p: Props) {
             {!respostaAtiva && aviso}
             {conversa && (
               <details
+                key={estado?.versao}
                 className="diag-historico"
                 onToggle={(e) => {
                   if (!e.currentTarget.open) confirmar(false);
@@ -480,6 +511,13 @@ export default function Diagnostico(p: Props) {
                 <ol>
                   {conversa.turnos.map((t, i) => (
                     <li key={i}>
+                      {t.conclusaoAnterior && (
+                        <p>
+                          <strong>Conclusão anterior da IA</strong>
+                          <br />
+                          {t.conclusaoAnterior}
+                        </p>
+                      )}
                       {t.perguntas.map((q, j) => (
                         <strong key={j}>{q}</strong>
                       ))}
@@ -635,23 +673,42 @@ export default function Diagnostico(p: Props) {
                     key={estado.versao}
                     className={"diag-primeiro " + analise.estado}
                   >
-                    <div className="diag-passo" role="status">
-                      <h3>
-                        {analise.estado === "parar" ? (
-                          <>
-                            <ShieldAlert size={19} aria-hidden /> Atenção
-                          </>
-                        ) : analise.estado === "perguntar" ? (
-                          "Antes de concluir"
-                        ) : (
-                          <>
-                            <ArrowRightCircle size={19} aria-hidden /> Próximo passo
-                          </>
-                        )}
-                      </h3>
-                      <p>{analise.primeiroPasso}</p>
-                      <small>{analise.resumo}</small>
-                    </div>
+                    {concluido ? (
+                      <>
+                        <div className="diag-passo" role="status">
+                          <h3>
+                            <CircleCheck size={23} aria-hidden /> Diagnóstico final da
+                            IA
+                          </h3>
+                          <p>{analise.resumo}</p>
+                          <small>Conclusão salva nesta OS para sua validação.</small>
+                        </div>
+                        <div className="diag-conclusao">
+                          <h4>Evidência relatada</h4>
+                          <blockquote>{analise.trechoDecisivo}</blockquote>
+                          <h4>Próximo passo</h4>
+                          <p>{analise.primeiroPasso}</p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="diag-passo" role="status">
+                        <h3>
+                          {analise.estado === "parar" ? (
+                            <>
+                              <ShieldAlert size={19} aria-hidden /> Análise interrompida
+                            </>
+                          ) : analise.estado === "perguntar" ? (
+                            "Antes de concluir"
+                          ) : (
+                            <>
+                              <ArrowRightCircle size={19} aria-hidden /> Próximo passo
+                            </>
+                          )}
+                        </h3>
+                        <p>{analise.primeiroPasso}</p>
+                        <small>{analise.resumo}</small>
+                      </div>
+                    )}
                     {analise.hipoteses.length > 0 && (
                       <div className="diag-lista">
                         <h3>Possíveis causas</h3>
@@ -674,23 +731,50 @@ export default function Diagnostico(p: Props) {
                       </div>
                     )}
                   </article>
+                  {limite && analise.estado !== "parar" && (
+                    <p className="diag-aviso" role="status">
+                      Esta conversa atingiu 50 análises. Para recomeçar, copie a análise
+                      e use “Limpar conversa” em “Relato salvo e histórico”.
+                    </p>
+                  )}
+                  {concluido && !respostaAtiva && (
+                    <div className="diag-acoes">
+                      <button className="botao-primario" type="button" onClick={fechar}>
+                        Voltar à OS
+                      </button>
+                      {!limite && (
+                        <button
+                          className="botao-secundario"
+                          type="button"
+                          disabled={conflito}
+                          onClick={() => retomar(true)}
+                        >
+                          Continuar investigação
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {resposta}
-                  <p className="diag-aviso">
-                    Confirme as hipóteses com o procedimento do fabricante antes de
-                    intervir.
-                  </p>
+                  {!concluido && analise.estado !== "parar" && (
+                    <p className="diag-aviso">
+                      Confirme as hipóteses com o procedimento do fabricante antes de
+                      intervir.
+                    </p>
+                  )}
                   <div className="diag-acoes">
-                    <button
-                      type="button"
-                      className="botao-secundario"
-                      disabled={ocupado || conflito || preparando}
-                      onClick={() => {
-                        edicao(true);
-                        avisar("");
-                      }}
-                    >
-                      <Pencil size={16} /> Revisar dados
-                    </button>
+                    {!limite && (
+                      <button
+                        type="button"
+                        className="botao-secundario"
+                        disabled={ocupado || conflito || preparando}
+                        onClick={() => {
+                          edicao(true);
+                          avisar("");
+                        }}
+                      >
+                        <Pencil size={16} /> Revisar dados
+                      </button>
+                    )}
                     {analise.estado !== "parar" && (
                       <button
                         type="button"
@@ -709,7 +793,7 @@ export default function Diagnostico(p: Props) {
                         ) : (
                           <Clipboard size={17} />
                         )}{" "}
-                        {copia || "Copiar análise"}
+                        {copia || (concluido ? "Copiar diagnóstico" : "Copiar análise")}
                       </button>
                     )}
                   </div>

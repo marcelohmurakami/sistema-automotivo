@@ -106,6 +106,53 @@
   color: var(--tema-texto-6b922c, #688d29);
   flex-shrink: 0;
 }
+.diag-primeiro.concluido {
+  border-color: color-mix(in srgb, #36a16b 65%, var(--borda));
+}
+.concluido .diag-passo {
+  background: color-mix(in srgb, #36a16b 13%, var(--superficie));
+  gap: 9px;
+}
+.concluido .diag-passo h3 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.concluido .diag-passo h3 svg {
+  color: color-mix(in srgb, #36a16b 70%, var(--grafite));
+}
+.concluido .diag-passo p {
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+.diag-conclusao {
+  padding: var(--recuo-analise);
+  display: grid;
+  gap: 6px;
+}
+.diag-conclusao h4 {
+  font-weight: 800;
+}
+.diag-conclusao blockquote {
+  margin: 0 0 8px;
+  border-inline-start: 3px solid #36a16b;
+  padding-inline-start: 10px;
+  line-height: 1.55;
+}
+.diag-pendente {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 750;
+}
+.diag-pendente::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #d3962f;
+}
 .diag-primeiro.parar .diag-passo {
   background: transparent;
 }
@@ -228,6 +275,16 @@
 .diag-acoes button {
   flex: 1 1 auto;
 }
+.diag-primeiro.concluido ~ .diag-acoes > button {
+  flex: 1 1 0;
+}
+.diag-primeiro.concluido ~ .diag-acoes:last-child > button {
+  background: transparent;
+  border-color: transparent;
+}
+.diag-primeiro.concluido ~ .diag-acoes:last-child > button:hover {
+  background: var(--gestao-suave);
+}
 .diag-historico {
   border: 1px solid var(--borda);
   border-radius: 12px;
@@ -286,6 +343,19 @@
   .diag-acoes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+  }
+  .diag-primeiro.concluido ~ .diag-acoes:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .diag-primeiro.concluido ~ .diag-acoes:last-child > button {
+    min-width: 0;
+    padding: 4px;
+    white-space: normal;
+    gap: 4px;
+    line-height: 1.25;
+  }
+  .diag-primeiro.concluido ~ .diag-acoes:last-child > button:only-child {
+    grid-column: 1 / -1;
   }
 }
 .diag-midias {
