@@ -3,11 +3,11 @@ import {
   type Conversa,
   continuar,
   evitarRepeticao,
+  lerAnalise,
   lerCaso,
   modelo,
   obterRoteiro,
   prepararConsulta,
-  respostaValida,
   triagem,
 } from "./contrato.ts";
 
@@ -137,7 +137,8 @@ Deno.serve(async (req) => {
         perguntas: [],
       });
     }
-    const roteiro = obterRoteiro(data.setor, !!anterior || !!caso.fatos.testes);
+    // Uma observação no cadastro inicial não é uma rodada de reavaliação.
+    const roteiro = obterRoteiro(data.setor, !!anterior);
     origem = "supabase";
     const resposta = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -156,6 +157,8 @@ Deno.serve(async (req) => {
       );
       if (r?.error?.code === "model_not_found")
         return erro("O projeto da OpenAI ainda não tem acesso ao GPT-6.3 Astra.", 503);
+      if (r?.error?.code === "credit_balance_exhausted")
+        return erro("O saldo da API de IA acabou. Avise o administrador.", 503);
       if (r?.error?.code === "insufficient_quota")
         return erro("A cota da OpenAI está esgotada. Avise o administrador.", 503);
       return erro("O GPT-6.3 Astra está indisponível. Tente mais tarde.", 503);
@@ -168,9 +171,9 @@ Deno.serve(async (req) => {
     );
     if (r.status !== "completed" || !parte?.text)
       return erro("Não foi possível concluir a análise. Revise a descrição.", 422);
-    const diagnostico = JSON.parse(parte.text);
-    if (!respostaValida(diagnostico))
-      return erro("Análise incompleta. Revise os sintomas informados.", 502);
+    const diagnostico = lerAnalise(JSON.parse(parte.text));
+    if (!diagnostico)
+      return erro("A IA retornou uma análise incompleta. Tente novamente.", 502);
     return await salvar(evitarRepeticao(diagnostico, contexto.turnos));
   } catch (e) {
     if (e instanceof Error && e.name === "TimeoutError")

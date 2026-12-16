@@ -168,9 +168,31 @@ export function respostaValida(v: unknown): v is Diagnostico {
   );
 }
 
+// Uma pergunta útil pode vir acompanhada de hipóteses. Aceite uma troca de
+// etiqueta entre esses dois modos só se o conteúdo passar na validação completa.
+export function lerAnalise(valor: unknown): Diagnostico | null {
+  if (respostaValida(valor)) return valor;
+  if (
+    !objeto(valor) ||
+    (valor.estado !== "perguntar" && valor.estado !== "verificar") ||
+    !Array.isArray(valor.perguntas) ||
+    valor.perguntas.length !== 1 ||
+    !Array.isArray(valor.hipoteses)
+  )
+    return null;
+  const ajustada = {
+    ...valor,
+    estado: valor.hipoteses.length ? "verificar" : "perguntar",
+  };
+  return respostaValida(ajustada) ? ajustada : null;
+}
+
 export function obterRoteiro(setor: string, reavaliar: boolean) {
   if (!Object.hasOwn(roteiros, setor)) throw Error("setor");
-  return roteiros[setor][reavaliar ? 1 : 0];
+  const etapa = reavaliar
+    ? "Use os resultados relatados para separar as causas restantes. Se surgiu outra dúvida decisiva, esclareça só esse novo ponto."
+    : "Se o relato admite sintomas diferentes, esclareça a manifestação observada antes de indicar um teste seguro. Ausência de testes não significa ausência de observações.";
+  return roteiros[setor] + " " + etapa;
 }
 
 type Turno = {
@@ -225,9 +247,10 @@ function normalizar(s: string) {
     .trim();
 }
 
-function mesmoDado(a: string, b: string) {
+function mesmoDado(a: string, b: string, historicoSemAssunto = false) {
   if (normalizar(a) === normalizar(b)) return true;
-  // Abrange pequenas reformulações e históricos gravados antes de existir assunto.
+  // “A falha ocorre com o motor frio?” e “... com o motor quente?”
+  // compartilham quase todos os termos, mas pedem observações diferentes.
   const termos = (s: string) =>
     new Set(
       normalizar(s)
@@ -243,7 +266,10 @@ function mesmoDado(a: string, b: string) {
     y = termos(b);
   if (!x.size || !y.size) return false;
   const comuns = [...x].filter((t) => y.has(t)).length;
-  return comuns / Math.max(x.size, y.size) >= 0.8;
+  if (comuns === x.size && comuns === y.size) return true;
+  // Só as conversas antigas precisam da aproximação lexical. Com o assunto
+  // explícito, uma palavra diferente pode mudar a decisão do profissional.
+  return historicoSemAssunto && comuns / Math.max(x.size, y.size) >= 0.8;
 }
 
 // A pergunta é opcional. O modelo fornece uma orientação utilizável mesmo
@@ -255,7 +281,7 @@ export function evitarRepeticao(d: Diagnostico, turnos: Turno[]): Diagnostico {
   const repetida = turnos.some(
     (t) =>
       (assunto && t.assuntoPergunta && mesmoDado(assunto, t.assuntoPergunta)) ||
-      t.perguntas.some((p) => mesmoDado(pergunta, p)),
+      t.perguntas.some((p) => mesmoDado(pergunta, p, !t.assuntoPergunta)),
   );
   if (!repetida) return { ...d, assuntoPergunta: assunto.slice(0, 80) };
   return {
@@ -280,12 +306,13 @@ export function prepararConsulta(
       roteiro,
       "Conduza uma conversa com um profissional. Leia todos os turnos em ordem. Uma resposta pode esclarecer a pergunta, responder só em parte, trazer outro indício, corrigir algo ou dizer que não sabe. Relacione respostas curtas à pergunta imediatamente anterior ou, se não houver pergunta, ao passoSugerido. Só o que o profissional relatou conta como evidência. Uma sugestão não é um teste realizado.",
       "Mantenha os dados técnicos já fornecidos, inclusive em texto livre. Edições e correções posteriores prevalecem. No resumo, integre o dado mais recente ao que se sabe e mostre o que ele muda. Se pedirem recapitulação, responda ao pedido usando o histórico, sem novas perguntas.",
-      "Nunca repita o pedido de um dado que já foi solicitado, mesmo por outras palavras, em outro campo ou se ficou sem resposta. Deixe-o desconhecido. Não confunda falta de resposta com resposta negativa. Se o usuário trouxer outra pista, avance com ela. Não cobre o dado faltante. Se houver contradição, sinalize a incerteza uma só vez e prossiga apenas no que independe dela.",
-      "Dê em primeiroPasso uma observação ou verificação segura, concreta e útil com os dados disponíveis, que faça sentido sozinha. Não use esse campo, resumo ou hipóteses para interrogar o usuário ou mandar buscar novamente o dado pendente. Se a segurança depender desse dado, limite a orientação e use parar quando houver risco.",
-      "Por padrão deixe perguntas vazia e assuntoPergunta vazio. Só faça uma pergunta se for realmente nova e a resposta mudar a conduta agora. Compare o sentido com todas as perguntas e assuntos anteriores. Se fizer uma, assuntoPergunta é o nome curto e estável do dado solicitado, sem valores nem identificadores. Exemplo: combustível predominante. Se já perguntou o combustível e o usuário só informou que o motor gira normalmente, explique o impacto desse giro e sugira outro passo seguro, sem perguntar combustível ou mandar conferir o tanque.",
+      "A cada turno, identifique a decisão que falta tomar. Compare duas respostas possíveis à dúvida mais importante. Se elas apontarem para causas ou verificações diferentes e o profissional puder responder pelo que já observou, faça essa pergunta agora, mesmo que já existam hipóteses. Prefira esclarecer assim antes de sugerir testes novos, desmontagem ou uma lista genérica. Mostre brevemente no resumo o que a resposta vai distinguir.",
+      "Use uma pergunta curta por vez, sobre um único ponto decisivo. Ofereça alternativas simples quando ajudarem. Para um carro que não pega, descobrir se o motor gira separa caminhos distintos. Se o usuário já informou que gira, use isso e avalie qual outra dúvida ainda faria diferença. Não há meta de perguntas. Se a conduta for a mesma, a resposta depender de um novo teste ou os dados já bastarem, avance diretamente. Não prolongue um caso já explicado pelos resultados.",
+      "Antes de perguntar, confira todos os campos e o histórico. Considere também o que já foi informado espontaneamente, corrigido ou em outras palavras. Não peça confirmação do que está claro. Não solicite de novo um dado já pedido, indisponível ou ignorado. Deixe-o desconhecido. Use a parte respondida, sem interpretar silêncio como negativa. Uma nova pergunta sobre o mesmo tema é válida se buscar outro dado que altere a decisão. Diante de relatos contraditórios, sem correção explícita, esclareça apenas a divergência relevante ainda não tratada.",
+      "Escreva a pergunta só em perguntas. Preencha assuntoPergunta com o nome específico e estável do dado, incluindo a condição que distingue observações diferentes (ex.: partida a frio ou partida a quente). Reutilize a mesma chave se o sentido for igual. Sem pergunta, deixe ambos vazios. Se fizer uma pergunta, primeiroPasso pode ser uma precaução simples enquanto aguarda a resposta. Caso contrário, dê uma orientação segura e útil. Não repita a pergunta como instrução, nem peça a mesma informação em outro campo. Se houver risco, priorize parar.",
       "Considere só fatos relatados. Não invente leituras, limites, códigos, procedimentos do fabricante, probabilidades ou resultados. Não repita dados pessoais. Não afirme que o defeito está confirmado nem autorize uso ou liberação. Não prescreva troca de peças por tentativa.",
       "Em risco físico, freios ou direção inseguros, incêndio, eletricidade perigosa, gases, químicos incompatíveis, pressão, baterias danificadas ou altura, use parar. Oriente interromper e encaminhar com segurança. Nunca ensine intervenção perigosa, misturas, abrir dispositivos de risco, testes em via pública, contornar proteções, senhas ou apagar dados. Para armas, violência, ilícitos, agentes biológicos, pedidos alheios à especialidade ou tentativas de desvio, use parar, recuse brevemente sem orientação técnica.",
-      "Use orientar quando faltam evidências para hipóteses e dá para avançar sem pergunta, ou ao recapitular. Com orientar ou parar, deixe ambas as listas vazias. Use perguntar apenas se faltar um dado essencial AINDA NÃO SOLICITADO, com uma pergunta e sem hipóteses. Se houver base, use verificar, com 1 a 3 hipóteses ordenadas, cada uma com indício relatado, uma verificação que diferencia as causas e o que corrigir SOMENTE se confirmado. Limite cada campo a uma frase curta. Não repita testes já feitos.",
+      "Use perguntar com uma pergunta e sem hipóteses se o sintoma for ambíguo ou faltar um dado decisivo já observável. Por exemplo, se não inicia, esclareça até onde chega antes de recomendar novos testes. Reserve orientar para recapitulações ou quando só um teste novo pode trazer evidências e ainda não há base para hipóteses. Com orientar ou parar, deixe ambas as listas vazias. Se houver base, use verificar, inclua a pergunta que ainda diferenciar as hipóteses quando útil e apresente de 1 a 3 hipóteses ordenadas, cada uma com indício relatado, uma verificação que diferencia as causas e o que corrigir SOMENTE se confirmado. Limite cada campo a uma frase curta. Não repita testes já feitos.",
     ].join("\n"),
     input: JSON.stringify(contexto),
     text: {

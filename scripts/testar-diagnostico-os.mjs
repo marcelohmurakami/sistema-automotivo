@@ -6,6 +6,7 @@ import { roteiros } from "../supabase/functions/auxiliar-diagnostico/roteiros.ts
 import {
   continuar,
   evitarRepeticao,
+  lerAnalise,
   lerCaso,
   obterRoteiro,
   triagem,
@@ -281,4 +282,75 @@ test("os 26 setores permitem orientar sem exigir uma pergunta nem inventar hipó
     assert.equal(schema.perguntas.maxItems, 1);
     assert.match(req.instructions, /Deixe-o desconhecido/);
   }
+});
+
+test("uma condição nova pode mudar o diagnóstico mesmo com frases quase iguais", () => {
+  for (const [antes, depois] of [
+    ["motor frio", "motor quente"],
+    ["lado esquerdo", "lado direito"],
+    ["cabo original", "cabo substituto"],
+    ["filtro instalado", "filtro removido"],
+  ]) {
+    const situacao = (condicao) => ({
+      ...pergunta,
+      perguntas: [
+        "A falha aparece durante o funcionamento normal com o " + condicao + "?",
+      ],
+      assuntoPergunta: "falha durante funcionamento normal com " + condicao,
+    });
+    const inicial = situacao(antes);
+    const historico = [{ ...inicial, resposta: "Sim" }];
+    const nova = situacao(depois);
+    assert.deepEqual(evitarRepeticao(nova, historico).perguntas, nova.perguntas);
+    assert.deepEqual(evitarRepeticao(inicial, historico).perguntas, []);
+  }
+});
+
+test("uma resposta parcial permite investigar outra causa, sem insistir no dado indisponível", () => {
+  const historico = [{ ...pergunta, resposta: "Não sei. Ele gira normalmente." }];
+  const nova = {
+    ...pergunta,
+    estado: "verificar",
+    hipoteses: [{ causa: "a", indicio: "b", verificar: "c", correcao: "d" }],
+    perguntas: ["Quando já está quente também demora para pegar?"],
+    assuntoPergunta: "partida a quente",
+  };
+  const d = evitarRepeticao(nova, historico);
+  assert(respostaValida(d));
+  assert.deepEqual(d.perguntas, nova.perguntas);
+  assert.deepEqual(d.hipoteses, nova.hipoteses);
+  const repetida = { ...pergunta, perguntas: ["É mais gasolina ou etanol?"] };
+  assert.deepEqual(evitarRepeticao(repetida, historico).perguntas, []);
+});
+
+test("o primeiro relato e as reavaliações usam a utilidade da pergunta nos 26 setores", () => {
+  for (const setor of Object.keys(roteiros)) {
+    for (const reavaliar of [false, true]) {
+      const req = prepararConsulta(
+        obterRoteiro(setor, reavaliar),
+        continuar(lerCaso(pedido).fatos),
+      );
+      assert.match(req.instructions, /duas respostas possíveis/);
+      assert.match(req.instructions, /mesmo que já existam hipóteses/);
+      assert.match(req.instructions, /Não peça confirmação do que está claro/);
+      assert.doesNotMatch(req.instructions, /por padrão deixe perguntas vazia/i);
+    }
+  }
+});
+
+test("a combinação de pergunta com hipóteses mantém o conteúdo e respeita a triagem", () => {
+  const h = { causa: "a", indicio: "b", verificar: "c", correcao: "d" };
+  assert.deepEqual(lerAnalise({ ...pergunta, hipoteses: [h] }), {
+    ...pergunta,
+    estado: "verificar",
+    hipoteses: [h],
+  });
+  assert.deepEqual(lerAnalise({ ...pergunta, estado: "verificar" }), pergunta);
+  assert.equal(lerAnalise({ ...pergunta, estado: "parar" }), null);
+  assert.equal(lerAnalise({ ...pergunta, estado: "orientar" }), null);
+  assert.equal(lerAnalise({ ...pergunta, hipoteses: [{}] }), null);
+  assert.equal(lerAnalise({ ...pergunta, perguntas: ["Uma?", "Outra?"] }), null);
+  assert.equal(lerAnalise({ ...pergunta, resumo: "" }), null);
+  assert.equal(lerAnalise({ ...pergunta, perguntas: [] }), null);
+  assert.equal(lerAnalise(null), null);
 });
