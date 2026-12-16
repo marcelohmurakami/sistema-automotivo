@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
+  type Conversa,
+  continuar,
   lerCaso,
   modelo,
   obterRoteiro,
@@ -50,6 +52,27 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("OPENAI_API_KEY");
     if (!key) return erro("A integração da IA precisa ser configurada.", 503);
 
+    const conflito = () =>
+      erro("A conversa mudou em outro aparelho. Atualize para continuar.", 409);
+    const { data: estado, error: leitura } = await client.rpc(
+      "conversa_diagnostico_os",
+      {
+        p_oficina: caso.oficina,
+        p_documento: caso.documento,
+      },
+    );
+    if (leitura?.code === "42501")
+      return erro("Sem acesso ao diagnóstico desta OS.", 403);
+    if (leitura || !estado) return erro("Não foi possível recuperar a conversa.", 503);
+    if (caso.versao !== estado.versao) return conflito();
+    const anterior: Conversa | null = estado.conversa;
+    if (anterior && anterior.turnos.length >= 50)
+      return erro(
+        "Esta conversa chegou a 50 análises. Copie o que precisar e limpe a conversa para recomeçar.",
+        422,
+      );
+    const contexto = continuar(caso.fatos, anterior);
+
     const { data, error } = await client.rpc("reservar_diagnostico_os", {
       p_oficina: caso.oficina,
       p_documento: caso.documento,
@@ -73,36 +96,54 @@ Deno.serve(async (req) => {
     }
     if (!data?.id || !data.setor) return erro("Especialidade indisponível.", 403);
     id = data.id;
-    const aviso = triagem(caso.fatos);
-    if (aviso) {
-      origem = "triagem";
+    const salvar = async (diagnostico: unknown) => {
+      const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+        auth,
+      });
+      const conversa = { ...contexto, diagnostico };
+      const { data: versao, error } = await admin.rpc(
+        "gravar_conversa_diagnostico_os",
+        {
+          p_oficina: caso.oficina,
+          p_documento: caso.documento,
+          p_execucao: id,
+          p_versao: caso.versao,
+          p_conversa: conversa,
+        },
+      );
+      if (error?.code === "PT409") return conflito();
+      if (error || !versao) {
+        console.error("diagnostico_memoria", error?.code);
+        return erro(
+          "Não foi possível salvar a análise. Atualize a conversa antes de repetir.",
+          503,
+        );
+      }
       sucesso = true;
       return Response.json(
-        {
-          diagnostico: {
-            estado: "parar",
-            resumo: "Análise interrompida por segurança.",
-            primeiroPasso: aviso,
-            hipoteses: [],
-            perguntas: [],
-          },
-          origem,
-        },
+        { diagnostico, modelo, origem, versao, conversa },
         { headers },
       );
+    };
+    const aviso = triagem(caso.fatos, anterior);
+    if (aviso) {
+      origem = "triagem";
+      return await salvar({
+        estado: "parar",
+        resumo: "Análise interrompida por segurança.",
+        primeiroPasso: aviso,
+        hipoteses: [],
+        perguntas: [],
+      });
     }
-    const roteiro = await obterRoteiro(
-      data.setor,
-      !!caso.fatos.testes,
-      Deno.env.get("N8N_DIAGNOSTICO_URL"),
-    );
-    origem = roteiro.origem;
+    const roteiro = obterRoteiro(data.setor, !!anterior || !!caso.fatos.testes);
+    origem = "supabase";
     const resposta = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       signal: AbortSignal.timeout(55000),
       redirect: "error",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify(prepararConsulta(roteiro.instructions, caso.fatos)),
+      body: JSON.stringify(prepararConsulta(roteiro, contexto)),
     });
     const r = await resposta.json();
     if (!resposta.ok) {
@@ -129,8 +170,7 @@ Deno.serve(async (req) => {
     const diagnostico = JSON.parse(parte.text);
     if (!respostaValida(diagnostico))
       return erro("Análise incompleta. Revise os sintomas informados.", 502);
-    sucesso = true;
-    return Response.json({ diagnostico, modelo, origem }, { headers });
+    return await salvar(diagnostico);
   } catch (e) {
     if (e instanceof Error && e.name === "TimeoutError")
       return erro("A análise demorou mais que o esperado. Tente novamente.", 504);

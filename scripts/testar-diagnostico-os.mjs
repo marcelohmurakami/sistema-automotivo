@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { runInNewContext } from "node:vm";
-import { fluxo, roteiros } from "../n8n/gerar-diagnostico.mjs";
+import { roteiros } from "../supabase/functions/auxiliar-diagnostico/roteiros.ts";
 import {
+  continuar,
   lerCaso,
   obterRoteiro,
   triagem,
@@ -20,12 +20,12 @@ const pedido = {
   sintomas: "Falha quando está frio",
   testes: "",
 };
-test("workflow exportado e roteiros gerados conferem com todos os setores do sistema", async () => {
+test("diagnóstico direto pelo Supabase nos 26 setores", async () => {
   const ler = (f) => readFile(new URL("../" + f, import.meta.url), "utf8");
-  assert.deepEqual(
-    JSON.parse(await ler("n8n/workflows/03-diagnostico-tecnico.json")),
-    fluxo,
-  );
+  const edge = await ler("supabase/functions/auxiliar-diagnostico/index.ts");
+  const contrato = await ler("supabase/functions/auxiliar-diagnostico/contrato.ts");
+  assert.doesNotMatch(edge + contrato, /n8n|webhook/i);
+  assert.match(edge, /api\.openai\.com\/v1\/responses/);
   const setores = [
     ...(await ler("src/lib/especialidades.ts")).matchAll(/^  (\w+): \{/gm),
   ].map((m) => m[1]);
@@ -33,21 +33,13 @@ test("workflow exportado e roteiros gerados conferem com todos os setores do sis
   assert.deepEqual(setores.sort(), Object.keys(roteiros).sort());
   for (const setor of setores) {
     for (const reavaliar of [false, true]) {
-      let item = { json: { body: { setor, reavaliar } } };
-      for (const node of fluxo.nodes.slice(1)) {
-        [item] = runInNewContext(
-          "(()=>{" + node.parameters.jsCode + "})()",
-          { $input: { first: () => item } },
-          { timeout: 1000 },
-        );
-      }
-      assert.equal(item.json.model, "gpt-6.3-astra");
-      const r = await obterRoteiro(setor, reavaliar);
-      assert.equal(item.json.instructions, r.instructions);
-      assert.match(r.instructions, reavaliar ? /resultados relatados/ : /teste seguro/);
+      assert.match(
+        obterRoteiro(setor, reavaliar),
+        reavaliar ? /resultados relatados/ : /teste seguro/,
+      );
     }
   }
-  await assert.rejects(obterRoteiro("constructor", false));
+  assert.throws(() => obterRoteiro("constructor", false));
 });
 test("o modelo só recebe os dados técnicos revisados e mascarados", () => {
   const caso = lerCaso({
@@ -57,11 +49,11 @@ test("o modelo só recebe os dados técnicos revisados e mascarados", () => {
     equipamento: "Motor 1.6 ABC1D23",
     testes: "CPF: 123.456.789-00, (11) 99999-1234, qa@example.com, senha: 3125",
   });
-  const r = prepararConsulta("teste", caso.fatos);
+  const r = prepararConsulta("teste", continuar(caso.fatos));
   assert.deepEqual(Object.keys(JSON.parse(r.input)).sort(), [
     "equipamento",
     "sintomas",
-    "testes",
+    "turnos",
   ]);
   for (const valor of [
     "ABC1D23",
@@ -78,6 +70,29 @@ test("o modelo só recebe os dados técnicos revisados e mascarados", () => {
   assert.equal(r.store, false);
   assert.equal(r.text.format.strict, true);
   assert.equal(r.model, "gpt-6.3-astra");
+});
+test("mantém anos e modelos curtos sem expor placas, telefones e documentos", () => {
+  for (const testes of [
+    "Gol 2018",
+    "ano 2019",
+    "Fox 2010/2011",
+    "Uno 1999",
+    "BMW 2022",
+    "Fit 2007",
+  ]) {
+    assert.equal(lerCaso({ ...pedido, testes }).fatos.testes, testes);
+  }
+  for (const testes of [
+    "Placa: GOL 2018",
+    "GOL-2018",
+    "ABC 2018",
+    "ABC1D23",
+    "ABC1234",
+    "(11) 99999-1234",
+    "123.456.789-00",
+  ]) {
+    assert.equal(lerCaso({ ...pedido, testes }).fatos.testes, "[omitido]");
+  }
 });
 test("rejeita campos inválidos e evita consultas em situações de risco", () => {
   for (const [campo, v] of Object.entries({
@@ -120,4 +135,48 @@ test("resposta de segurança ou de esclarecimento não inclui reparo especulativ
   );
   assert(!respostaValida({ ...base, estado: "verificar", hipoteses: [h, h, h, h] }));
   assert(respostaValida({ ...base, estado: "verificar", hipoteses: [h] }));
+});
+test("o ano e o modelo persistem, e a resposta curta fica vinculada à última pergunta", () => {
+  const responder = (testes, anterior, pergunta) => {
+    const { fatos } = lerCaso({ ...pedido, testes });
+    return {
+      ...continuar(fatos, anterior),
+      diagnostico: { perguntas: [pergunta], resumo: "hipótese não confirmada" },
+    };
+  };
+  const a = responder("", null, "Modelo e ano?");
+  const b = responder("Gol 2018", a, "Acontece com motor quente?");
+  const c = responder("Não", b, "Acontece na primeira partida?");
+  const d = responder("Sim. Corrigindo o ano, é 2019", c, "Qual código?");
+  const { input, instructions } = prepararConsulta(
+    "roteiro",
+    continuar(lerCaso({ ...pedido, testes: "P0301" }).fatos, d),
+  );
+  const dados = JSON.parse(input);
+  assert.equal(dados.turnos.length, 5);
+  assert.deepEqual(dados.turnos[1], {
+    perguntas: ["Modelo e ano?"],
+    resposta: "Gol 2018",
+  });
+  assert.deepEqual(dados.turnos[2], {
+    perguntas: ["Acontece com motor quente?"],
+    resposta: "Não",
+  });
+  assert.match(dados.turnos[3].resposta, /2019/);
+  assert.deepEqual(dados.turnos[4], { perguntas: ["Qual código?"], resposta: "P0301" });
+  assert.match(instructions, /correções posteriores prevalecem/);
+  assert.doesNotMatch(input, /hipótese não confirmada/);
+  assert.equal(lerCaso({ ...pedido, versao: -1 }), null);
+  const novo = lerCaso({ ...pedido, turnos: d.turnos, conversa: d });
+  assert.doesNotMatch(
+    prepararConsulta("roteiro", continuar(novo.fatos)).input,
+    /2018|2019/,
+  );
+});
+test("a triagem preserva riscos anteriores e ignora perguntas como evidência", () => {
+  const f = lerCaso(pedido).fatos;
+  const memoria = { ...continuar(f), diagnostico: { perguntas: ["Cheiro de gás?"] } };
+  assert.equal(triagem(f, memoria), null);
+  memoria.turnos[0].resposta = "Cheiro de gás";
+  assert.match(triagem(f, memoria), /Interrompa/);
 });

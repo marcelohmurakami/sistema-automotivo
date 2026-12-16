@@ -58,7 +58,7 @@ O SMTP padrão do Supabase tem restrições para destinatários e não deve ser 
 
 ## 4. Diagnóstico técnico
 
-Siga o [guia do diagnóstico por OS](../n8n/README.md). Não há agendador de mensagens. O envio de links é manual.
+Siga o [guia do diagnóstico por OS](diagnostico-os.md). Não há agendador de mensagens. O envio de links é manual.
 
 ## 5. Backup e recuperação
 

@@ -14,7 +14,7 @@ Sistema para oficinas, funilarias e centros automotivos, pensado para criar orç
 - Ordens de serviço integradas: atendimento, diagnóstico, itens, execução, fotos antes/durante/depois, paradas, checklist, garantia e histórico.
 - Estoque integrado à OS: cadastro de peças, entradas, saídas, contagem física, mínimos, extrato e estornos.
 - Compras, fornecedores, financeiro, relatórios, histórico, mapa, catálogo e equipe conectados ao banco.
-- O plano Completo inclui [diagnóstico técnico com IA](n8n/README.md) por solicitação na OS. O envio pelo WhatsApp e o compartilhamento de pesquisas são manuais.
+- O plano Completo inclui [diagnóstico técnico com IA](docs/diagnostico-os.md) por solicitação na OS. O envio pelo WhatsApp e o compartilhamento de pesquisas são manuais.
 - Cobrança de homologação com preços de teste, mudança de plano, atraso/cancelamento e histórico. Nenhum gateway ou cobrança real está ativo.
 - Recuperação de senha, aviso de falta de conexão e recuperação de erro de tela.
 - [Estado da homologação](docs/homologacao.md): validações, implantação, cobrança de teste, backup e dependências restantes.
