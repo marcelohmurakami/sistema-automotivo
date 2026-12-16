@@ -137,12 +137,44 @@
   padding-top: 10px;
   font-weight: 750;
 }
-.diag-corpo .diag-perguntas {
-  list-style: disc;
-  padding-left: 20px;
+.diag-resposta {
+  padding: clamp(12px, 3vw, 18px);
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--borda);
 }
-.diag-perguntas li {
-  padding-top: 4px;
+.diag-resposta.com-pergunta {
+  background: color-mix(in srgb, #a6cc54 10%, var(--superficie));
+  border-color: color-mix(in srgb, #86a94b 55%, var(--borda));
+  border-inline-start: 4px solid #86a94b;
+}
+.diag-pergunta > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.diagnostico-os .diag-pergunta h3 {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(1.375rem, 3vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
+  color: var(--grafite);
+}
+.diag-resposta label,
+.diag-resposta textarea {
+  font-size: max(1rem, 16px);
+}
+.diag-resposta textarea {
+  background: var(--superficie);
+}
+.diag-primeiro.perguntar {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .diag-acoes button {
   flex: 1 1 auto;
@@ -153,10 +185,26 @@
   padding-inline: 14px;
 }
 .diag-historico summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  list-style: none;
   font-weight: 700;
   cursor: pointer;
   padding-block: 12px;
   min-height: 44px;
+}
+.diag-historico summary::-webkit-details-marker {
+  display: none;
+}
+.diag-historico summary svg {
+  flex: none;
+}
+.diag-historico summary svg:last-child {
+  margin-inline-start: auto;
+}
+.diag-historico[open] summary svg:last-child {
+  transform: rotate(180deg);
 }
 .diag-historico[open] {
   padding-bottom: 12px;
@@ -183,8 +231,5 @@
   .diag-acoes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-  }
-  .diag-acoes .botao-primario {
-    grid-row: 1;
   }
 }

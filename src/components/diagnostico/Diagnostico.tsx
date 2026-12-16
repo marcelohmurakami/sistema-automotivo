@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
-  ArrowRight,
+  LockKeyhole,
+  MessageCircleQuestion,
+  Send,
   Check,
   ChevronDown,
   Clipboard,
@@ -120,7 +122,8 @@ export default function Diagnostico(p: Props) {
   const [copia, copiar] = useState("");
   const atual = useRef<AbortController | null>(null);
   const topo = useRef<HTMLDivElement>(null);
-  const resultados = useRef<HTMLTextAreaElement>(null);
+  const perguntaId = useId();
+  const temPergunta = !!analise?.perguntas.length;
   const [setor, selecionarSetor] = useState(p.especialidade);
   const salvo = focoSalvo(conversa, p.ramo, p.especialidade);
   const rotulo = rotulos[p.ramo];
@@ -130,10 +133,9 @@ export default function Diagnostico(p: Props) {
     sintomas: sintomas.trim(),
     testes: testes.trim(),
   };
-  const igual =
+  const dadosIguais =
     !!conversa &&
     setor === salvo &&
-    !fatos.testes &&
     fatos.equipamento === conversa.equipamento &&
     fatos.sintomas === conversa.sintomas;
   const aplicar = useCallback(
@@ -143,11 +145,9 @@ export default function Diagnostico(p: Props) {
       guardar(novo);
       equipar(c?.equipamento ?? p.equipamento.slice(0, 180));
       descrever(c?.sintomas ?? p.sintomas.slice(0, 1200));
-      if (!manterResposta) {
-        selecionarSetor(focoSalvo(c, p.ramo, p.especialidade));
-        registrar("");
-      }
-      edicao(!c || manterResposta);
+      selecionarSetor(focoSalvo(c, p.ramo, p.especialidade));
+      if (!manterResposta) registrar("");
+      edicao(!c);
       confirmar(false);
       desatualizado(false);
       avisar("");
@@ -219,11 +219,7 @@ export default function Diagnostico(p: Props) {
   async function analisar() {
     if (atual.current) return;
     if (!estado || conflito) return;
-    if (igual) {
-      edicao(false);
-      inicio();
-      return;
-    }
+    if (dadosIguais && (editar || !fatos.testes)) return;
     if (!navigator.onLine || !supabase) {
       avisar("Conecte-se à internet para analisar. Os campos continuam preenchidos.");
       return;
@@ -283,12 +279,59 @@ export default function Diagnostico(p: Props) {
       ocupar(false);
     }
   }
-  function revisar(focar: boolean) {
-    edicao(true);
-    avisar("");
-    inicio();
-    if (focar) requestAnimationFrame(() => resultados.current?.focus());
-  }
+  const resposta = analise && analise.estado !== "parar" && (
+    <form
+      className={
+        temPergunta ? "diag-form diag-resposta com-pergunta" : "diag-form diag-resposta"
+      }
+      onSubmit={(e) => {
+        e.preventDefault();
+        void analisar();
+      }}
+    >
+      {temPergunta && (
+        <div className="diag-pergunta" aria-live="polite">
+          <span>
+            <MessageCircleQuestion size={19} aria-hidden /> Pergunta da IA
+          </span>
+          <h3 id={perguntaId}>{analise.perguntas.join(" ")}</h3>
+        </div>
+      )}
+      <label>
+        {temPergunta ? "Sua resposta" : "Resultado do teste ou nova informação"}
+        <textarea
+          aria-describedby={temPergunta ? perguntaId : undefined}
+          rows={2}
+          required
+          maxLength={1000}
+          placeholder={
+            temPergunta ? "Digite sua resposta aqui…" : "O que você observou?"
+          }
+          value={testes}
+          onChange={(e) => {
+            rascunho.current = !!e.target.value;
+            registrar(e.target.value);
+          }}
+          disabled={ocupado}
+        />
+      </label>
+      <button
+        type="submit"
+        className="botao-primario"
+        aria-busy={ocupado}
+        disabled={ocupado || conflito || !fatos.testes}
+      >
+        <Send size={17} aria-hidden />
+        <span aria-live="polite">
+          {ocupado
+            ? "Analisando…"
+            : temPergunta
+              ? "Enviar resposta"
+              : "Reavaliar diagnóstico"}
+        </span>
+      </button>
+    </form>
+  );
   return (
     <Dialogo
       aberto={p.aberto}
@@ -347,8 +390,12 @@ export default function Diagnostico(p: Props) {
                 }}
               >
                 <summary>
-                  Minha conversa · {conversa.turnos.length}{" "}
-                  {conversa.turnos.length === 1 ? "análise" : "análises"}
+                  <LockKeyhole size={15} aria-hidden />
+                  <span>
+                    Relato salvo e histórico · {conversa.turnos.length}{" "}
+                    {conversa.turnos.length === 1 ? "análise" : "análises"}
+                  </span>
+                  <ChevronDown size={17} aria-hidden />
                 </summary>
                 <ol>
                   {conversa.turnos.map((t, i) => (
@@ -420,7 +467,7 @@ export default function Diagnostico(p: Props) {
                     />
                   </label>
                   <label>
-                    O que está acontecendo?
+                    {analise ? "Corrigir relato" : "O que está acontecendo?"}
                     <textarea
                       placeholder={exemplo}
                       rows={3}
@@ -432,71 +479,71 @@ export default function Diagnostico(p: Props) {
                       disabled={ocupado}
                     />
                   </label>
-                  {!!analise?.perguntas.length && (
-                    <ul className="diag-perguntas">
-                      {analise.perguntas.map((q, i) => (
-                        <li key={i}>{q}</li>
-                      ))}
-                    </ul>
+                  {!analise ? (
+                    <label>
+                      Testes e resultados <small>(opcional)</small>
+                      <textarea
+                        rows={2}
+                        placeholder="O que já verificou? Quais foram as leituras?"
+                        maxLength={1000}
+                        value={testes}
+                        onChange={(e) => registrar(e.target.value)}
+                        disabled={ocupado}
+                      />
+                    </label>
+                  ) : (
+                    fatos.testes && (
+                      <p>
+                        <strong>Resposta em rascunho</strong>
+                        <br />
+                        {testes}
+                      </p>
+                    )
                   )}
-                  <label>
-                    {analise ? (
-                      "Sua resposta ou correção"
-                    ) : (
-                      <>
-                        Testes e resultados <small>(opcional)</small>
-                      </>
-                    )}
-                    <textarea
-                      ref={resultados}
-                      rows={2}
-                      placeholder={
-                        analise
-                          ? "Responda aqui. Os dados anteriores já estão salvos."
-                          : "O que já verificou? Quais foram as leituras?"
-                      }
-                      maxLength={1000}
-                      value={testes}
-                      onChange={(e) => registrar(e.target.value)}
-                      disabled={ocupado}
-                    />
-                  </label>
                   <p className="diag-aviso">
                     Conversa salva para você nesta OS. Remova dados pessoais e senhas
                     antes de enviar à OpenAI.
                   </p>
-                  <button
-                    type="submit"
-                    className="botao-primario"
-                    aria-busy={ocupado}
-                    disabled={ocupado || conflito || fatos.sintomas.length < 8}
-                  >
-                    <Sparkles size={17} aria-hidden />
-                    <span aria-live="polite">
-                      {ocupado
-                        ? "Analisando sintomas…"
-                        : igual
-                          ? "Ver análise anterior"
-                          : analise
-                            ? "Reavaliar diagnóstico"
-                            : "Analisar sintomas"}
-                    </span>
-                  </button>
-                  {analise && !igual && !ocupado && (
+                  {!dadosIguais && (
+                    <button
+                      type="submit"
+                      className="botao-primario"
+                      aria-busy={ocupado}
+                      disabled={ocupado || conflito || fatos.sintomas.length < 8}
+                    >
+                      <Sparkles size={17} aria-hidden />
+                      <span aria-live="polite">
+                        {ocupado
+                          ? "Analisando sintomas…"
+                          : !analise
+                            ? "Analisar sintomas"
+                            : fatos.testes
+                              ? "Enviar correções e resposta"
+                              : "Reavaliar diagnóstico"}
+                      </span>
+                    </button>
+                  )}
+                  {analise && !ocupado && (
                     <button
                       type="button"
                       className="botao-secundario"
                       onClick={() => {
+                        equipar(conversa.equipamento);
+                        descrever(conversa.sintomas);
+                        selecionarSetor(salvo);
+                        rascunho.current = !!testes;
                         edicao(false);
+                        avisar("");
                         inicio();
                       }}
                     >
-                      Ver análise anterior
+                      {dadosIguais ? "Voltar à análise" : "Cancelar correções"}
                     </button>
                   )}
                 </form>
               ) : (
                 <section className="diag-resultado" aria-label="Resultado da análise">
+                  {temPergunta && resposta}
                   <div className={"diag-primeiro " + analise.estado} role="status">
                     <h3>
                       {analise.estado === "parar" ? (
@@ -533,16 +580,7 @@ export default function Diagnostico(p: Props) {
                       ))}
                     </div>
                   )}
-                  {!!analise.perguntas.length && (
-                    <div>
-                      <h3>Para refinar a análise</h3>
-                      <ul className="diag-perguntas">
-                        {analise.perguntas.map((q, i) => (
-                          <li key={i}>{q}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  {!temPergunta && resposta}
                   <p className="diag-aviso">
                     Confirme as hipóteses com o procedimento do fabricante antes de
                     intervir.
@@ -551,39 +589,35 @@ export default function Diagnostico(p: Props) {
                     <button
                       type="button"
                       className="botao-secundario"
-                      onClick={() => revisar(false)}
+                      disabled={ocupado || conflito}
+                      onClick={() => {
+                        edicao(true);
+                        avisar("");
+                        inicio();
+                      }}
                     >
                       <Pencil size={16} /> Revisar dados
                     </button>
                     {analise.estado !== "parar" && (
-                      <>
-                        <button
-                          type="button"
-                          className="botao-secundario"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(relatorio(analise));
-                              copiar("Copiado");
-                            } catch {
-                              copiar("Selecione o texto para copiar");
-                            }
-                          }}
-                        >
-                          {copia === "Copiado" ? (
-                            <Check size={17} />
-                          ) : (
-                            <Clipboard size={17} />
-                          )}{" "}
-                          {copia || "Copiar análise"}
-                        </button>
-                        <button
-                          type="button"
-                          className="botao-primario"
-                          onClick={() => revisar(true)}
-                        >
-                          Informar resultado <ArrowRight size={16} />
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        className="botao-secundario"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(relatorio(analise));
+                            copiar("Copiado");
+                          } catch {
+                            copiar("Selecione o texto para copiar");
+                          }
+                        }}
+                      >
+                        {copia === "Copiado" ? (
+                          <Check size={17} />
+                        ) : (
+                          <Clipboard size={17} />
+                        )}{" "}
+                        {copia || "Copiar análise"}
+                      </button>
                     )}
                   </div>
                 </section>
