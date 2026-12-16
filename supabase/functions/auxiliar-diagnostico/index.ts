@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { lerAnexos, lerPedido } from "./anexos.ts";
+import { limiteSaida, usoInformado } from "./orcamento.ts";
 import { setorDoCaso } from "./roteiros.ts";
 import {
   type Conversa,
@@ -33,9 +34,8 @@ Deno.serve(async (req) => {
   if (!/^Bearer \S+$/i.test(token)) return erro("Entre na sua conta.", 401);
   let execucao: { id: string; oficina: string } | undefined;
   let origem: string | undefined;
-  let entrada: number | undefined,
-    saida: number | undefined,
-    sucesso = false;
+  let uso = usoInformado();
+  let sucesso = false;
   try {
     const client = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
       auth,
@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
           return erro("Esta análise já foi solicitada. Aguarde a resposta.", 409);
         case "P0429":
           return erro(
-            "A empresa atingiu as 30 consultas de IA nas últimas 24 horas.",
+            "O orçamento mensal de IA da empresa está comprometido. Aguarde as análises em andamento ou a renovação no dia 1º.",
             429,
           );
         default:
@@ -161,15 +161,23 @@ Deno.serve(async (req) => {
     }
     // Uma observação no cadastro inicial não é uma rodada de reavaliação.
     const roteiro = obterRoteiro(especialidade, !!anterior);
+    const consulta = prepararConsulta(roteiro, contexto, anexos);
+    consulta.max_output_tokens = limiteSaida(data.reserva_usd, consulta);
+    if (!consulta.max_output_tokens)
+      return erro(
+        "Saldo mensal de IA insuficiente para esta análise. A conversa continua salva. O saldo renova no dia 1º.",
+        429,
+      );
     origem = "supabase";
     const resposta = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       signal: AbortSignal.timeout(55000),
       redirect: "error",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify(prepararConsulta(roteiro, contexto, anexos)),
+      body: JSON.stringify(consulta),
     });
     const r = await resposta.json();
+    uso = usoInformado(r?.usage);
     if (!resposta.ok) {
       console.error(
         "diagnostico_openai",
@@ -190,8 +198,6 @@ Deno.serve(async (req) => {
         );
       return erro("O GPT-6.3 Astra está indisponível. Tente mais tarde.", 503);
     }
-    entrada = r.usage?.input_tokens;
-    saida = r.usage?.output_tokens;
     const mensagem = r.output?.find((o: { type: string }) => o.type === "message");
     const parte = mensagem?.content?.find(
       (c: { type: string }) => c.type === "output_text",
@@ -223,9 +229,13 @@ Deno.serve(async (req) => {
           .from("execucoes_ia")
           .update({
             situacao: sucesso ? "succeeded" : "failed",
-            resultado: { origem },
-            tokens_entrada: entrada,
-            tokens_saida: saida,
+            resultado: {
+              origem,
+              cache_lido: uso.cache_lido,
+              cache_gravado: uso.cache_gravado,
+            },
+            tokens_entrada: uso.entrada,
+            tokens_saida: uso.saida,
             finalizado_em: new Date().toISOString(),
           })
           .eq("oficina_id", execucao.oficina)

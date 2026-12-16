@@ -1,5 +1,9 @@
 // node --experimental-strip-types --test scripts/testar-diagnostico-os.mjs
 import { test } from "node:test";
+import {
+  limiteSaida,
+  usoInformado,
+} from "../supabase/functions/auxiliar-diagnostico/orcamento.ts";
 import { wavMono } from "../src/components/diagnostico/audioDiagnostico.ts";
 import {
   lerAnexos,
@@ -34,6 +38,57 @@ const pedido = {
   sintomas: "Falha quando está frio",
   testes: "",
 };
+test("orçamento reduz a saída perto do teto e bloqueia sem reserva válida", () => {
+  const consulta = prepararConsulta("teste", continuar(lerCaso(pedido).fatos));
+  for (const saldo of [0, -1, NaN, Infinity, null, undefined, "1", 0.001])
+    assert.equal(limiteSaida(saldo, consulta), 0);
+  assert.equal(limiteSaida(0.41, consulta), 2300);
+  const parcial = limiteSaida(0.105, consulta);
+  assert.ok(parcial >= 600 && parcial < 2300);
+  const extensa = { ...consulta, input: "ç".repeat(30000) };
+  assert.equal(limiteSaida(0.41, extensa), 0);
+  assert.equal(limiteSaida(1.01, extensa), 2300);
+});
+
+test("reserva comporta a foto e o áudio normalizados nos 26 roteiros", () => {
+  const anexos = { foto: "a".repeat(600000), audio: "b".repeat(1280000) };
+  for (const setor of Object.keys(roteiros)) {
+    const req = prepararConsulta(
+      obterRoteiro(setor, false),
+      continuar(lerCaso(pedido).fatos),
+      anexos,
+    );
+    assert.equal(limiteSaida(0.41, req), 2300);
+    assert.equal(limiteSaida(0.105, req), 0);
+  }
+});
+
+test("registra só os tokens informados e mantém as parcelas de cache dentro da entrada", () => {
+  assert.deepEqual(usoInformado(), {
+    entrada: 0,
+    saida: 0,
+    cache_lido: 0,
+    cache_gravado: 0,
+  });
+  const uso = {
+    input_tokens: 1200,
+    output_tokens: 245,
+    input_tokens_details: { cached_tokens: 400, cache_write_tokens: 200 },
+  };
+  assert.deepEqual(usoInformado(uso), {
+    entrada: 1200,
+    saida: 245,
+    cache_lido: 400,
+    cache_gravado: 200,
+  });
+  assert.deepEqual(usoInformado({ ...uso, input_tokens: 450, output_tokens: -2 }), {
+    entrada: 450,
+    saida: 0,
+    cache_lido: 400,
+    cache_gravado: 50,
+  });
+});
+
 test("diagnóstico direto pelo Supabase nos 26 setores", async () => {
   const ler = (f) => readFile(new URL("../" + f, import.meta.url), "utf8");
   const edge = await ler("supabase/functions/auxiliar-diagnostico/index.ts");
