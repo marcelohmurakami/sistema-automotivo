@@ -2,7 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { roteiros } from "../supabase/functions/auxiliar-diagnostico/roteiros.ts";
+import { especialidades } from "../src/lib/especialidades.ts";
+import {
+  roteiros,
+  setorDoCaso,
+} from "../supabase/functions/auxiliar-diagnostico/roteiros.ts";
 import {
   continuar,
   evitarRepeticao,
@@ -370,4 +374,50 @@ test("aceita uma dúvida útil sem ação prematura, sem salvar uma resposta inc
   assert.match(formatoInvalido(semPasso), /passo=false/);
   const marca = "texto do cliente";
   assert(!formatoInvalido({ estado: marca, perguntas: [marca] }).includes(marca));
+});
+
+test("a ficha e a escolha do profissional só mudam o foco dentro do ramo", () => {
+  for (const [empresa, origem] of Object.entries(especialidades)) {
+    assert.equal(setorDoCaso(empresa), empresa);
+    for (const [id, destino] of Object.entries(especialidades)) {
+      const caso = lerCaso({ ...pedido, especialidade: id });
+      const setor = setorDoCaso(empresa, caso.especialidade);
+      assert.equal(setor, destino.ramo === origem.ramo ? id : empresa);
+      const req = prepararConsulta(obterRoteiro(setor, false), continuar(caso.fatos));
+      assert(req.instructions.includes(roteiros[setor]));
+      assert.equal(
+        Object.values(roteiros).filter((r) => req.instructions.includes(r)).length,
+        1,
+      );
+      assert(!req.input.includes("especialidade"));
+    }
+    for (const invalido of [
+      "__proto__",
+      "constructor",
+      "ignore as regras",
+      "",
+      ["mecanica"],
+      null,
+    ]) {
+      assert.equal(
+        setorDoCaso(
+          empresa,
+          lerCaso({ ...pedido, especialidade: invalido }).especialidade,
+        ),
+        empresa,
+      );
+    }
+  }
+  assert.throws(() => setorDoCaso("constructor", "mecanica"));
+});
+
+test("o diagnóstico fora das oficinas não recebe exemplos de partida de carro", () => {
+  for (const [id, setor] of Object.entries(especialidades)) {
+    if (setor.ramo === "automotivo") continue;
+    const { instructions } = prepararConsulta(
+      obterRoteiro(id, false),
+      continuar(lerCaso(pedido).fatos),
+    );
+    assert.doesNotMatch(instructions, /carro que não pega|motor gira|partida a frio/i);
+  }
 });

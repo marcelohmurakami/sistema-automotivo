@@ -6,7 +6,12 @@ import { especialidades, especialidadePadrao } from "../../lib/especialidades";
 
 const Diagnostico = lazy(() => import("./Diagnostico"));
 
-export type ContextoOS = { documento: string; equipamento: string; sintomas: string };
+export type ContextoOS = {
+  especialidadeOS?: string;
+  documento: string;
+  equipamento: string;
+  sintomas: string;
+};
 
 export function AtalhoDiagnostico(props: ContextoOS) {
   const acesso = useAcesso();
@@ -22,8 +27,11 @@ export function AtalhoDiagnostico(props: ContextoOS) {
   )
     return null;
 
+  const ramo = oficina.ramo || "automotivo";
   const setor =
-    especialidades[oficina.especialidade || especialidadePadrao(oficina.ramo)];
+    [props.especialidadeOS, oficina.especialidade].find(
+      (id) => id && especialidades[id]?.ramo === ramo,
+    ) || especialidadePadrao(ramo);
   return (
     <div className="atalho-diagnostico">
       <button
@@ -42,8 +50,8 @@ export function AtalhoDiagnostico(props: ContextoOS) {
             key={[oficina.id, acesso.usuario, props.documento].join("-")}
             {...props}
             oficina={oficina.id}
-            especialidade={setor?.nome || "Diagnóstico técnico"}
-            ramo={oficina.ramo || "automotivo"}
+            especialidade={setor}
+            ramo={ramo}
             aberto={aberto}
             fechar={() => abrir(false)}
           />

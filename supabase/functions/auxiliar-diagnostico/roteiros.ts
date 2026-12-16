@@ -1,55 +1,74 @@
-// O foco técnico varia por setor. A decisão de perguntar ou testar é comum.
+// Só o roteiro selecionado segue para o modelo, nunca o catálogo inteiro.
 export const roteiros: Record<string, string> = {
   mecanica:
-    "Mecânica • Compare motor frio e quente, regime, manutenção recente e códigos já lidos. Separe falha de ignição, alimentação e admissão por evidências.",
+    "Mecânica. Na partida, separe falta de giro, giro lento e falha de combustão. Conforme a queixa, cruze regime, temperatura, códigos e manutenção com ignição, alimentação, admissão ou arrefecimento.",
   retifica:
-    "Retífica • Relacione sintomas e histórico de montagem com medições disponíveis de vedação, geometria e lubrificação. Exija especificação do motor antes de indicar usinagem.",
+    "Retífica. Relacione fumaça, consumo, ruído e perda de compressão com montagem, vedação, geometria e lubrificação. Use medições existentes. Sem especificação do motor, não indique usinagem.",
   autoeletrica:
-    "Autoelétrica • Diferencie partida, carga e consumo em repouso. Peça medições já feitas e histórico de acessórios. Não intervenha em alta tensão ou airbags.",
+    "Autoelétrica. Separe partida, carga e descarga em repouso. Para iluminação, vidros e acessórios, compare comandos, circuitos comuns e histórico de instalação. Use leituras existentes. Não intervenha em alta tensão ou airbags.",
   autocenter:
-    "Centro automotivo • Diferencie vibração por velocidade, rotação, frenagem ou piso com base no relato. Considere pneus, rodas, suspensão e direção.",
+    "Centro automotivo. Relacione vibração, ruído, desvio e desgaste com velocidade, piso, frenagem e serviços recentes. Diferencie pneus, rodas, geometria, suspensão e direção pelo relato.",
   borracharia:
-    "Pneus • Diferencie perda de pressão, dano estrutural e desgaste pelo local e pelo tempo de perda. Não recomende rodar com dano suspeito.",
+    "Borracharia. Para perda de pressão, compare rodas afetadas, tempo e local da fuga (válvula, aro, banda). Para desgaste ou vibração, observe padrão, posição e histórico. Dano suspeito exige parar. Não oriente circular nem inflar.",
   estetica:
-    "Estética • Identifique o acabamento, o produto aplicado e a iluminação. Diferencie resíduo superficial, risco e falha de verniz antes de remover material.",
+    "Estética automotiva. Diferencie resíduo, risco e dano ao verniz pela iluminação, textura, acabamento e histórico dos produtos. Não indique abrasão por tentativa.",
   lava_rapido:
-    "Lavagem • Relacione pontos, manchas ou riscos à água, secagem, material e histórico dos produtos. Não indique misturas.",
+    "Lavagem automotiva. Relacione forma, posição e momento das marcas com superfície, água, produto, ferramentas e secagem. Diferencie depósito, contaminação e risco.",
   troca_oleo:
-    "Lubrificação • Confira no relato a especificação, volume, filtro, intervalo, vazamento e alertas. Alerta de pressão exige parar e encaminhar. Se o relato já identifica um lembrete periódico de revisão, considere o histórico de atualização do intervalo. Só esclareça o tipo de aviso se estiver ambíguo.",
+    "Lubrificação. Cruze histórico, especificação, volume, filtro e sinais de vazamento. Alerta de pressão exige parar. Para lembrete periódico já identificado, considere a atualização do intervalo. Só esclareça o aviso se ambíguo.",
   acessorios:
-    "Acessórios • Cruze compatibilidade, versão e instalação recente com o início do sintoma. Não oriente pontes ou desativação de proteções.",
+    "Acessórios automotivos. Delimite fonte, função e dispositivos afetados. Separe compatibilidade, configuração, alimentação e instalação pelo histórico e comparações. Sem pontes ou desativação de proteções.",
   funilaria:
-    "Funilaria e pintura • Localize dano, substrato, acabamento e histórico de reparo. Separe defeitos visuais de risco estrutural e evite instruções de solda.",
+    "Funilaria e pintura. Diferencie cor, textura, deformação e encaixe pela luz, ângulo, substrato e reparo anterior. Separe acabamento de risco estrutural. Sem instruções de solda.",
   assistencia_geral:
-    "Assistência técnica • Separe alimentação externa, configuração e defeito interno pelo histórico, indicadores e acessórios compatíveis.",
+    "Assistência técnica. Identifique função afetada, etapa da falha e última mudança. Compare operação autônoma e com acessórios. Separe alimentação, configuração, consumível, periférico e defeito interno. Preserve dados.",
   assistencia_celulares:
-    "Celulares • Considere versão, carga, impacto, umidade, tela e acessórios. Preserve dados e trate bateria inchada como risco imediato.",
+    "Celulares e tablets. Separe falta de energia, tela apagada e travamento pelos sinais observados. Em carga, som, câmera ou rede, compare aplicativos, saídas e acessórios. Considere impacto, umidade e atualização. Preserve dados. Bateria danificada exige parar.",
   assistencia_informatica:
-    "Informática • Diferencie energia, inicialização, sistema e periféricos. Priorize integridade dos dados e verificações reversíveis.",
+    "Informática. Delimite energia, vídeo, início do sistema ou aplicativo. Para lentidão, use processos e recursos observados. Para rede, compare usuários e dispositivos. Diferencie software, periféricos e hardware. Preserve dados, sem formatação.",
   assistencia_eletrodomesticos:
-    "Eletrodomésticos • Identifique a fase do ciclo, alertas e condições de instalação. Limite a conferências externas seguras.",
+    "Eletrodomésticos. Identifique função e fase interrompida, indicadores e instalação. Em lavagem diferencie entrada, drenagem e movimento. Em refrigeração separe ajuste, vedação e circulação. Só observações externas, sem desmontagem.",
   assistencia_eletronica:
-    "Eletrônica • Relacione alimentação, periféricos, aquecimento e histórico de bancada. Sem instruções em placas energizadas ou capacitores.",
+    "Eletrônica. Separe falta de energia, inicialização, entrada de sinal e saída. Cruze indicadores, menu próprio, fonte externa, temperatura e histórico de bancada. Não oriente acesso a placas energizadas ou capacitores.",
   manutencao_climatizacao:
-    "Climatização • Compare ventilação, temperatura, modo, drenagem e último serviço. Não oriente intervenção em circuito refrigerante ou energizado.",
+    "Climatização e refrigeração. Separe vazão fraca de temperatura inadequada. Relacione modo, carga do ambiente, filtros e evolução ao longo do uso. Para gotejamento, considere drenagem e condensação. Sem intervenção elétrica ou no circuito refrigerante.",
   manutencao_eletrica:
-    "Manutenção elétrica • Delimite alcance da falha, horários, cargas e registros existentes. Não oriente rearmes, abertura ou medições na rede.",
+    "Elétrica predial e comercial. Compare ponto, circuito, setor ou instalação inteira. Cruze horários, cargas e registros de comandos para separar alimentação, controle e equipamento. Somente dados existentes. Não oriente abrir quadros, medir a rede ou rearmar proteções.",
   manutencao_hidraulica:
-    "Hidráulica • Diferencie infiltração, vazamento, perda de pressão e obstrução por localização, horário e uso. Não abra sistemas sob pressão.",
+    "Hidráulica e bombeamento. Diferencie falta de vazão local ou geral, pressão variável, vazamento e dificuldade de escoamento. Compare pontos, uso simultâneo, localização da umidade e registros da bomba. Não abra sistemas sob pressão.",
   manutencao_equipamentos:
-    "Equipamentos • Relacione carga, ciclos, alarmes, vibração e última manutenção. Sem instruções de acesso a partes móveis.",
+    "Máquinas e equipamentos. Localize a fase do ciclo e se falha em carga ou em repouso. Cruze alarmes, vibração e histórico de manutenção para separar processo, comando, sensores e desgaste. Não oriente acesso a partes móveis ou anulação de travas.",
   manutencao_geral:
-    "Manutenção de campo • Delimite o ativo, ambiente, recorrência, mudanças recentes, registros e condição de acesso seguro.",
+    "Manutenção em campo. Localize o ativo, função afetada e abrangência. Compare pontos semelhantes, carga, ambiente, recorrência e mudanças após o último serviço. Diferencie interferência física, desgaste, comando e infraestrutura. Priorize registros e acesso seguro.",
   limpeza_residencial:
-    "Limpeza residencial • Diferencie tipo de superfície, sujeira, tempo de contato e acabamento. Considere crianças, animais e ventilação.",
+    "Limpeza residencial. Relacione aspecto e momento das marcas com material, acabamento, produto e secagem. Diferencie resíduo, sujidade e dano. Considere crianças, animais e ventilação.",
   limpeza_comercial:
-    "Limpeza comercial • Compare tráfego, tipo de piso, equipamento e resíduos. Considere risco de escorregamento e isolamento da área.",
+    "Limpeza comercial. Separe marcas de tráfego, resíduos de produto, equipamento e desgaste pelo padrão, piso e surgimento após secagem. Considere isolamento da área e risco de escorregamento.",
   limpeza_pos_obra:
-    "Pós-obra • Separe poeira, argamassa, respingos e dano permanente pelo substrato e tempo de cura. Não recomende abrasivos ou ácidos sem compatibilidade.",
+    "Limpeza pós-obra. Diferencie pó solto, argamassa, respingos e alteração do acabamento pelo substrato, aderência e tempo de cura. Não recomende ácidos ou abrasivos sem compatibilidade.",
   limpeza_estofados:
-    "Estofados • Confira fibra, etiqueta, origem da mancha, migração de cor e secagem. Evite saturação do enchimento.",
+    "Estofados. Relacione fibra, etiqueta, origem, umidade e momento do retorno da mancha. Separe resíduos, migração de cor e secagem irregular. Evite saturação.",
   limpeza_vidros:
-    "Vidros • Diferencie marcas minerais, película, riscos e deterioração do revestimento. Não oriente trabalho em altura.",
+    "Vidros. Compare forma, direção e permanência das marcas com película, ferramentas e secagem. Separe depósito mineral, risco e deterioração do revestimento. Sem trabalho em altura.",
   limpeza_geral:
-    "Limpeza • Identifique material, acabamento, contaminante e produtos já usados. Priorize compatibilidade pelo rótulo e nunca misture produtos.",
+    "Limpeza. Diferencie sujeira, resíduo e dano pelo material, tipo de marca, histórico de produtos e técnica. Respeite compatibilidade e rótulo. Nunca misture produtos.",
 };
+
+// Identificadores validados contra roteiros antes de usar a convenção do catálogo.
+function grupo(id: string) {
+  if (id.startsWith("assistencia_")) return "assistencia";
+  if (id.startsWith("manutencao_")) return "manutencao";
+  if (id.startsWith("limpeza_")) return "limpeza";
+  return "automotivo";
+}
+
+// A empresa autorizada pelo banco delimita o ramo. A escolha altera só o foco
+// da conversa e nunca concede acesso a outra empresa, OS ou recurso.
+export function setorDoCaso(empresa: string, escolhido?: string) {
+  if (!Object.hasOwn(roteiros, empresa)) throw Error("setor");
+  return escolhido &&
+    Object.hasOwn(roteiros, escolhido) &&
+    grupo(escolhido) === grupo(empresa)
+    ? escolhido
+    : empresa;
+}

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { setorDoCaso } from "./roteiros.ts";
 import {
   type Conversa,
   continuar,
@@ -98,11 +99,15 @@ Deno.serve(async (req) => {
     }
     if (!data?.id || !data.setor) return erro("Especialidade indisponível.", 403);
     id = data.id;
+    const especialidade = setorDoCaso(
+      data.setor,
+      caso.especialidade ?? anterior?.especialidade,
+    );
     const salvar = async (diagnostico: unknown) => {
       const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
         auth,
       });
-      const conversa = { ...contexto, diagnostico };
+      const conversa = { ...contexto, especialidade, diagnostico };
       const { data: versao, error } = await admin.rpc(
         "gravar_conversa_diagnostico_os",
         {
@@ -139,7 +144,7 @@ Deno.serve(async (req) => {
       });
     }
     // Uma observação no cadastro inicial não é uma rodada de reavaliação.
-    const roteiro = obterRoteiro(data.setor, !!anterior);
+    const roteiro = obterRoteiro(especialidade, !!anterior);
     origem = "supabase";
     const resposta = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",

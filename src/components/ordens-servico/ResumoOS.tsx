@@ -25,6 +25,7 @@ export function ResumoOS({
       {responsavel}
       <AtalhoDiagnostico
         documento={os.id}
+        especialidadeOS={os.ficha_especialidade?.especialidade}
         equipamento={[os.dados_veiculo?.modelo, os.dados_veiculo?.motor].filter(Boolean).join(" · ")}
         sintomas={[os.queixa_cliente, os.codigos_falha].filter(Boolean).join("\n")}
       />

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Dialogo } from "../Dialogo";
 import { supabase } from "../../lib/supabase";
+import { especialidades } from "../../lib/especialidades";
 import type { Ramo } from "../../lib/ramos";
 import type { ContextoOS } from "./AtalhoDiagnostico";
 import "./Diagnostico.css";
@@ -23,6 +24,7 @@ type Resultado = {
   perguntas: string[];
 };
 type Conversa = {
+  especialidade?: string;
   equipamento: string;
   sintomas: string;
   diagnostico: Resultado;
@@ -41,21 +43,49 @@ type Props = ContextoOS & {
   aberto: boolean;
   fechar: () => void;
 };
-const dicas = {
-  automotivo: [
-    "Veículo, ano e motor",
-    "Ex. Falha na primeira partida a frio. Código P0301.",
-  ],
-  assistencia_tecnica: [
-    "Equipamento e modelo",
-    "Ex. A tela fica escura após uma ligação.",
-  ],
-  manutencao_campo: [
-    "Equipamento ou instalação",
-    "Ex. A vazão caiu apenas na torneira da cozinha.",
-  ],
-  limpeza: ["Material ou superfície", "Ex. Surgiu uma mancha circular após a secagem."],
+const rotulos = {
+  automotivo: "Veículo e modelo",
+  assistencia_tecnica: "Equipamento e modelo",
+  manutencao_campo: "Equipamento ou instalação",
+  limpeza: "Material ou superfície",
 };
+
+// Exemplos apenas na interface, sem envio ao modelo.
+const exemplos: Record<string, string> = {
+  mecanica: "Falha na partida a frio. Código P0301.",
+  retifica: "O motor voltou a consumir óleo após a montagem.",
+  autoeletrica: "A bateria descarrega após dois dias parado.",
+  autocenter: "O volante vibra desde a troca dos pneus.",
+  borracharia: "O pneu traseiro direito perde pressão durante a noite.",
+  estetica: "Ficaram marcas circulares visíveis ao sol.",
+  lava_rapido: "Surgiram marcas brancas no capô depois da secagem.",
+  troca_oleo: "Apareceram gotas de óleo após a revisão.",
+  acessorios: "A câmera de ré fica sem imagem às vezes.",
+  funilaria: "A porta ficou desalinhada após o reparo.",
+  assistencia_geral: "O aparelho liga, mas desliga após dez minutos.",
+  assistencia_celulares: "A tela não acende ao terminar a chamada.",
+  assistencia_informatica:
+    "O notebook liga e o monitor externo funciona, mas a tela fica preta.",
+  assistencia_eletrodomesticos:
+    "A lavadora para antes da centrifugação e fica cheia de água.",
+  assistencia_eletronica: "A TV tem som, mas não mostra nem o menu.",
+  manutencao_climatizacao: "O ar sai forte, mas o ambiente não esfria.",
+  manutencao_eletrica: "As luzes de uma sala piscam no fim da tarde.",
+  manutencao_hidraulica: "A vazão caiu só nas torneiras do andar superior.",
+  manutencao_equipamentos: "A esteira para sob carga após alguns minutos.",
+  manutencao_geral: "O equipamento só falha no turno da tarde.",
+  limpeza_residencial: "O piso ficou pegajoso depois de secar.",
+  limpeza_comercial: "Surgiram faixas opacas nas áreas de passagem.",
+  limpeza_pos_obra: "O porcelanato ficou com uma névoa branca após a obra.",
+  limpeza_estofados: "A mancha reapareceu quando o sofá secou.",
+  limpeza_vidros: "O vidro ficou com marcas verticais após secar.",
+  limpeza_geral: "Surgiu uma mancha circular após a secagem.",
+};
+
+function focoSalvo(c: Conversa | null | undefined, ramo: Ramo, padrao: string) {
+  const id = c?.especialidade;
+  return id && especialidades[id]?.ramo === ramo ? id : padrao;
+}
 
 function relatorio(d: Resultado) {
   return [
@@ -91,7 +121,10 @@ export default function Diagnostico(p: Props) {
   const atual = useRef<AbortController | null>(null);
   const topo = useRef<HTMLDivElement>(null);
   const resultados = useRef<HTMLTextAreaElement>(null);
-  const [rotulo, exemplo] = dicas[p.ramo];
+  const [setor, selecionarSetor] = useState(p.especialidade);
+  const salvo = focoSalvo(conversa, p.ramo, p.especialidade);
+  const rotulo = rotulos[p.ramo];
+  const exemplo = "Ex. " + exemplos[setor];
   const fatos = {
     equipamento: equipamento.trim(),
     sintomas: sintomas.trim(),
@@ -99,6 +132,7 @@ export default function Diagnostico(p: Props) {
   };
   const igual =
     !!conversa &&
+    setor === salvo &&
     !fatos.testes &&
     fatos.equipamento === conversa.equipamento &&
     fatos.sintomas === conversa.sintomas;
@@ -109,7 +143,10 @@ export default function Diagnostico(p: Props) {
       guardar(novo);
       equipar(c?.equipamento ?? p.equipamento.slice(0, 180));
       descrever(c?.sintomas ?? p.sintomas.slice(0, 1200));
-      if (!manterResposta) registrar("");
+      if (!manterResposta) {
+        selecionarSetor(focoSalvo(c, p.ramo, p.especialidade));
+        registrar("");
+      }
       edicao(!c || manterResposta);
       confirmar(false);
       desatualizado(false);
@@ -117,7 +154,7 @@ export default function Diagnostico(p: Props) {
       copiar("");
       inicio();
     },
-    [p.equipamento, p.sintomas],
+    [p.equipamento, p.sintomas, p.especialidade, p.ramo],
   );
 
   const recuperar = useCallback(
@@ -204,6 +241,7 @@ export default function Diagnostico(p: Props) {
           documento: p.documento,
           chave: crypto.randomUUID(),
           versao: estado.versao,
+          especialidade: setor,
           ...fatos,
         },
         signal: controlador.signal,
@@ -263,7 +301,28 @@ export default function Diagnostico(p: Props) {
     >
       <div className="diag-corpo" ref={topo}>
         <div className="diag-setor">
-          <span>{p.especialidade}</span>
+          {editar && estado && !carregando ? (
+            <select
+              aria-label="Especialidade do diagnóstico"
+              title="Altera apenas o foco da análise"
+              value={setor}
+              disabled={ocupado || conflito}
+              onChange={(e) => {
+                rascunho.current = true;
+                selecionarSetor(e.target.value);
+              }}
+            >
+              {Object.entries(especialidades)
+                .filter(([, item]) => item.ramo === p.ramo)
+                .map(([id, item]) => (
+                  <option key={id} value={id}>
+                    {item.nome}
+                  </option>
+                ))}
+            </select>
+          ) : (
+            <span>{especialidades[salvo]?.nome}</span>
+          )}
           <span>GPT-6.3 Astra</span>
         </div>
         {carregando ? (

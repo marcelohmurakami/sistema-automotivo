@@ -360,8 +360,17 @@ export function DetalhesAtendimento({
                 {(a.situacao !== "orcamento" || a.dados.documento === "ordem") && (
                   <AtalhoDiagnostico
                     documento={a.id}
+                    especialidadeOS={a.ficha_especialidade?.especialidade}
                     equipamento={interfaceAtual.assistencia ? d.objeto.nome : ""}
-                    sintomas={a.titulo}
+                    sintomas={[
+                      ...new Set([
+                        a.titulo,
+                        a.ficha_especialidade?.campos?.defeito,
+                        a.ficha_especialidade?.campos?.sintoma,
+                        a.ficha_especialidade?.campos?.falha,
+                        a.ficha_especialidade?.campos?.codigo_erro,
+                      ].filter(Boolean)),
+                    ].join("\n")}
                   />
                 )}
                 <div className="atendimento-resumo">
