@@ -1,10 +1,10 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useAcesso } from "../../auth/contexto";
 import { permitido } from "./preparo";
 import "./AtalhoAssistente.css";
 
-const Painel = lazy(() => import("./PainelAssistente"));
+import Painel from "./PainelAssistente";
 
 function Janela() {
   const [ativo, ativar] = useState(false),
@@ -25,17 +25,7 @@ function Janela() {
         <Sparkles aria-hidden size={21} />
         <span>Assistente</span>
       </button>
-      {ativo && (
-        <Suspense
-          fallback={
-            <span className="patio-carregando-ia" role="status">
-              Abrindo assistente…
-            </span>
-          }
-        >
-          <Painel aberto={aberto} fechar={() => abrir(false)} />
-        </Suspense>
-      )}
+      {ativo && <Painel aberto={aberto} fechar={() => abrir(false)} />}
     </>
   );
 }

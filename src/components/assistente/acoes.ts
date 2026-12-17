@@ -1,17 +1,15 @@
 import type { Acesso } from "../../auth/contexto";
-import { podeAlterar } from "../../auth/permissoes";
 import { dinheiro } from "../../lib/formatacao";
 import { classificarEntrega } from "../../lib/entregaPrometida";
 import { novoId } from "../../lib/uuid.ts";
 import { supabase } from "../../lib/supabase";
 import { ramos } from "../../lib/ramos";
 import { buscarCadastro } from "../../services/consultasCadastros";
-import { permitido, type Previa } from "./preparo";
+import { autorizado, type Previa } from "./preparo";
 import { datas, exato, montarItens } from "./calculos";
 import {
   pedidoValido,
   type Pedido,
-  type Acao,
 } from "../../../supabase/functions/assistente-geral/contrato.ts";
 
 export type LinkAcao = { texto: string; rota: string };
@@ -23,34 +21,6 @@ export type Resposta = {
   previa?: Previa;
   contexto?: string;
 };
-export const recursos: Record<Acao, string> = {
-  orientar: "ai",
-  os: "work_orders",
-  orcamento: "quotes",
-  operacao: "production_board",
-  financeiro: "finance",
-  estoque: "inventory",
-  buscar_os: "work_orders",
-  buscar_orcamento: "quotes",
-  agenda: "scheduling",
-  clientes: "customers",
-  catalogo: "catalog",
-  relatorios: "reports",
-  contas: "customer_accounts",
-  compras: "purchasing",
-  funcionarios: "employees",
-  garantias: "warranty",
-  laudos: "technical_reports",
-};
-export function autorizado(a: Acesso, acao: Acao) {
-  return (
-    permitido(a) &&
-    (acao === "os" || acao === "orcamento"
-      ? podeAlterar(a, recursos[acao])
-      : a.permite(recursos[acao]))
-  );
-}
-
 export async function interpretar(
   oficina: string,
   mensagem: string,

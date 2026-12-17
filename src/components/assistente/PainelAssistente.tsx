@@ -15,7 +15,8 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAcesso } from "../../auth/contexto";
 import { ramos } from "../../lib/ramos";
-import { atender, autorizado, interpretar, type Resposta } from "./acoes";
+import type { Resposta } from "./acoes";
+import { autorizado } from "./preparo";
 import { prepararFormulario, type Previa } from "./preparo";
 import type { Pedido } from "../../../supabase/functions/assistente-geral/contrato.ts";
 import "./PainelAssistente.css";
@@ -77,6 +78,8 @@ export default function PainelAssistente({
       return;
     }
     d.showModal();
+    // A janela já está disponível mesmo se a rede demorar a trazer as consultas.
+    void import("./acoes").catch(() => {});
     if (!matchMedia("(pointer:coarse)").matches) campo.current?.focus();
     const v = window.visualViewport;
     const ajustar = () => {
@@ -138,6 +141,8 @@ export default function PainelAssistente({
     mostrar([...anteriores, { pergunta }]);
     digitar("");
     try {
+      const { interpretar, atender } = await import("./acoes");
+      if (controle.signal.aborted) return;
       const p: Pedido = rapido
         ? {
             acao: rapido,

@@ -1,8 +1,8 @@
 import type { Acesso } from "../../auth/contexto";
 import { hojeNoAparelho } from "../../lib/dataServico";
 import { dadosDoPedido } from "./documento";
-import { autorizado, type Resposta } from "./acoes";
-import type { Previa } from "./preparo";
+import type { Resposta } from "./acoes";
+import { autorizado, type Previa } from "./preparo";
 
 // Só é chamada pelo botão explícito no chat. A chave fica ligada à prévia,
 // inclusive quando o servidor grava, mas a conexão cai antes da resposta.

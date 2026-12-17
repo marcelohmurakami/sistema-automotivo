@@ -1,3 +1,4 @@
+import type { Acao } from "../../../supabase/functions/assistente-geral/contrato.ts";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAcesso, type Acesso } from "../../auth/contexto";
@@ -28,6 +29,34 @@ export function permitido(a: Acesso) {
     podeAlterar(a, "ai")
   );
 }
+export const recursos: Record<Acao, string> = {
+  orientar: "ai",
+  os: "work_orders",
+  orcamento: "quotes",
+  operacao: "production_board",
+  financeiro: "finance",
+  estoque: "inventory",
+  buscar_os: "work_orders",
+  buscar_orcamento: "quotes",
+  agenda: "scheduling",
+  clientes: "customers",
+  catalogo: "catalog",
+  relatorios: "reports",
+  contas: "customer_accounts",
+  compras: "purchasing",
+  funcionarios: "employees",
+  garantias: "warranty",
+  laudos: "technical_reports",
+};
+export function autorizado(a: Acesso, acao: Acao) {
+  return (
+    permitido(a) &&
+    (acao === "os" || acao === "orcamento"
+      ? podeAlterar(a, recursos[acao])
+      : a.permite(recursos[acao]))
+  );
+}
+
 function podePreparar(a: Acesso, tipo: Previa["tipo"]) {
   return permitido(a) && podeAlterar(a, tipo === "os" ? "work_orders" : "quotes");
 }

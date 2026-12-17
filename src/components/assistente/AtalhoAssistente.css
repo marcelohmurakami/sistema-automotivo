@@ -1,5 +1,4 @@
-.estrutura-sistema .patio-atalho-ia,
-.patio-carregando-ia {
+.estrutura-sistema .patio-atalho-ia {
   position: fixed;
   z-index: 32;
   right: 20px;
@@ -29,8 +28,7 @@
   visibility: hidden;
 }
 @media (max-width: 760px) {
-  .estrutura-sistema .patio-atalho-ia,
-  .patio-carregando-ia {
+  .estrutura-sistema .patio-atalho-ia {
     right: 14px;
     bottom: calc(81px + env(safe-area-inset-bottom));
   }
@@ -44,7 +42,6 @@
 }
 @media print {
   .estrutura-sistema .patio-atalho-ia,
-  .patio-carregando-ia,
   dialog.patio-chat[open] {
     display: none;
   }
