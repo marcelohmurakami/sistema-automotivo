@@ -1,3 +1,4 @@
+import { AtalhoAssistente } from "../components/assistente/AtalhoAssistente";
 import { FaixaLembretesFinanceiros } from "../components/financeiro/FaixaLembretesFinanceiros";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -253,6 +254,7 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
           <span>Mais</span>
         </button>
       </nav>
+      <AtalhoAssistente />
     </div>
   );
 }

@@ -20,3 +20,7 @@ verify_jwt = false
 [functions.auxiliar-diagnostico]
 # Validação via auth.getUser e reserva atômica vinculada à OS antes da IA.
 verify_jwt = false
+
+[functions.assistente-geral]
+# O token é validado com auth.getUser() e o plano é conferido na reserva.
+verify_jwt = false

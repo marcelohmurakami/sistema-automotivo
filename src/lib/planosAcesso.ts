@@ -37,7 +37,7 @@ export const modulosAcesso: Record<string, { nome: string; recurso: string }> = 
   contratos: { nome: "Contratos", recurso: "contracts" },
   oportunidades: { nome: "Clientes para contatar", recurso: "opportunities" },
   site: { nome: "Site e portal do cliente", recurso: "website" },
-  integracoes: { nome: "Diagnóstico com IA", recurso: "ai" },
+  integracoes: { nome: "Assistente e diagnóstico com IA", recurso: "ai" },
   administracao: { nome: "Configurações da empresa", recurso: "" },
 };
 export const recursoPorRota: Record<string, string> = {

@@ -1,0 +1,51 @@
+.estrutura-sistema .patio-atalho-ia,
+.patio-carregando-ia {
+  position: fixed;
+  z-index: 32;
+  right: 20px;
+  bottom: 20px;
+  border-radius: 40px;
+  padding: 0 16px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #223416;
+  background: #d5f675;
+  border: 1px solid #bcd861;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow:
+    0 4px 18px #10201430,
+    0 0 0 3px var(--ui-painel);
+}
+.estrutura-sistema .patio-atalho-ia:hover {
+  background: #c7ec64;
+}
+.estrutura-sistema .patio-atalho-ia[aria-expanded="true"] {
+  visibility: hidden;
+}
+@media (max-width: 760px) {
+  .estrutura-sistema .patio-atalho-ia,
+  .patio-carregando-ia {
+    right: 14px;
+    bottom: calc(81px + env(safe-area-inset-bottom));
+  }
+  .estrutura-sistema .patio-atalho-ia {
+    width: 46px;
+    padding: 0;
+  }
+  .patio-atalho-ia span {
+    display: none;
+  }
+}
+@media print {
+  .estrutura-sistema .patio-atalho-ia,
+  .patio-carregando-ia,
+  dialog.patio-chat[open] {
+    display: none;
+  }
+}

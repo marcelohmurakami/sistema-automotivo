@@ -650,6 +650,7 @@ export function Orcamentos() {
             aux.data && (
               <EditorOrcamento
                 key={edicao?.id ?? `${chaveCriacao}:${parametros.get("cliente") || ""}`}
+                preparo={parametros.get("preparo")}
                 clienteInicial={parametros.get("cliente") || ""}
                 anterior={edicao ?? undefined}
                 aux={aux.data}
@@ -669,7 +670,7 @@ export function Orcamentos() {
                       chaveRascunho(
                         acesso.demo ? "demo" : acesso.usuario!,
                         oficina,
-                        edicao?.id,
+                        edicao?.id ?? (parametros.get("preparo") ? "ia-" + parametros.get("preparo") : undefined),
                         parametros.get("cliente") || "",
                       ),
                     );

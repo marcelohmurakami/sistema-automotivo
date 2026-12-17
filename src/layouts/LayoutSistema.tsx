@@ -1,3 +1,4 @@
+import { AtalhoAssistente } from "../components/assistente/AtalhoAssistente";
 import { FaixaLembretesFinanceiros } from "../components/financeiro/FaixaLembretesFinanceiros";
 import { MarcaEmpresa } from "../components/MarcaEmpresa";
 import { podeAlterar } from "../auth/permissoes";
@@ -442,6 +443,7 @@ export function LayoutSistema() {
           <span>Mais</span>
         </button>
       </nav>
+      <AtalhoAssistente />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { usePrevia } from "../assistente/preparo";
 import { OpcoesDocumento, ResumoDocumento } from "../LayoutDocumentoServico";
 import { novoId } from "../../lib/uuid.ts";
 import { CamposTaxaDiagnostico } from "../TaxaDiagnostico";
@@ -35,6 +36,7 @@ import {
 } from "../../services/orcamentos";
 export function EditorOrcamento({
   anterior,
+  preparo,
   clienteInicial = "",
   aux,
   salvar,
@@ -43,6 +45,7 @@ export function EditorOrcamento({
   erro,
 }: {
   anterior?: Proposta;
+  preparo?: string | null;
   clienteInicial?: string;
   aux: Auxiliares;
   salvar: (d: DadosProposta, chave: string, fotos?: boolean) => void;
@@ -51,10 +54,11 @@ export function EditorOrcamento({
   erro: string;
 }) {
   const acesso = useAcesso();
+  const previa = usePrevia("orcamento", !anterior);
   const armazenamento = chaveRascunho(
     acesso.demo ? "demo" : acesso.usuario!,
     acesso.oficina!.id,
-    anterior?.id,
+    anterior?.id ?? (preparo ? "ia-" + preparo : undefined),
     clienteInicial,
   );
   const [recuperado] = useState(() => {
@@ -67,13 +71,13 @@ export function EditorOrcamento({
   );
   const retifica = acesso.oficina?.especialidade === "retifica";
   const [carroLivre, setCarroLivre] = useState(
-    recuperado?.dados.carro_livre ?? anterior?.versao.dados_veiculo.modelo ?? "",
+    recuperado?.dados.carro_livre ?? anterior?.versao.dados_veiculo.modelo ?? previa?.bem ?? "",
   );
   const [motorLivre, setMotorLivre] = useState(
-    recuperado?.dados.motor_livre ?? anterior?.versao.dados_veiculo.motor ?? "",
+    recuperado?.dados.motor_livre ?? anterior?.versao.dados_veiculo.motor ?? previa?.motor ?? "",
   );
   const [observacoes, setObservacoes] = useState(
-    recuperado?.dados.observacoes ?? anterior?.versao.observacoes ?? "",
+    recuperado?.dados.observacoes ?? anterior?.versao.observacoes ?? previa?.observacao ?? "",
   );
   const [condicoes, setCondicoes] = useState(
     recuperado?.dados.condicoes ??
@@ -86,21 +90,21 @@ export function EditorOrcamento({
     recuperado?.dados.cliente_id ??
       (anterior && !anterior.cliente_id
         ? "avulso"
-        : (anterior?.cliente_id ?? clienteInicial)),
+        : (anterior?.cliente_id ?? previa?.cliente ?? clienteInicial)),
   );
   const [dadosAvulsos, setDadosAvulsos] = useState({
     nome:
-      recuperado?.dados.cliente_nome_livre ?? anterior?.versao.dados_cliente.nome ?? "",
+      recuperado?.dados.cliente_nome_livre ?? anterior?.versao.dados_cliente.nome ?? previa?.nomeAvulso ?? "",
     telefone:
       recuperado?.dados.cliente_telefone_livre ??
       anterior?.versao.dados_cliente.telefone_e164 ??
       "",
   });
   const [veiculo, setVeiculo] = useState(
-    recuperado?.dados.veiculo_id ?? anterior?.veiculo_id ?? "",
+    recuperado?.dados.veiculo_id ?? anterior?.veiculo_id ?? previa?.objeto ?? "",
   );
   const [itens, setItens] = useState<ItemProposta[]>(
-    (recuperado?.dados.itens ?? anterior?.itens ?? []).map((i) => ({
+    (recuperado?.dados.itens ?? anterior?.itens ?? previa?.itens ?? []).map((i) => ({
       ...i,
       id: i.id || novoId(),
     })),
@@ -112,7 +116,7 @@ export function EditorOrcamento({
   const controleDesconto = useDesconto(
     subtotal,
     recuperado?.dados.desconto_centavos ?? anterior?.versao.desconto_centavos ?? 0,
-    recuperado?.desconto,
+    recuperado?.desconto ?? previa?.desconto,
   );
   const desconto = controleDesconto.centavos;
   const estadoDesconto = controleDesconto.estado;

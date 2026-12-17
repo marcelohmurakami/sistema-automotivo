@@ -1,3 +1,4 @@
+import { usePrevia } from "../assistente/preparo";
 import { ProfissionalAgendamento } from "../funcionarios/ProfissionalAgendamento";
 import { dadosProfissional } from "../../services/gestaoFuncionario";
 import { OpcoesDocumento, ResumoDocumento } from "../LayoutDocumentoServico";
@@ -131,6 +132,7 @@ export function FormularioServico({
   const orcamentoSimples =
     editor.tipo === "atendimento" && editor.item.dados.documento === "orcamento";
   const formularioSimples = editor.tipo === "atendimento";
+  const previa = usePrevia(orcamentoSimples ? "orcamento" : "os", formularioSimples && !editor.item.revisao);
   const destinoFotos = useRef(false);
   const destinoPronto = useRef(false);
   const [servicoPronto, setServicoPronto] = useState(false);
@@ -146,12 +148,14 @@ export function FormularioServico({
     );
   }
   const podeEditarValores = acesso.oficina?.perfil !== "staff";
-  const [itens, setItens] = useState<ItemEditorOS[]>([]);
+  const [itens, setItens] = useState<ItemEditorOS[]>(previa?.itens ?? []);
   const controleDesconto = useDesconto(
     itens.reduce(
       (total, i) => total + Math.round(i.quantidade * i.preco_unitario_centavos),
       0,
     ),
+    0,
+    previa?.desconto,
   );
   const desconto = controleDesconto.centavos;
   const [mostrarDescontoNota, setMostrarDescontoNota] = useState(
@@ -171,11 +175,11 @@ export function FormularioServico({
   );
   const fichasEmEdicao = useRef<Record<string, typeof ficha>>({});
   const [cliente, setCliente] = useState(
-      "cliente_id" in editor.item ? editor.item.cliente_id : "",
+      previa?.cliente ?? ("cliente_id" in editor.item ? editor.item.cliente_id : ""),
     ),
     [erroLocal, setErroLocal] = useState("");
   const [objetoId, setObjetoId] = useState(
-    editor.tipo === "atendimento" ? editor.item.objeto_id : "",
+    previa?.objeto ?? (editor.tipo === "atendimento" ? editor.item.objeto_id : ""),
   );
   const [objetoEscolhido, setObjetoEscolhido] = useState<ObjetoServico>();
   const [cadastroAberto, setCadastroAberto] = useState(false);
@@ -471,7 +475,7 @@ export function FormularioServico({
             rows={2}
             maxLength={180}
             placeholder={`Ex.: ${linguagem.exemploServico}`}
-            defaultValue={editor.item.dados.descricao_servico ?? editor.item.titulo}
+            defaultValue={previa?.observacao ?? editor.item.dados.descricao_servico ?? editor.item.titulo}
           />
         </label>
         <label>
@@ -623,7 +627,7 @@ export function FormularioServico({
                 <input type="hidden" name="objeto_id" value={objetoId} />
                 <SelecaoOperacao
                   tipo="objetos"
-                  selecionarUnico={!editor.item.revisao}
+                  selecionarUnico={!editor.item.revisao && !previa?.bem}
                   rotulo={ramos[ramo].objeto}
                   cliente={cliente}
                   valor={objetoId}

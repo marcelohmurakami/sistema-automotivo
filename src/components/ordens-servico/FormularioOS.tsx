@@ -1,3 +1,4 @@
+import { usePrevia } from "../assistente/preparo";
 import { OpcoesDocumento, ResumoDocumento } from "../LayoutDocumentoServico";
 import { EstadoCriacaoOS } from "../EstadoCriacaoOS";
 import { FotosCriacaoOS } from "./FotosCriacaoOS";
@@ -42,6 +43,7 @@ export function FormularioOS({
   salvar: (d: Record<string, unknown>, fotos: FotoOffline[]) => void;
 }) {
   const acessoFormulario = useAcesso();
+  const previa = usePrevia("os", !anterior);
   const especialidade =
     acessoFormulario.oficina?.especialidade ||
     especialidadePadrao(acessoFormulario.oficina?.ramo);
@@ -57,16 +59,16 @@ export function FormularioOS({
   const [itemEmEdicao, setItemEmEdicao] = useState(false);
   const [servicoPronto, setServicoPronto] = useState(false);
   const [dataServico, setDataServico] = useState(() => dataServicoDoCampo(anterior));
-  const [relatoRapido, setRelatoRapido] = useState<string | null>(null);
+  const [relatoRapido, setRelatoRapido] = useState<string | null>(previa?.observacao || null);
   const [erroEntrega, setErroEntrega] = useState("");
   const [cliente, setCliente] = useState(
     anterior && !anterior.cliente_id
       ? "avulso"
-      : (anterior?.cliente_id ?? clienteInicial),
+      : (anterior?.cliente_id ?? previa?.cliente ?? clienteInicial),
   );
-  const [veiculo, setVeiculo] = useState(anterior?.veiculo_id ?? "");
+  const [veiculo, setVeiculo] = useState(anterior?.veiculo_id ?? previa?.objeto ?? "");
   const [itens, setItens] = useState<ItemEditorOS[]>(
-    () => anterior?.itens.map((i) => ({ ...i })) ?? [],
+    () => anterior?.itens.map((i) => ({ ...i })) ?? previa?.itens ?? [],
   );
   const controleDesconto = useDesconto(
     itens.reduce(
@@ -74,6 +76,7 @@ export function FormularioOS({
       0,
     ),
     anterior?.desconto_centavos ?? 0,
+    previa?.desconto,
   );
   const desconto = controleDesconto.centavos;
   const [mostrarDescontoNota, setMostrarDescontoNota] = useState(
@@ -218,7 +221,7 @@ export function FormularioOS({
               selecionarUnicoAoAbrir={!anterior && !!clienteInicial}
               permitirAvulso
               dadosAvulsos={{
-                nome: anterior?.dados_cliente.nome || "",
+                nome: anterior?.dados_cliente.nome || previa?.nomeAvulso || "",
                 telefone: anterior?.dados_cliente.telefone_e164 || "",
               }}
               entradaLivreRetifica={especialidade === "retifica"}
@@ -250,7 +253,7 @@ export function FormularioOS({
                   required
                   maxLength={160}
                   placeholder="Ex.: Gol, Uno, Golf"
-                  defaultValue={anterior?.dados_veiculo.modelo || ""}
+                  defaultValue={anterior?.dados_veiculo.modelo || previa?.bem || ""}
                 />
               </label>
               <label>
@@ -260,7 +263,7 @@ export function FormularioOS({
                   required
                   maxLength={160}
                   placeholder="Ex.: AP, CHT, Fiasa, TSI"
-                  defaultValue={anterior?.dados_veiculo.motor || ""}
+                  defaultValue={anterior?.dados_veiculo.motor || previa?.motor || ""}
                 />
               </label>
             </div>
