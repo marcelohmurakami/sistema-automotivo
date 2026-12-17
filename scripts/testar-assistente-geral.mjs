@@ -1,4 +1,49 @@
 import { test } from "node:test";
+import { lerPainel } from "../src/components/assistente/leitura.ts";
+import { setTimeout as esperar } from "node:timers/promises";
+
+test("cancela uma consulta travada e repete uma única vez", async () => {
+  let tentativas = 0;
+  const dado = await lerPainel(
+    new AbortController().signal,
+    async (signal) => {
+      tentativas++;
+      if (tentativas === 1) await esperar(1000, null, { signal });
+      return 42;
+    },
+    [15, 500],
+  );
+  assert.equal(tentativas, 2);
+  assert.equal(dado, 42);
+});
+test("não repete bloqueios de acesso, consultas canceladas ou falhas persistentes além da segunda tentativa", async () => {
+  const c = new AbortController();
+  let n = 0;
+  await assert.rejects(
+    lerPainel(c.signal, async () => {
+      n++;
+      throw Error("Sem acesso");
+    }),
+    /Sem acesso/,
+  );
+  assert.equal(n, 1);
+  await assert.rejects(
+    lerPainel(c.signal, async () => {
+      n++;
+      throw TypeError("Failed to fetch");
+    }),
+    /conexão/,
+  );
+  assert.equal(n, 3);
+  c.abort();
+  await assert.rejects(
+    lerPainel(c.signal, async () => {
+      n++;
+      return 0;
+    }),
+  );
+  assert.equal(n, 3);
+});
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { datas, exato, montarItens } from "../src/components/assistente/calculos.ts";

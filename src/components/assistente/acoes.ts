@@ -7,6 +7,7 @@ import { ramos } from "../../lib/ramos";
 import { buscarCadastro } from "../../services/consultasCadastros";
 import { autorizado, type Previa } from "./preparo";
 import { datas, exato, montarItens } from "./calculos";
+import { lerPainel } from "./leitura";
 import {
   pedidoValido,
   type Pedido,
@@ -374,11 +375,11 @@ export async function atender(
     case "orcamento":
       return preparar(a, p, signal);
     case "financeiro":
-      return financeiro(o.id, p.periodo, signal);
+      return lerPainel(signal, (s) => financeiro(o.id, p.periodo, s));
     case "operacao":
-      return operacao(a, signal);
+      return lerPainel(signal, (s) => operacao(a, s));
     case "estoque":
-      return estoque(o.id, signal);
+      return lerPainel(signal, (s) => estoque(o.id, s));
     case "buscar_os":
     case "buscar_orcamento":
       return buscar(a, p, signal);
