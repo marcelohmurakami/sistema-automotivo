@@ -11,6 +11,9 @@ function worker() {
   const contexto = {
     URL,
     AbortSignal,
+    Response,
+    setTimeout,
+    clearTimeout,
     Request: class extends Request {
       constructor(url, options) { super(new URL(url, 'https://patio.example'), options); }
     },
@@ -64,6 +67,10 @@ test("PWA inclui todos os arquivos necessários existentes no build", async () =
 });
 test("Navegação sem rede recebe o aplicativo previamente guardado", async () => {
   const w = worker();
+  assert.equal(
+    await w.requisicao("https://patio.example/", "GET", "navigate"),
+    "aplicativo-em-cache",
+  );
   assert.equal(
     await w.requisicao("https://patio.example/rascunhos", "GET", "navigate"),
     "aplicativo-em-cache",

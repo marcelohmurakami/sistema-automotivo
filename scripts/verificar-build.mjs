@@ -88,7 +88,9 @@ async function verificarAbertura() {
     Response,
     fetch: () => new Promise((resolve) => (aguardar = resolve)),
     setTimeout: (acao, ms) => (alarme = { acao, ms }),
-    clearTimeout: () => (alarme = undefined),
+    clearTimeout: (id) => {
+      if (id === alarme) alarme = undefined;
+    },
     caches: {
       open: async (nome) => {
         assert.equal(nome, "patio-static-" + health.build);
@@ -110,8 +112,10 @@ async function verificarAbertura() {
   assert.equal(abrir("/", "navigate", "POST"), undefined);
   assert.equal(abrir("https://externo.test/"), undefined);
   const rapida = abrir("/");
+  assert.ok(alarme);
   aguardar(nova);
   assert.equal(await rapida, nova);
+  assert.equal(alarme, undefined, "A rede respondeu e o temporizador ficou ativo.");
   const lenta = abrir("/");
   assert.ok(alarme.ms > 0 && alarme.ms <= 1000);
   alarme.acao();
