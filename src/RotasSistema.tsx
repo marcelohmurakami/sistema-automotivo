@@ -70,9 +70,10 @@ const Notinhas = lazy(() =>
 const Funcionarios = lazy(() =>
   import("./pages/GestaoFuncionarios").then((m) => ({ default: m.GestaoFuncionarios })),
 );
-const MapaOficina = lazy(() =>
-  import("./pages/MapaOficina").then((m) => ({ default: m.MapaOficina })),
-);
+import { paginaInicial } from "./paginasIniciais";
+const MapaOficina = paginaInicial(async () => ({
+  default: (await import("./pages/MapaOficina")).MapaOficina,
+}));
 const Clientes = lazy(() =>
   import("./pages/Clientes").then((m) => ({ default: m.Clientes })),
 );

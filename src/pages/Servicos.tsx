@@ -20,7 +20,8 @@ const Agenda = componenteSobDemanda(async () => ({
 const Formulario = componenteSobDemanda(async () => ({
   default: (await import("../components/servicos/FormularioServico")).FormularioServico,
 }));
-const PainelAssistencia = componenteSobDemanda(async () => ({
+import { paginaInicial } from "../paginasIniciais";
+const PainelAssistencia = paginaInicial(async () => ({
   default: (await import("../components/servicos/PainelAssistencia")).PainelAssistencia,
 }));
 import { diasCalendario } from "../lib/calendarioAgenda";

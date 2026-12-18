@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import { readFile, readdir, lstat } from "node:fs/promises";
 import { resolve, relative, sep } from "node:path";
 
@@ -39,6 +40,70 @@ assert.ok(precache, "Manifesto do cache offline ausente.");
 const arquivosCache = JSON.parse(precache[1]);
 assert.ok(arquivosCache.includes("/index.html"));
 for (const caminho of arquivosCache) await conferirArquivo(caminho);
+
+// Exercita o worker gerado sem rede real e com relógio controlado.
+async function verificarAbertura() {
+  const origin = "https://app.test";
+  const eventos = {};
+  const local = { ok: true, origem: "cache" };
+  const nova = { ok: true, origem: "rede" };
+  let reserva = local;
+  let aguardar;
+  let alarme;
+  const self = {
+    location: { origin },
+    addEventListener: (nome, acao) => (eventos[nome] = acao),
+  };
+  runInNewContext(sw, {
+    self,
+    URL,
+    AbortSignal,
+    Response,
+    fetch: () => new Promise((resolve) => (aguardar = resolve)),
+    setTimeout: (acao, ms) => (alarme = { acao, ms }),
+    clearTimeout: () => (alarme = undefined),
+    caches: {
+      open: async (nome) => {
+        assert.equal(nome, "patio-static-" + health.build);
+        return { match: async (path) => (path === "/index.html" ? reserva : null) };
+      },
+    },
+  });
+
+  function abrir(path, mode = "navigate", method = "GET") {
+    let resposta;
+    eventos.fetch({
+      request: { mode, method, url: new URL(path, origin).href },
+      respondWith: (p) => (resposta = p),
+    });
+    return resposta;
+  }
+
+  assert.equal(abrir("/_supabase/rest/v1/dados", "cors"), undefined);
+  assert.equal(abrir("/", "navigate", "POST"), undefined);
+  assert.equal(abrir("https://externo.test/"), undefined);
+  const rapida = abrir("/");
+  aguardar(nova);
+  assert.equal(await rapida, nova);
+  const lenta = abrir("/");
+  assert.ok(alarme.ms > 0 && alarme.ms <= 1000);
+  alarme.acao();
+  await new Promise((resolve) => setImmediate(resolve));
+  aguardar(nova);
+  assert.equal(await lenta, local);
+  reserva = undefined;
+  const vazia = abrir("/");
+  alarme.acao();
+  await new Promise((resolve) => setImmediate(resolve));
+  aguardar(nova);
+  assert.equal(await vazia, nova);
+  const login = abrir("/entrar");
+  assert.equal(alarme, undefined);
+  aguardar(nova);
+  assert.equal(await login, nova);
+}
+await verificarAbertura();
+
 const manifesto = JSON.parse(await ler("manifest.webmanifest"));
 for (const icone of manifesto.icons) await conferirArquivo(icone.src);
 

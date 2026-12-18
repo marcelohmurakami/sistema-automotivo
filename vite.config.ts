@@ -179,7 +179,32 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('patio-static-')&&k!==CACHE).slice(0,-1).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{const req=event.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==self.location.origin)return;if(req.mode==='navigate'){event.respondWith(fetch(req,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r:Promise.reject()).catch(()=>caches.open(CACHE).then(c=>c.match('/index.html'))));return;}if((FILES.includes(u.pathname)||u.pathname.startsWith('/assets/'))&&!u.search)event.respondWith(caches.open(CACHE).then(c=>c.match(req,{ignoreVary:true})).then(r=>r||caches.match(req,{ignoreVary:true})).then(r=>r||fetch(req)));});`,
+// A reserva é o HTML estático do próprio build. Sessão, dados e permissões
+// continuam sendo validados pelo aplicativo. O primeiro acesso usa a rede.
+async function navegar(req, inicio) {
+  const rede=fetch(req,{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r:null,()=>null);
+  let timer;
+  try {
+    const resposta=inicio
+      ? await Promise.race([rede,new Promise(resolve=>{timer=setTimeout(resolve,900)})])
+      : await rede;
+    if(resposta)return resposta;
+    const local=await caches.open(CACHE).then(c=>c.match('/index.html')).catch(()=>null);
+    return local||await rede||Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+self.addEventListener('fetch',event=>{
+  const req=event.request,u=new URL(req.url);
+  if(req.method!=='GET'||u.origin!==self.location.origin)return;
+  if(req.mode==='navigate'){
+    event.respondWith(navegar(req,u.pathname==='/'));
+    return;
+  }
+  if((FILES.includes(u.pathname)||u.pathname.startsWith('/assets/'))&&!u.search)
+    event.respondWith(caches.open(CACHE).then(c=>c.match(req,{ignoreVary:true})).then(r=>r||caches.match(req,{ignoreVary:true})).then(r=>r||fetch(req)));
+});`,
           );
           writeFileSync(
             resolve(pastaBuild, "health.json"),

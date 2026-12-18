@@ -9,9 +9,10 @@ import { EstruturaAssistencia } from "./EstruturaAssistencia";
 import { RecursoProtegido } from "../pages/Entrar";
 import { recursoPorRota } from "../lib/planosAcesso";
 import "../pages/Servicos.css";
-const Servicos = lazy(() =>
-  import("../pages/Servicos").then((m) => ({ default: m.Servicos })),
-);
+import { paginaInicial } from "../paginasIniciais";
+const Servicos = paginaInicial(async () => ({
+  default: (await import("../pages/Servicos")).Servicos,
+}));
 const RelatoriosServicos = lazy(() =>
   import("../pages/RelatoriosServicos").then((m) => ({
     default: m.RelatoriosServicos,

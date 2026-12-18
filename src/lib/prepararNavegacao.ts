@@ -3,7 +3,11 @@ import { telas } from "./modulosNavegacao";
 type Modulo = keyof typeof telas;
 const preparados = new Set<string>();
 let arquivosPorTela: Record<string, string[]> | undefined;
-function prepararArquivo(caminho: string, presentes: () => Set<string>) {
+function prepararArquivo(
+  caminho: string,
+  presentes: () => Set<string>,
+  painel = false,
+) {
   const url = new URL(caminho, location.origin);
   if (url.origin !== location.origin || preparados.has(url.href)) return;
   if (!url.pathname.startsWith(import.meta.env.DEV ? "/src/" : "/assets/")) return;
@@ -20,7 +24,8 @@ function prepararArquivo(caminho: string, presentes: () => Set<string>) {
   if (presentes().has(url.href)) return;
   preparados.add(url.href);
   const link = document.createElement("link");
-  link.rel = "prefetch";
+  link.rel = painel ? "modulepreload" : "prefetch";
+  if (painel) link.crossOrigin = "anonymous";
   link.href = url.href;
   link.as = url.pathname.endsWith(".css") ? "style" : "script";
   link.fetchPriority = "low";
@@ -29,7 +34,7 @@ function prepararArquivo(caminho: string, presentes: () => Set<string>) {
     preparados.delete(url.href);
     link.remove();
   };
-  if (link.relList.supports("prefetch")) document.head.append(link);
+  if (link.relList.supports(link.rel)) document.head.append(link);
   else
     void fetch(url.href, { priority: "low", cache: "force-cache" })
       .then((r) => {
@@ -46,7 +51,12 @@ export function podeAnteciparNavegacao() {
   ).connection;
   return !rede?.saveData && !["2g", "slow-2g"].includes(rede?.effectiveType || "");
 }
-export function prepararModulo(modulo: string) {
+// Antecipe só o JavaScript do painel autorizado. O roteador continua
+// responsável por aplicar o CSS e montar a página sob as regras de acesso.
+export function anteciparPainel(modulo: "mapa" | "servicos") {
+  if (import.meta.env.PROD) prepararModulo(modulo, true);
+}
+export function prepararModulo(modulo: string, painel = false) {
   if (!Object.hasOwn(telas, modulo) || !podeAnteciparNavegacao()) return;
   const fonte = telas[modulo as Modulo];
   // Um único levantamento por módulo, em vez de percorrer todos os links
@@ -75,7 +85,7 @@ export function prepararModulo(modulo: string) {
     }
   }
   for (const caminho of arquivosPorTela?.[fonte] || [])
-    prepararArquivo(caminho, presentes);
+    if (!painel || caminho.endsWith(".js")) prepararArquivo(caminho, presentes, painel);
 }
 export function prepararRota(
   caminho: string,
