@@ -44,7 +44,7 @@ try {
  ok((await alertas()).some(x=>x.id===o.id&&x.dias===1),'Veículo com entrega amanhã');
  await db.exec(`reset role;update public.ordens_servico set situacao='ready',entrega_prevista_em=null where id='${o.id}'`);await login(owner);
  ok((await alertas()).some(x=>x.id===o.id&&x.pronto&&x.data===null),'Pronto sem data gera alerta útil');
- await login(staff);lista=await alertas();ok(lista.some(x=>x.tipo==='entrega'&&x.id===o.id)&&lista.every(x=>x.tipo!=='financeiro'&&x.valor_centavos==null),'Colaborador não recebe valores financeiros');
+ await login(staff);lista=await alertas();ok(!lista.some(x=>x.tipo==='entrega'&&x.id===o.id)&&lista.every(x=>x.tipo!=='financeiro'&&x.valor_centavos==null),'Colaborador não recebe entrega alheia nem valores financeiros');
  await assert.rejects(()=>scalar('select public.consultar_contas_recorrentes($1)',[w]),e=>e.code==='42501');
  await login(owner);
  await db.exec(`reset role;update public.ordens_servico set situacao='delivered',entregue_em=now() where id='${o.id}'`);await login(owner);
@@ -83,6 +83,6 @@ try {
  await assert.rejects(()=>scalar('select public.salvar_conta_recorrente($1,$2,$3,0)',[w2,id,regra]),e=>e.code==='42501');
  ok((await scalar('select public.consultar_alertas($1)',[w2])).length===0,'Isolamento entre oficinas e prevenção de colisão de IDs');
  await login(owner);await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='basic' where oficina_id='${w}'`);await login(owner);
- ok((await alertas()).length===0,'Plano básico não expõe dados de módulos indisponíveis');
+ ok((await alertas()).every(x=>!['financeiro','agenda'].includes(x.tipo)),'Plano básico não expõe dados de módulos indisponíveis');
  console.log(`${checks} verificações de alertas e recorrências passaram.`);
 } finally {await db.close();}

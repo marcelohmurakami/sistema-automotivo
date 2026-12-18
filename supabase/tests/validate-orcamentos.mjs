@@ -11,7 +11,13 @@ const login=async(id,role='authenticated')=>db.exec(`reset role;select set_confi
 const token='a'.repeat(64),hash=createHash('sha256').update(token).digest('hex');
 try{
  await db.exec(`insert into auth.users values('${uid}'),('${outro}')`);await login(uid);const w=await scalar("select public.criar_oficina('Oficina teste',null)");
- await falha(`select public.listar_orcamentos('${w}')`,'42501','Básico não acessa orçamentos');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
+ await falha(`select public.listar_orcamentos('${w}')`,'42501','Plano suspenso não acessa orçamentos');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
  await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`);await login(uid);
  const c=(await scalar(`select public.salvar_cliente('${w}','{"nome":"Cliente teste"}'::jsonb)`)).id;
  const v=await scalar(`select public.cadastrar_veiculo_orcamento('${w}','${c}','Gol','ABC1D23')`);

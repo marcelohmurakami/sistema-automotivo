@@ -82,7 +82,7 @@ try {
   );
   await fail(() => read(w, null), "Plano Básico bloqueia comissões", "42501");
   await db.exec(
-    `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}';insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${w}','${staff}','staff'),('${w}','${manager}','manager')`,
+    `reset role;update public.assinaturas_oficina set codigo_plano='complete' where oficina_id='${w}';insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${w}','${staff}','staff'),('${w}','${manager}','manager')`,
   );
   await login(owner);
   const p = randomUUID(),
@@ -451,19 +451,25 @@ try {
     '{"situacao":"done"}',
     extra.id,
   ]);
+  await scalar("select public.atribuir_responsavel_documento($1,$2,$3,$4)", [w,os,staff,(await ordem()).revisao]);
   await login(staff);
   for (const status of ["in_progress", "quality_check", "ready", "delivered"]) {
     const o = await ordem();
-    await scalar(
+    const mover = () => scalar(
       "select public.atualizar_mapa_ordem_servico($1,$2,$3,$4,null,null,null,$5)",
       [w, os, o.revisao, status, o.recebido_em],
     );
+    if(status==="delivered"){
+      await fail(mover, "Entrega reservada à gestão", "42501");
+      await login(owner);
+    }
+    await mover();
   }
   await login(owner);
   const comissaoStaff = (await read()).itens[0];
   ok(
     comissaoStaff.disponivel_centavos === 1500 && !!comissaoStaff.titulo_id,
-    "Entrega feita por funcionário gera comissão pela regra da gerência",
+    "Execução por funcionário e entrega pela gestão gera comissão pela regra da gerência",
   );
   const tituloStaff = (await financeiro()).itens.find(
     (x) => x.comissao_id === comissaoStaff.id,
@@ -527,7 +533,7 @@ try {
     "select public.criar_oficina('Outra oficina comissões',null)",
   );
   await db.exec(
-    `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w2}'`,
+    `reset role;update public.assinaturas_oficina set codigo_plano='complete' where oficina_id='${w2}'`,
   );
   await login(other);
   await fail(

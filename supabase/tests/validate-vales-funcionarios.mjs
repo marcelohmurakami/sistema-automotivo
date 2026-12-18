@@ -6,6 +6,9 @@ const one=async(s,a=[])=>Object.values((await db.query(s,a)).rows[0])[0];
 try{
  const u=randomUUID();await db.exec(`insert into auth.users values('${u}');select set_config('request.jwt.claim.sub','${u}',false);set role authenticated;`);
  const w=await one("select public.criar_oficina('Vales teste',null)"),f=randomUUID(),id=randomUUID();
+ await db.exec("reset role");
+ await db.query("update public.assinaturas_oficina set codigo_plano='complete' where oficina_id=$1",[w]);
+ await db.exec("set role authenticated");
  await one('select public.salvar_funcionario($1,$2,$3)',[w,f,{nome:'Teste'}]);
  const dados={tipo:'vale',inicio:'2026-01-01',descricao:'Adiantamento combinado',valor_centavos:50000};
  const registrar=(d,i=id)=>one('select public.registrar_evento_funcionario($1,$2,$3,$4)',[w,f,i,d]);

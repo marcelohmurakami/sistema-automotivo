@@ -6,6 +6,9 @@ const one=async(s,a=[])=>Object.values((await db.query(s,a)).rows[0])[0];
 try{
  const u=randomUUID();await db.exec(`insert into auth.users values('${u}');select set_config('request.jwt.claim.sub','${u}',false);set role authenticated;`);
  const w=await one("select public.criar_oficina('Ficha teste',null)"),id=randomUUID();
+ await db.exec("reset role");
+ await db.query("update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id=$1",[w]);
+ await db.exec("set role authenticated");
  const dados={nome:'Teste',admissao:'2026-01-01',salario_centavos:300000,dados:{jornada:'8h',emergencia_nome:'Contato'}};
  const salvar=(d,r=null)=>one('select public.salvar_funcionario($1,$2,$3,$4)',[w,id,d,r]);
  const listar=()=>one('select public.listar_registros_funcionario($1,$2)',[w,id]);
@@ -21,7 +24,8 @@ try{
  await assert.rejects(registrar({...data,fim:'2026-11-01'},randomUUID()));
  await assert.rejects(registrar({...data,tipo:'salario'},randomUUID()));
  await one('select public.situacao_evento_funcionario($1,$2,$3)',[w,event,'concluido']);assert.equal((await listar()).find(r=>r.id===event).situacao,'concluido');
- const w2=await one("select public.criar_oficina('Outra ficha',null)");await assert.rejects(registrar(data,randomUUID(),w2));assert.deepEqual(await one('select public.listar_registros_funcionario($1,$2)',[w2,id]),[]);
+ const w2=await one("select public.criar_oficina('Outra ficha',null)");await assert.rejects(registrar(data,randomUUID(),w2));await db.exec("reset role");await db.query("update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id=$1",[w2]);await db.exec("set role authenticated");
+ assert.deepEqual(await one('select public.listar_registros_funcionario($1,$2)',[w2,id]),[]);
  await db.exec(`reset role;update public.membros_oficina set perfil='staff' where oficina_id='${w}' and usuario_id='${u}';set role authenticated;`);
  await assert.rejects(listar());await assert.rejects(salvar(dados,2));
  await assert.rejects(one('select public.salvar_funcionario_basico($1,$2,$3,$4)',[w,id,dados,2]));

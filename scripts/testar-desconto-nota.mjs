@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {writeFileSync,mkdirSync} from 'node:fs';
 import {especialidades} from '../src/lib/especialidades.ts';
 import {novaFichaEspecialidade} from '../src/lib/perfisAtendimento.ts';
 import {documentoAtendimento} from '../src/lib/documentoAtendimento.ts';
 import {documentoDaOS} from '../src/lib/documentoCliente.ts';
 import {gerarPdfCliente} from '../src/services/pdfCliente.ts';
+mkdirSync('output/desconto-nota-20261109',{recursive:true});
 const resultados=[];
 for(const [id,perfil] of Object.entries(especialidades)){
  const auto=perfil.ramo==='automotivo';

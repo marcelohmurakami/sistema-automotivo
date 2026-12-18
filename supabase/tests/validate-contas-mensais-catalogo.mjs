@@ -52,7 +52,7 @@ try {
   await assert.rejects(()=>call('consultar_ficha_servico',[outro,cat]),e=>e.code==='42501');
   cad=await call('consultar_ficha_servico',[w,cat]);await assert.rejects(()=>call('salvar_servico_detalhado',[w,cat,{...cad,ficha:{...ficha,custos:[{descricao:'Invalido',valor_centavos:-1}]}},cad.revisao]),e=>e.code==='22023');
   await db.exec('reset role');await db.query("update public.membros_oficina set perfil='staff' where oficina_id=$1 and usuario_id=$2",[w,c.ids[perfil]]);await c.login(c.ids[perfil]);
-  const staff=await call('consultar_ficha_servico',[w,cat]);assert.equal(staff.custo_centavos,undefined);assert.deepEqual(staff.ficha.custos,[]);
+  await assert.rejects(()=>call('consultar_ficha_servico',[w,cat]),e=>e.code==='42501');
   await assert.rejects(()=>call('salvar_servico_detalhado',[w,cat,cad,cad.revisao]),e=>e.code==='42501');
   await db.exec('reset role');await db.query("update public.membros_oficina set perfil='owner' where oficina_id=$1 and usuario_id=$2",[w,c.ids[perfil]]);await c.login(c.ids[perfil]);checks.push('Ficha isolada por empresa; custos restritos à gerência; inválidos rejeitados');
   resultados.push({perfil,checks,ok:true});console.log('PASS',perfil,checks.length);

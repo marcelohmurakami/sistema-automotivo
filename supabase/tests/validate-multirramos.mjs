@@ -61,6 +61,6 @@ try {
   ok((await scalar('select consultar_servicos($1)',[w])).atendimentos.find(x=>x.id===atendimento).situacao==='concluido','Cadastro arquivado não impede concluir serviço existente');
  }
  await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='basic' where oficina_id='${primeira}'`);await login(owner);
- const basico=await scalar('select consultar_servicos($1)',[primeira]);ok(basico.atendimentos.length===0&&basico.agenda.length===0&&basico.cobrancas.length===0,'Downgrade não expõe módulos bloqueados');
+ const basico=await scalar('select consultar_servicos($1)',[primeira]);ok(basico.atendimentos.length>0&&basico.agenda.length===0&&basico.cobrancas.length===0,'Downgrade não expõe módulos bloqueados');
  console.log(`${checks} verificações multirramos passaram.`);
 } finally {await db.close();}

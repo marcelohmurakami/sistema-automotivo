@@ -179,9 +179,12 @@ try {
   const titulos = await scalar(
     `select jsonb_agg(to_jsonb(t)) from public.titulos_financeiros t where oficina_id='${w}'`,
   );
+  // Obter a base contábil independente para comparação com a resposta autenticada.
+  await db.exec("reset role");
   const baixas = await scalar(
     `select jsonb_agg(to_jsonb(b)) from public.baixas_financeiras b where oficina_id='${w}'`,
   );
+  await db.exec('set role authenticated');
   const demo = detalharFinanceiro(
     titulos,
     baixas,

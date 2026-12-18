@@ -9,7 +9,7 @@ const out=resolve('output/financeiro-velocidade-20261117/formulario-isolado');aw
 const dist=resolve(out,'build');
 await build({configFile:false,envDir:false,logLevel:'error',plugins:[react(),tailwindcss()],define:{'import.meta.env.VITE_SUPABASE_URL':'""','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'""'},build:{outDir:dist,rollupOptions:{input:'scripts/fixtures/financeiro-agil.html'}}});
 const server=await preview({configFile:false,build:{outDir:dist},preview:{host:'127.0.0.1',port:0}}),base='http://127.0.0.1:'+server.httpServer.address().port;
-const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}),resultados=[],erros=[];
+const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROME}),resultados=[],erros=[];
 try{
  for(const width of [1920,390]){
   const p=await browser.newPage({viewport:{width,height:844}});p.on('pageerror',e=>erros.push(e.message));await p.goto(base+'/scripts/fixtures/financeiro-agil.html');await p.locator('[name=valor]').waitFor();

@@ -53,6 +53,9 @@ try {
   );
   await login(owner);
   w = await scalar("select public.criar_oficina('Movimentação rápida',null)");
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await fail(
     () =>
       scalar("select public.mover_ordem_no_mapa($1,$2,1,'avancar')", [
@@ -60,8 +63,11 @@ try {
         randomUUID(),
       ]),
     "42501",
-    "Plano Básico bloqueia movimentação",
+    "Plano suspenso bloqueia movimentação",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await db.exec(
     `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}';insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${w}','${staff}','staff')`,
   );
@@ -125,6 +131,11 @@ try {
     "Histórico mantém origem e destino",
   );
   await passo("voltar", "open");
+  await login(staff);
+  await assert.rejects(ler, e=>e.code==="42501");
+  await login(owner);
+  await scalar("select public.atribuir_responsavel_documento($1,$2,$3,$4)", [w,os.id,staff,(await ler()).revisao]);
+  os = await ler();
   await login(staff);
   await passo("avancar", "in_progress");
   await passo("avancar", "quality_check");

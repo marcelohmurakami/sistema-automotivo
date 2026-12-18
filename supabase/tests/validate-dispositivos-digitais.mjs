@@ -66,8 +66,8 @@ try {
     d=await get();assert.equal(d.atendimento.situacao,'em_execucao');assert.equal(await saldo(),8);
     assert.equal(await call('faturar_atendimento_servico',[w,a.id]),titulo,'reabertura preserva cobrança');
     await assert.rejects(()=>call('salvar_itens_atendimento',[w,a.id,d.atendimento.revisao,itens,0,0,'Alteração bloqueada']),/cobrança/i);
-    const baixas=(await c.db.query('select count(*)::int as quantidade,sum(valor_centavos)::int as valor from public.baixas_financeiras where titulo_id=$1',[titulo])).rows[0];
-    assert.equal(baixas.quantidade,1);assert.equal(baixas.valor,10000);
+    const baixas=await call('historico_financeiro',[w,titulo]);
+    assert.equal(baixas.length,1);assert.equal(baixas[0].valor_centavos,10000);
     d=await save(concluirReparo(d.atendimento,perfil));assert.equal(await saldo(),7);
     const q=randomUUID();
     await call('salvar_qualidade_atendimento',[w,a.id,q,{tipo:'garantia',motivo:'Intermitência após entrega',aberto_em:'2026-10-16',custo_centavos:3500,minutos:30,funcionario_id:equipe.funcionario_id,nota:4},null]);

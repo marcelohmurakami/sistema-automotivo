@@ -1,3 +1,4 @@
+import {recursosPorPlano} from '../../src/lib/planosAcesso.ts';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {criarBancoLocal} from './banco-local.mjs';
@@ -34,7 +35,7 @@ try{
  await login('','service_role');await scalar(aplicar('evt_2','past_due'));
  await login(dono);acesso=(await scalar('select public.consultar_meu_acesso()'))[0];ok(acesso.recursos.length===0,'Atraso bloqueia plano no banco');
  await login('','service_role');await scalar(aplicar('evt_3','active','basic'));
- await login(dono);acesso=(await scalar('select public.consultar_meu_acesso()'))[0];ok(acesso.recursos.length===3,'Regularização troca recursos atomicamente');
+ await login(dono);acesso=(await scalar('select public.consultar_meu_acesso()'))[0];assert.deepEqual(acesso.recursos.sort(), [...recursosPorPlano.basic].sort(),'Regularização troca recursos atomicamente');
  await fail(`select public.simular_cobranca('${w}','${randomUUID()}','aprovar','complete')`,'42501','Simulador não altera assinatura vinculada');
  await login('','service_role');await fail(aplicar('evt_4','active','complete',lock.reserva,'sub_outra'),'PT409','Segunda assinatura não substitui a vinculada');
  await db.exec(`reset role;update public.contas_cobranca set reserva_ate=now()-interval '1 minute' where oficina_id='${w}'`);

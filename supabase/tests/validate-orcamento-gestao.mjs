@@ -28,11 +28,17 @@ try {
   const w = await scalar(
     "select public.criar_oficina('Gestão de orçamentos',null)",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await fail(
     () => scalar("select public.listar_orcamentos_gestao($1)", [w]),
     "42501",
-    "Plano sem orçamentos bloqueado",
+    "Plano suspenso bloqueado",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await db.exec(
     `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`,
   );

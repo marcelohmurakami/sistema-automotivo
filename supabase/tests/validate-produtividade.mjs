@@ -567,7 +567,7 @@ try {
     `insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${w}','${other}','staff')`,
   );
   await login(other);
-  ok((await read()).pacotes.length === 2, "Funcionário consulta pacotes");
+  await fail(() => read(), "Funcionário não consulta gestão de produtividade");
   await fail(
     () =>
       op("salvar_pacote", {
@@ -586,6 +586,10 @@ try {
       }),
     "Funcionário não altera custo da hora",
   );
+  await fail(()=>op("iniciar", { os: convertido.os }),"Funcionário sem acesso à produtividade");
+  await db.exec("reset role");
+  await db.query("update public.membros_oficina set perfil='manager' where oficina_id=$1 and usuario_id=$2",[w,other]);
+  await login(other);
   await op("iniciar", { os: convertido.os });
   await login(owner);
   await op("iniciar", { os: convertido.os });

@@ -89,7 +89,7 @@ try {
   );
   const lista = await scalar(`select public.listar_ordens_servico('${w}')`);
   const mapa = await scalar(
-    `select entrega_prevista_em from public.ordens_servico where id='${os.id}'`,
+    `select public.consultar_mapa_acesso('${w}',null,'${os.id}')->0->>'entrega_prevista_em'`,
   );
   ok(
     Date.parse(lista.itens[0].entrega_prevista_em) === Date.parse(mapa),

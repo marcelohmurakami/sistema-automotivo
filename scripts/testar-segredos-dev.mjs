@@ -10,6 +10,10 @@ test("servidor de desenvolvimento bloqueia artefatos privados por URL e /@fs", a
   await mkdir(pasta, { recursive: true });
   const arquivo = resolve(pasta, "credenciais.local.json");
   await writeFile(arquivo, '{"exemplo":"sem credenciais reais"}');
+  // O fallback da SPA retorna index.html para arquivos inexistentes em um clone limpo.
+  // Exercite a lista de bloqueio com um arquivo existente, sem usar os segredos locais.
+  const ambiente = ".env.teste-" + randomUUID();
+  await writeFile(ambiente, "SENTINELA=valor-ficticio", { flag: "wx" });
   let servidor;
   try {
     servidor = await createServer({
@@ -26,7 +30,8 @@ test("servidor de desenvolvimento bloqueia artefatos privados por URL e /@fs", a
     for (const caminho of [
       "/output/" + pasta.split(/[\\/]/).at(-1) + "/credenciais.local.json",
       "/@fs/" + arquivo.replaceAll("\\", "/"),
-      "/.env.local",
+      "/" + ambiente,
+      "/@fs/" + resolve(ambiente).replaceAll("\\", "/"),
     ])
       assert.equal(
         (await fetch(base + caminho)).status,
@@ -34,6 +39,7 @@ test("servidor de desenvolvimento bloqueia artefatos privados por URL e /@fs", a
         "Arquivo privado acessível: " + caminho,
       );
   } finally {
+    await rm(ambiente);
     await servidor?.close();
     // Remove apenas a pasta efêmera criada por este teste dentro de output/.
     assert.equal(dirname(pasta), resolve("output"));

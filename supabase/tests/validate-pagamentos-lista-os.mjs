@@ -153,12 +153,16 @@ try {
   await login(owner);
   await rejects(() => read(), "Plano suspenso bloqueado");
   await db.exec("reset role");
-  ok(
-    !(await one(
-      "select prosecdef from pg_proc where oid='public.consultar_pagamentos_lista_os(uuid,uuid[])'::regprocedure",
-    )),
-    "Consulta executa com as permissões do usuário, sem SECURITY DEFINER",
-  );
+  // A fachada pública confere a área e filtra dados. O cliente nunca executa a função interna.
+  assert.equal(await one(`select p.prosecdef and p.prosrc like '%private.redigir_dados_acesso(%'
+    and p.prosrc like '%private.acesso_consultar_pagamentos_lista_os(%'
+    and p.proconfig @> array['search_path=""']
+    and not i.prosecdef and i.prosrc like '%private.conferir_chamada(%'
+    and not has_function_privilege('authenticated',i.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+    from pg_proc p, pg_proc i
+    where p.oid='public.consultar_pagamentos_lista_os(uuid,uuid[])'::regprocedure
+      and i.oid='private.acesso_consultar_pagamentos_lista_os(uuid,uuid[])'::regprocedure`),true);
   await mkdir("output/pagamentos-lista-os-20261203", { recursive: true });
   await writeFile(
     "output/pagamentos-lista-os-20261203/banco.json",

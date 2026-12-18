@@ -1,3 +1,4 @@
+import { abrirBancadaFicha } from "./lib/bancada-ficha.mjs";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,6 +20,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
   appType: "custom",
 });
+const bancada = await abrirBancadaFicha();
 try {
   const { EditorFichaEspecialidade, ResumoFichaEspecialidade } =
     await server.ssrLoadModule("/src/components/FichaEspecialidade.tsx");
@@ -28,27 +30,23 @@ try {
   const registros = [];
   for (const [id, p] of Object.entries(perfisAtendimento)) {
     const ficha = novaFichaEspecialidade(id);
-    const html = renderToStaticMarkup(
+    const inicial = renderToStaticMarkup(
       h(EditorFichaEspecialidade, {
         valor: ficha,
         alterar() {},
         mostrarEtapa: especialidades[id].ramo !== "automotivo",
       }),
     );
-    assert.match(html, /<details class="os-detalhes ficha-especialidade">/);
-    assert.doesNotMatch(html, /required=""|checked=""|<details[^>]* open=""/);
+    assert.match(inicial, /<details class="os-detalhes ficha-especialidade">/);
+    assert.doesNotMatch(inicial, /<input|<textarea|<select/);
+    const html = await bancada.abrir(ficha, {mostrarEtapa: especialidades[id].ramo !== "automotivo"});
+    assert.doesNotMatch(html, /required=""|checked=""/);
     assert.equal((html.match(/type="checkbox"/g) || []).length, p.checklist.length);
     assert.equal(renderToStaticMarkup(h(ResumoFichaEspecialidade, { ficha })), "");
     const entrada = renderToStaticMarkup(
       h(RecepcaoEspecializada, { valor: ficha, alterar() {} }),
     );
-    const detalhes = renderToStaticMarkup(
-      h(EditorFichaEspecialidade, {
-        valor: ficha,
-        alterar() {},
-        ocultarCampos: p.recepcaoRapida,
-      }),
-    );
+    const detalhes = await bancada.abrir(ficha, { ocultarCampos: p.recepcaoRapida });
     assert.doesNotMatch(entrada, /required=""/);
     for (const idCampo of p.recepcaoRapida || []) {
       const campo = p.grupos.flatMap((g) => g.campos).find((c) => c.id === idCampo);
@@ -74,9 +72,7 @@ try {
             : c.opcoes?.[0] || "Anotação <técnica>";
     }
     for (const c of p.checklist) ficha.checklist[c] = true;
-    const preenchida = renderToStaticMarkup(
-      h(EditorFichaEspecialidade, { valor: ficha, alterar() {} }),
-    );
+    const preenchida = await bancada.abrir(ficha);
     for (const c of p.grupos.flatMap((g) => g.campos))
       assert.ok(
         preenchida.includes(c.nome),
@@ -124,5 +120,6 @@ try {
     "PASS 26 formulários, campos acessíveis, opcionais recolhidos, resumo escapado, ficha complementar e indicadores com dados ausentes/parciais/completos",
   );
 } finally {
+  await bancada.fechar();
   await server.close();
 }

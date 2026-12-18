@@ -63,10 +63,12 @@ try {
   assert.equal(rel.detalhes.length,1);assert.equal(rel.qualidade.length,1);assert.equal(rel.devedores[0].saldo,27000);assert.equal(rel.estoque[0].saldo,3);
   assert.equal(rel.detalhes[0].equipe[0].comissao_centavos,1800);assert.equal(rel.detalhes[0].comercial.orcado_centavos,27000);
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}';set role authenticated;`);
-  const semComissao=await get();assert.ok(!('comissao_centavos' in semComissao.equipe[0]));assert.equal(semComissao.comercial.comissao_total_centavos,1800,'Mudança de plano preserva o custo histórico da comissão');
+  const semComissao=await get();assert.ok(!('comissao_centavos' in semComissao.equipe[0]));assert.equal(semComissao.comercial.comissao_total_centavos,undefined,'Plano sem comissões oculta o custo');
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='complete' where oficina_id='${w}';set role authenticated;`);
   await fail(()=>one('select public.consultar_relatorios_servicos($1,$2,$3)',[w,'2026-10-31','2026-10-01']),'22023');
-  await db.exec(`select set_config('request.jwt.claim.sub','${staff}',false)`);const restrito=await get();assert.ok(!('custo_centavos' in restrito.itens[0]));assert.ok(!('comissao_centavos' in restrito.equipe[0]));assert.equal(restrito.qualidade.length,0);
+  assert.equal((await get()).comercial.comissao_total_centavos,1800,'O custo histórico permanece ao reativar o plano');
+  await one('select public.atribuir_responsavel_documento($1,$2,$3,$4)',[w,at,staff,(await get()).atendimento.revisao]);
+  await db.exec(`select set_config('request.jwt.claim.sub','${staff}',false)`);const restrito=await get();assert.ok(!('custo_centavos' in restrito.itens[0]));assert.deepEqual(restrito.equipe,[]);assert.equal(restrito.qualidade.length,0);
   await fail(()=>one('select public.salvar_itens_atendimento($1,$2,$3,$4)',[w,at,d.atendimento.revisao,itens]),'42501');
   await fail(()=>one('select public.consultar_relatorios_servicos($1,$2,$3)',[w,'2026-10-01','2026-10-31']),'42501');
   await db.exec(`select set_config('request.jwt.claim.sub','${other}',false)`);await fail(get,'42501');

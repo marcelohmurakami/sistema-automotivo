@@ -9,7 +9,13 @@ const fail=async(sql,code,msg)=>{await assert.rejects(()=>db.exec(sql),e=>e.code
 const login=async(id,role='authenticated')=>db.exec(`reset role;select set_config('request.jwt.claim.sub','${id}',false);set role ${role}`);
 try{
  await db.exec(`insert into auth.users values('${uid}'),('${other}')`);await login(uid);const w=await scalar("select public.criar_oficina('Teste estoque',null)");
- await fail(`select public.listar_estoque('${w}')`,'42501','Básico não acessa estoque');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
+ await fail(`select public.listar_estoque('${w}')`,'42501','Plano suspenso não acessa estoque');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
  await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`);await login(uid);
  await db.exec(`select public.salvar_produto_estoque('${w}',${js({descricao:'Filtro de óleo',codigo:'FLT-01',unidade:'un',preco_padrao_centavos:3500,custo_centavos:2000,minimo:2})},'${product}')`);
  let lista=await scalar(`select public.listar_estoque('${w}')`);ok(lista.itens[0].saldo===0&&lista.resumo.baixos===1,'cadastro inicia zerado e alerta mínimo');

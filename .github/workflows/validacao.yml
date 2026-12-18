@@ -18,6 +18,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run check
       - uses: actions/upload-artifact@v4
         if: always()

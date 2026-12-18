@@ -82,7 +82,7 @@ try {
   }
   const outra=registros[perfil==='mecanica'?'retifica':'mecanica'];await assert.rejects(()=>call('consultar_recursos_reserva',[outra.w,null]),e=>e.code==='42501');
   const externo=uuid();await raw("insert into public.ativos_agenda(id,oficina_id,nome,tipo) values($1,$2,'Externo '||($1::uuid)::text,'box')",[externo,outra.w]);await falha(outro({recursos_reservados:[externo]}));await assert.rejects(()=>call('salvar_ativo_agenda',[r.w,externo,box,1]),e=>e.code==='42501');checks.push('isolamento entre empresas na leitura, seleção e edição');
-  await raw("update public.membros_oficina set perfil='staff' where oficina_id=$1 and usuario_id=$2",[r.w,ids[perfil]]);await conf();await dispo(base);await assert.rejects(()=>editar(box,{nome:'Tentativa'}),e=>e.code==='42501');await raw("update public.membros_oficina set perfil='owner' where oficina_id=$1 and usuario_id=$2",[r.w,ids[perfil]]);checks.push('equipe consulta, gerência configura');
+  await raw("update public.membros_oficina set perfil='staff' where oficina_id=$1 and usuario_id=$2",[r.w,ids[perfil]]);await assert.rejects(()=>conf(),e=>e.code==='42501');await assert.rejects(()=>dispo(base),e=>e.code==='42501');await assert.rejects(()=>editar(box,{nome:'Tentativa'}),e=>e.code==='42501');await raw("update public.membros_oficina set perfil='owner' where oficina_id=$1 and usuario_id=$2",[r.w,ids[perfil]]);checks.push('recursos restritos à gestão');
   assert.equal((await raw('select saldo from public.estoque_produtos where oficina_id=$1 and item_catalogo_id=$2',[r.w,r.produto]))[0].saldo,saldo);
   assert.deepEqual(await raw(auto?'select total_centavos from public.ordens_servico where oficina_id=$1':'select valor_centavos from public.atendimentos_servicos where oficina_id=$1',[r.w]),documentos);checks.push('documentos e estoque preservados');
   resultados.push({perfil,checks,passou:true});console.log('PASS',perfil,checks.length);
@@ -92,5 +92,3 @@ try {
  await mkdir('output/reserva-recursos-20261028',{recursive:true});await writeFile('output/reserva-recursos-20261028/banco.json',JSON.stringify({data:new Date().toISOString(),subsetores:resultados.length,verificacoes:resultados.reduce((s,x)=>s+x.checks.length,0),controle_acesso:true,resultados},null,2));
  console.log('CONCLUÍDO',resultados.length,'subsetores');
 } finally {await db.close();}
-
-

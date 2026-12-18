@@ -1,3 +1,4 @@
+import {recursosPorPlano} from '../../src/lib/planosAcesso.ts';
 import assert from 'node:assert/strict';
 import { criarBancoLocal } from './banco-local.mjs';
 const db = await criarBancoLocal('20261013000800');
@@ -15,7 +16,7 @@ try {
  await login(id(2)); const b=await scalar("select public.criar_oficina('Oficina B',null)");
  await login(id(1)); let acesso=await scalar('select public.consultar_meu_acesso()');
  ok(acesso.length===1 && acesso[0].id===a,'acesso retorna apenas a oficina do usuário');
- ok(acesso[0].recursos.length===3 && !acesso[0].recursos.includes('quotes'),'Básico retorna somente três recursos');
+ assert.deepEqual(acesso[0].recursos.sort(), [...recursosPorPlano.basic].sort());
  let cliente=await scalar(`select public.salvar_cliente('${a}',${dados('Cliente teste')})`);
  ok(cliente.revisao===1 && cliente.oficina_id===a,'cadastro vinculado à oficina e revisão inicial');
  const clienteId=cliente.id;
@@ -47,8 +48,8 @@ try {
  ok(await scalar(`select count(*)::int from public.clientes where id='${clienteId}'`)===0,'RLS impede leitura de outra empresa');
  await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='complete' where oficina_id='${a}';`);
  await login(id(1));
- ok((await scalar('select public.consultar_meu_acesso()'))[0].recursos.length===16,'Completo libera dezesseis recursos');
- ok(await scalar(`select count(*)::int from public.etapas_producao where oficina_id='${a}'`)===5,'plano permite leitura das etapas');
+ assert.deepEqual((await scalar('select public.consultar_meu_acesso()'))[0].recursos.sort(),[...recursosPorPlano.complete].sort());
+ ok(await scalar(`select count(*)::int from public.etapas_producao where oficina_id='${a}'`)===0,'Etapas só pela API');
  await db.exec(`reset role;insert into public.sites_oficina(oficina_id,identificador_url,titulo,publicado,portal_habilitado) values('${a}','oficina-teste','Oficina teste',true,true);
  insert into public.acessos_portal_cliente(oficina_id,cliente_id,usuario_id,concedido_por) values('${a}','${clienteId}','${id(4)}','${id(1)}');`);
  await login(id(4)); await db.exec("reset role");
@@ -64,7 +65,7 @@ try {
  await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='basic' where oficina_id='${a}';`);
  await login(id(1));
  ok(await scalar(`select count(*)::int from public.etapas_producao where oficina_id='${a}'`)===0,'downgrade bloqueia leitura direta das etapas');
- await falha(`select public.converter_orcamento_em_os('${a}','${id(90)}')`,'42501','RPC de OS bloqueada no Básico');
+ await falha(`select public.consultar_contas_financeiras('${a}')`,'42501','Financeiro bloqueado no Básico');
  await db.exec(`reset role;update public.assinaturas_oficina set situacao='suspended' where oficina_id='${a}';`);
  await login(id(1));
  ok((await scalar('select public.consultar_meu_acesso()'))[0].recursos.length===0,'suspensão remove recursos mas permite consultar assinatura');
@@ -74,7 +75,7 @@ try {
  await login(id(1));await falha(`select public.listar_clientes('${a}')`,'42501','expiração bloqueia listagem');
  await db.exec(`reset role;update public.assinaturas_oficina set valido_ate=null,codigo_plano='intermediate' where oficina_id='${a}';`);
  await login(id(1));acesso=await scalar('select public.consultar_meu_acesso()');
- ok(acesso[0].recursos.length===10 && !acesso[0].recursos.includes('ai'),'Intermediário libera dez recursos sem IA');
+ assert.deepEqual(acesso[0].recursos.sort(), [...recursosPorPlano.intermediate].sort());
  await db.exec(`reset role;update public.membros_oficina set ativo=false where oficina_id='${a}' and usuario_id='${id(1)}';`);
  await login(id(1));await falha(`select public.listar_clientes('${a}')`,'42501','revogação de membro bloqueia imediatamente');
  ok((await scalar('select public.consultar_meu_acesso()')).length===0,'membro revogado não recebe oficina');

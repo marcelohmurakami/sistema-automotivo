@@ -1,4 +1,4 @@
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 const fonte=await readFile('src/services/ocorrenciasServicos.ts','utf8');
@@ -13,4 +13,5 @@ for(const code of ['42501','PT403','22023','57014','PGRST301'])await caso(code+'
 await caso('Falha de rede não dispara outra requisição',async()=>{const m=montar(()=>{throw new TypeError('Failed to fetch')});await assert.rejects(m.novo(false,'empresa','2026-11-01','2026-11-19'));assert.equal(m.chamadas.length,1)});
 await caso('Período inválido falha antes da rede',async()=>{const m=montar(()=>[]);await assert.rejects(m.novo(false,'empresa','',''));assert.equal(m.chamadas.length,0)});
 await caso('Demonstração continua sem chamada de rede',async()=>{const m=montar(()=>{throw Error('Não deve consultar')});await m.novo(true,'demo','2026-11-01','2026-11-19');assert.deepEqual(m.chamadas.map(c=>c.tipo),['legado'])});
+await mkdir('output/picos-51-20261119',{recursive:true});
 await writeFile('output/picos-51-20261119/compatibilidade.json',JSON.stringify({ok:true,resultados},null,2));console.log('PASS',resultados.length);

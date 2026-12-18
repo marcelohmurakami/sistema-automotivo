@@ -16,10 +16,11 @@ try {
   const ficha=(cliente=c.id,pagina=0,filtro='todos')=>scalar('select public.consultar_ficha_cliente($1,$2,$3,$4)',[w,cliente,pagina,filtro]);
   let f=await ficha();
   ok(f.cliente.endereco==='Rua de teste'&&f.cliente.observacoes==='Preferência de contato','Ficha inclui dados completos');
-  ok(f.resumo.total_servicos_centavos===0&&f.resumo.ticket_medio_centavos===null&&f.historico.total===0,'Cliente sem histórico não tem média inventada');
-  ok(f.financeiro===null&&!f.recursos.ordens,'Básico não expõe financeiro nem OS');
+  ok(!('total_servicos_centavos' in f.resumo)&&!('ticket_medio_centavos' in f.resumo)&&f.historico.total===0,'Cliente sem histórico não tem média inventada');
+  ok(!('financeiro' in f)&&f.recursos.ordens,'Básico inclui OS e oculta o financeiro');
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}';insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${w}','${staff}','staff')`);
   await login(owner);
+  f=await ficha();ok(f.resumo.total_servicos_centavos===0&&f.resumo.ticket_medio_centavos===null,'Cliente sem histórico não tem média inventada no Intermediário');
   const vehicle=await scalar("select public.cadastrar_veiculo_orcamento($1,$2,'Onix teste',null)",[w,c.id]);
   const makeOS=async(price,discount=0,quantidade=1)=>{
     const v=await scalar("select public.cadastrar_veiculo_orcamento($1,$2,'Carro fictício',null)",[w,c.id]);
@@ -57,17 +58,17 @@ try {
   ok(f.historico.itens.length===20&&p2.historico.itens.length===7&&f.historico.total===27,'Histórico paginado sem perder registros');
   ok(f.resumo.total_servicos_centavos===37100&&p2.resumo.total_servicos_centavos===37100,'Indicadores usam todo histórico, não apenas a página');
   ok(!p2.historico.itens.some(i=>f.historico.itens.some(j=>j.id===i.id)),'Ordenação estável não repete atendimentos');
-  await login(staff);f=await ficha();ok(f.financeiro===null&&f.historico.total===27,'Colaborador vê serviços sem receber dados financeiros restritos');
+  await login(staff);await fail(()=>ficha(),'42501','Funcionário sem permissão para a ficha');
   await login(other);await fail(()=>ficha(),'42501','Outra oficina não acessa ficha');
   const w2=await scalar("select public.criar_oficina('Outra oficina',null)");
   await fail(()=>scalar('select public.consultar_ficha_cliente($1,$2)',[w2,c.id]),'P0002','ID de cliente não atravessa oficinas');
   await login(owner);await fail(()=>ficha(c.id,-1),'22023','Paginação inválida rejeitada');
   await fail(()=>ficha(c.id,0,'errado'),'22023','Filtro inválido rejeitado');
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='basic' where oficina_id='${w}'`);await login(owner);
-  f=await ficha();ok(f.historico.total===23&&f.resumo.total_servicos_centavos===7100&&f.financeiro===null,'Downgrade mantém notinhas e oculta OS e recebimentos');
+  f=await ficha();ok(f.historico.total===27&&!('total_servicos_centavos' in f.resumo)&&!('financeiro' in f),'Downgrade mantém o histórico e oculta o financeiro');
   await scalar('select public.definir_arquivamento_cliente($1,$2,$3,true)',[w,c.id,c.revisao]);
   ok((await ficha()).cliente.arquivado_em,'Gerente pode consultar histórico do cliente na lixeira');
-  await login(staff);await fail(()=>ficha(),'P0002','Colaborador não acessa ficha da lixeira por URL');
+  await login(staff);await fail(()=>ficha(),'42501','Colaborador não acessa ficha da lixeira por URL');
   await login(owner);await db.exec(`reset role;update public.assinaturas_oficina set situacao='suspended' where oficina_id='${w}'`);await login(owner);
   await fail(()=>ficha(vazio.id),'42501','Assinatura suspensa bloqueia ficha');
   await db.exec('reset role;set role anon');await fail(()=>ficha(),'42501','Anônimo não consulta ficha');

@@ -28,7 +28,7 @@ try {
    current=profile+'/'+op.nome;
    await one("select set_config('request.path',$1,false)",['/rpc/'+op.nome]);
    const args=op.names.map(n=>n==='p_oficina'?'$1':'null').join(',');
-   await assert.rejects(()=>db.query(`select public.${op.nome}(${args})`,[w]),e=>e.code==='42501',current);
+   await assert.rejects(()=>db.query(`select public.${op.nome}(${args})`,[w]),e=>e.code===(op.nome==='reservar_sugestao_ia'?'0A000':'42501'),current);
    checks.push(current);
   }
  }

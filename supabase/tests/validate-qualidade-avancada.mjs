@@ -49,8 +49,8 @@ try {
   const outra=Object.values(registros).find(x=>x.w!==r.w);
   await no(()=>call('consultar_acompanhamento_qualidade',[outra.w,assinatura.id]),'isolamento entre empresas','42501');
   await no(()=>db.query('select * from public.acompanhamentos_qualidade'),'sem acesso direto às tabelas','42501');
-  await call('configurar_pesquisa_qualidade',[r.w,true,0,30,'https://qa.example.com']);
-  await no(()=>call('configurar_pesquisa_qualidade',[r.w,true,0,30,'http://inseguro.example.com']),'rejeita endereço inseguro');
+  await no(()=>call('configurar_pesquisa_qualidade',[r.w,true,0,30,'https://qa.example.com']),'automação desativada','42501');
+  await no(()=>call('configurar_pesquisa_qualidade',[r.w,false,0,30,'http://inseguro.example.com']),'rejeita endereço inseguro');
   await no(()=>call('gerar_pesquisa_qualidade',[r.w,origem,id]),'não pesquisa serviço ainda aberto');
   const assist=especialidades[perfil].ramo==='assistencia_tecnica';
   await db.exec('reset role');
@@ -72,14 +72,14 @@ try {
   else await db.query("update public.atendimentos_servicos set situacao='concluido',concluido_em=now() where id=$1",[id]);
   await login(ids[perfil]);
   if(cust){cust=await save('custodia','retirada',{...cust.dados,recebedor:'Cliente fictício'},cust);eq((await call('consultar_retiradas_qualidade',[r.w,0,0])).length,0,'entrega remove da fila de custódia');}
-  let s=await call('consultar_satisfacao_qualidade',[r.w,r.hoje,r.hoje,0]);eq(s.totais.concluidos,1,'população definida por conclusão e entrega');eq(s.totais.convidados,1,'cria pesquisa automaticamente');
-  let p=await call('gerar_pesquisa_qualidade',[r.w,origem,id]);eq(p.id,s.itens[0].pesquisa.id,'sem convites duplicados');
+  let s=await call('consultar_satisfacao_qualidade',[r.w,r.hoje,r.hoje,0]);eq(s.totais.concluidos,1,'população definida por conclusão e entrega');eq(s.totais.convidados,0,'sem convite automático');
+  let p=await call('gerar_pesquisa_qualidade',[r.w,origem,id]);eq(p.id,(await call('gerar_pesquisa_qualidade',[r.w,origem,id])).id,'sem convites duplicados');
   await db.exec('reset role;set role service_role');await call('processar_lembretes_automaticos',[]);await login(ids[perfil]);
   eq((await call('consultar_satisfacao_qualidade',[r.w,r.hoje,r.hoje,0])).itens[0].pesquisa.aviso_id,null,'não envia sem autorização de contato');
   await call('registrar_contato_pesquisa',[r.w,r.cliente,true,'Autorização fictícia para teste local']);
   await db.exec('reset role;set role service_role');await call('processar_lembretes_automaticos',[]);await call('processar_lembretes_automaticos',[]);await login(ids[perfil]);
-  s=await call('consultar_satisfacao_qualidade',[r.w,r.hoje,r.hoje,0]);eq(!!s.itens[0].pesquisa.aviso_id,true,'enfileira apenas após autorização');
-  await db.exec('reset role');eq(Number(await one("select count(*) from public.avisos_automaticos where oficina_id=$1 and chave like $2",[r.w,'pesquisa:'+p.id+':%'])),1,'processamento repetido não duplica envio');
+  s=await call('consultar_satisfacao_qualidade',[r.w,r.hoje,r.hoje,0]);eq(!!s.itens[0].pesquisa.aviso_id,false,'não dispara automaticamente mesmo autorizado');
+  await db.exec('reset role');eq(Number(await one("select count(*) from public.avisos_automaticos where oficina_id=$1 and chave like $2",[r.w,'pesquisa:'+p.id+':%'])),0,'processamento repetido não dispara convite');
   const tokenAnterior=p.token;await db.query("update public.pesquisas_qualidade set expira_em=now()-interval '1 day' where id=$1",[p.id]);await login(ids[perfil]);
   p=await call('renovar_pesquisa_qualidade',[r.w,p.id,p.revisao]);eq(p.token!==tokenAnterior,true,'renova link com novo token');
   await no(()=>call('renovar_pesquisa_qualidade',[r.w,p.id,p.revisao]),'não renova link ainda válido');

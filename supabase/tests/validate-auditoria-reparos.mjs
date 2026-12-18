@@ -32,6 +32,10 @@ try {
     assert.equal(await one('select public.faturar_atendimento_servico($1,$2)',[w,a.id]),conta);
     await c.login(c.ids.stranger);await assert.rejects(()=>get(),e=>e.code==='42501');
     if(nome==='eletro'){
+      await c.login(c.ids.staff);
+      await assert.rejects(get,e=>e.code==='42501');
+      await c.login(c.ids[nome]);
+      await one('select public.atribuir_responsavel_documento($1,$2,$3,$4)',[w,a.id,c.ids.staff,(await get()).atendimento.revisao]);
       await c.login(c.ids.staff); const restrito=await get();
       assert.ok(restrito.itens.every(i=>!('custo_centavos' in i)));
       assert.equal(restrito.qualidade.length,0);

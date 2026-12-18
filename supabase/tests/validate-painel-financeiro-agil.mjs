@@ -39,6 +39,15 @@ try{
   resultados.push({perfil,ok:true,checks});console.log('PASS',perfil,checks);
  }
  await db.exec('reset role');
- assert.equal(await one("select prosecdef from pg_proc where oid='public.consultar_painel_financeiro(uuid,date,date,text,text,text,integer,uuid,uuid)'::regprocedure"),false);
+  // A fachada pública confere a área e filtra dados. O cliente nunca executa a função interna.
+  assert.equal(await one(`select p.prosecdef and p.prosrc like '%private.redigir_dados_acesso(%'
+    and p.prosrc like '%private.acesso_consultar_painel_financeiro(%'
+    and p.proconfig @> array['search_path=""']
+    and not i.prosecdef and i.prosrc like '%private.conferir_chamada(%'
+    and not has_function_privilege('authenticated',i.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+    from pg_proc p, pg_proc i
+    where p.oid='public.consultar_painel_financeiro(uuid,date,date,text,text,text,integer,uuid,uuid)'::regprocedure
+      and i.oid='private.acesso_consultar_painel_financeiro(uuid,date,date,text,text,text,integer,uuid,uuid)'::regprocedure`),true);
  assert.equal(await one("select has_function_privilege('anon','public.consultar_painel_financeiro(uuid,date,date,text,text,text,integer,uuid,uuid)','execute')"),false);
 }catch(e){console.error(e.stack,e.code,e.where);process.exitCode=1;}finally{await db?.close();await mkdir(out,{recursive:true});await writeFile(resolve(out,'banco-painel.json'),JSON.stringify({ok:!process.exitCode,checks:resultados.reduce((n,r)=>n+r.checks,0)+(!process.exitCode?2:0),resultados},null,2));}

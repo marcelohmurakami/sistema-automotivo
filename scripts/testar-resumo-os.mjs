@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -42,13 +43,16 @@ try {
     diagnostico: "Diagnóstico reservado",
     observacoes_internas: "Anotação interna",
   };
+  const { ContextoAcesso } = await server.ssrLoadModule("/src/auth/contexto.ts");
+  const acesso = { demo: true, permite: () => true, oficina: {id: "teste", perfil:"owner"} };
   const resumo = (dados = {}, permitePagamento = true) =>
     renderToStaticMarkup(
-      h(ResumoOS, {
+      h(QueryClientProvider, {client:new QueryClient()},
+        h(ContextoAcesso.Provider, {value:acesso}, h(ResumoOS, {
         os: { ...base, ...dados },
         permitePagamento,
         verSecao() {},
-      }),
+      }))),
     );
   const html = resumo();
   assert.match(html, /1 de 2 serviços concluídos/);
@@ -59,8 +63,8 @@ try {
   assert.match(html.replaceAll("\u00a0", " "), /R\$ 80,00/);
   assert.match(html, /Desconto de/);
   assert.match(html, /Dados do atendimento/);
-  assert.match(html, /Ver pagamento/);
-  assert.doesNotMatch(resumo({}, false), /Ver pagamento/);
+  assert.match(html, /aria-label="Pagamento da OS"/);
+  assert.doesNotMatch(resumo({}, false), /aria-label="Pagamento da OS"/);
   console.log(
     "PASS resumo preserva valores, distingue serviços realizados e pendentes e não expõe dados internos",
   );

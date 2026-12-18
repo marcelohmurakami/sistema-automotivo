@@ -172,7 +172,7 @@ try {
   );
   await login(owner);
   console.log(
-    "PASS criação rápida pronta funciona com automações, sem cadastro ou recebimento automático",
+    "PASS criação rápida pronta funciona sem disparos, sem cadastro ou recebimento automático",
   );
   const c = (
     await scalar("select public.salvar_cliente($1,$2)", [
@@ -194,25 +194,9 @@ try {
   ]);
   normal = await ler(normal.id);
   normal = await mover(normal, "avancar");
-  assert.equal(await contar("avisos_automaticos", normal.id), 3);
-  await db.exec("reset role");
-  const avisos = (
-    await db.query(
-      "select cliente_id,situacao,situacao_os from public.avisos_automaticos where ordem_servico_id=$1",
-      [normal.id],
-    )
-  ).rows;
-  assert.ok(
-    avisos.every((x) => x.cliente_id === c && x.situacao === "revisao"),
-  );
-  assert.deepEqual(avisos.map((x) => x.situacao_os).sort(), [
-    "delivered",
-    "in_progress",
-    "ready",
-  ]);
-  console.log(
-    "PASS automações de clientes cadastrados mantêm destinatário e revisão antes do envio",
-  );
+  assert.equal(await contar("avisos_automaticos", normal.id), 0);
+  assert.equal(normal.historico.filter(h=>h.descricao==="Veículo entregue").length,1);
+  console.log("PASS cliente cadastrado recebe histórico, sem disparos automáticos");
 } catch (e) {
   console.error(e.message, e.code, e.where);
   process.exitCode = 1;

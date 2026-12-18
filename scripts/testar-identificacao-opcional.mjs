@@ -1,3 +1,4 @@
+import { abrirBancadaFicha } from "./lib/bancada-ficha.mjs";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -65,6 +66,7 @@ function analisar(html) {
   return { secoes, controles };
 }
 
+const bancada = await abrirBancadaFicha();
 try {
   const { ContextoAcesso } = await server.ssrLoadModule("/src/auth/contexto.ts");
   const { FormularioOS } = await server.ssrLoadModule(
@@ -194,6 +196,11 @@ try {
         } finally {
           cache.clear();
         }
+        if (especialidade === "estetica") {
+          const interna = /<details class="os-detalhes ficha-especialidade">[\s\S]*?<\/details>/;
+          assert.match(html, interna, contexto);
+          html = html.replace(interna, await bancada.abrir(ficha));
+        }
         const { secoes, controles } = analisar(html);
         const inicioOpcionais = html.search(
           ramo === "automotivo"
@@ -201,21 +208,21 @@ try {
             : /class="[^"]*\bservicos-opcionais\b[^"]*"/,
         );
         assert.ok(inicioOpcionais > 0, `${contexto}: bloco de opcionais agrupado`);
-        const itensIndex = html.indexOf('class="os-editor-itens"');
+        const itensIndex = html.search(/class="os-editor-itens(?: |")/);
         if (itensIndex >= 0)
           assert.ok(
             itensIndex < inicioOpcionais,
             `${contexto}: serviços e valores antes dos opcionais`,
           );
         const prontoIndex = html.indexOf('class="os-pronta-criacao"');
-        if (prontoIndex >= 0)
-          assert.ok(
-            prontoIndex < inicioOpcionais,
-            `${contexto}: decisão de conclusão antes dos opcionais`,
-          );
         const fimOpcionais = html.lastIndexOf("</details>");
+        const rodape = html.slice(fimOpcionais + 10);
+        if (!editando && (nome === "OS" || nome === "ordem")) {
+          assert.ok(prontoIndex > fimOpcionais, `${contexto}: decisão perto do total`);
+          assert.match(rodape, /type="checkbox" name="estado_criacao"/);
+        } else assert.equal(prontoIndex, -1, contexto);
         assert.doesNotMatch(
-          html.slice(fimOpcionais + 10),
+          rodape.replace(/<input type="checkbox" name="estado_criacao"[^>]*>/, ""),
           /<(?:input|select|textarea)\b/,
           `${contexto}: nenhum campo solto depois dos opcionais`,
         );
@@ -280,6 +287,7 @@ try {
     `PASS ${formularios} formulários de ${Object.keys(especialidades).length} subsetores; ${camposConferidos} controles opcionais dentro da identificação visual fechada, sem duplicação e com valores existentes preservados.`,
   );
 } finally {
+  await bancada.fechar();
   await server.close();
   if (storageOriginal)
     Object.defineProperty(globalThis, "localStorage", storageOriginal);

@@ -119,8 +119,8 @@ try {
   await db.exec('reset role');
   const staff = randomUUID(); await db.query('insert into auth.users(id,email) values($1,$2)', [staff, 'staff-localizacao@test.invalid']);
   await db.query("insert into public.membros_oficina(oficina_id,usuario_id,perfil,ativo) values($1,$2,'staff',true)", [r.w, staff]);
-  await login(staff); await call('listar_itens_fisicos', [r.w]);
-  await call('salvar_item_fisico', [r.w, randomUUID(), { descricao: 'Registro pelo técnico', categoria: 'equipamento' }]);
+  await login(staff); await recusar(() => call('listar_itens_fisicos', [r.w]),'42501');
+  await recusar(() => call('salvar_item_fisico', [r.w, randomUUID(), { descricao: 'Registro pelo técnico', categoria: 'equipamento' }]),'42501');
   await recusar(() => call('salvar_local_fisico', [r.w, randomUUID(), 'Sem permissão']), '42501');
   await db.exec('reset role');
   await recusar(() => db.query("update public.historico_localizacao set observacoes='adulterado'"), '23514');

@@ -410,6 +410,10 @@ try {
     [r.w],
   );
   await login("", "anon");
+  assert.equal((await call("consultar_proposta_atendimento",[tokenSemPortal.texto])).documento.total_centavos,12345);
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[r.w]);
+  await login("", "anon");
   await falha(
     () => call("consultar_proposta_atendimento", [tokenSemPortal.texto]),
     "P0002",
@@ -421,7 +425,7 @@ try {
   );
   await db.exec("reset role");
   await db.query(
-    "update public.assinaturas_oficina set codigo_plano='complete' where oficina_id=$1",
+    "update public.assinaturas_oficina set codigo_plano='complete',situacao='active' where oficina_id=$1",
     [r.w],
   );
   // A recusa no portal fecha a resposta, preservando o orçamento para revisão.

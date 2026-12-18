@@ -12,7 +12,13 @@ try {
   await db.exec(`insert into auth.users values('${owner}'),('${other}')`);
   await login(owner);
   const w=await scalar("select public.criar_oficina('Teste itens OS',null)");
-  await fail(()=>scalar('select public.salvar_os_com_itens($1,$2,$3)',[w,{itens:[]},randomUUID()]),'42501','Plano Básico não edita OS');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
+  await fail(()=>scalar('select public.salvar_os_com_itens($1,$2,$3)',[w,{itens:[]},randomUUID()]),'42501','Plano suspenso não edita OS');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`);
   await login(owner);
   const c=(await scalar('select public.salvar_cliente($1,$2)',[w,{nome:'Cliente fictício'}])).id;

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { criarCenarioSubsistemas } from '../supabase/tests/subsistemas-fixture.mjs';
 import { compararHistorico, camposHistorico } from '../src/lib/historico.ts';
 process.env.DB_VALIDATION_RUNTIME = resolve('node_modules/@electric-sql/pglite/dist/index.js');
 process.env.DB_VALIDATION_MIGRATION_LIMIT = '20261109204227';
 const resultados = [], output = 'output/historico-detalhado-20261109';
+await mkdir(output, {recursive:true});
 let db;
 try {
   const c = await criarCenarioSubsistemas(); db = c.db;

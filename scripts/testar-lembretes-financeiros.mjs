@@ -30,7 +30,7 @@ await new Promise(r=>api.listen(0,'127.0.0.1',r));
 const config={configFile:false,envDir:false,logLevel:'error',plugins:[react(),tailwindcss()],define:{'import.meta.env.VITE_SUPABASE_URL':'window.__qaApi','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify('sb_publishable_test_local_only')},build:{outDir:resolve(out,'build-teste'+(process.env.QA_VARIANTE||'')),rollupOptions:{input:'scripts/fixtures/lembretes-financeiros.html'}}};
 if(!process.env.QA_REUSE)await build(config);const server=await preview({...config,preview:{host:'127.0.0.1',port:0}});
 const url=server.resolvedUrls.local[0]+'scripts/fixtures/lembretes-financeiros.html';
-const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROME});
 let parar=false;
 async function caso(perfil,mobile){
  const r=c.registros[perfil],tag='QA UI '+(mobile?'celular':'desktop')+' ',ctx=await browser.newContext({viewport:{width:mobile?390:1920,height:mobile?844:1080},isMobile:mobile,hasTouch:mobile,locale:'pt-BR',timezoneId:'America/Sao_Paulo',serviceWorkers:'block'}),p=await ctx.newPage();p.setDefaultTimeout(20000);

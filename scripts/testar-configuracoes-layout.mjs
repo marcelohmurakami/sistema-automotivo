@@ -10,7 +10,7 @@ await mkdir(pasta,{recursive:true});
 const config={configFile:false,envDir:false,plugins:[react(),tailwindcss()],logLevel:'error',define:{'import.meta.env.VITE_SUPABASE_URL':'""','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'""'},build:{outDir:resolve(pasta,'fixture-build'),rollupOptions:{input:'scripts/fixtures/configuracoes.html'}}};
 await build(config);
 const server=await preview({...config,preview:{host:'127.0.0.1',port:0}});
-const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROME});
 const context=await browser.newContext({locale:'pt-BR'}),page=await context.newPage(),base=server.resolvedUrls.local[0],resultados=[],erros=[];
 page.on('pageerror',e=>erros.push(e.message));
 await context.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
@@ -54,4 +54,4 @@ try{
  await escolher('aparencia');for(const [nome,tema] of [['Claro','claro'],['Escuro','escuro'],['Automático','sistema']]){await page.getByRole('button',{name:nome,exact:true}).click();assert.equal(await page.getByRole('button',{name:nome,exact:true}).getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('patio_tema')),tema);resultados.push({nome:'tema-'+tema,ok:true});}
  await page.goto(`${base}scripts/fixtures/configuracoes.html?staff=1`);await page.getByLabel('Nome fantasia da empresa').waitFor();assert(await page.getByLabel('Nome fantasia da empresa').isDisabled());await escolher('especialidade');assert(await page.locator('#config-especialidade select').isDisabled());await escolher('documentos');assert(await page.getByLabel('Cor dos documentos').isDisabled());resultados.push({nome:'funcionario-sem-permissao-edicao',ok:true});
  await writeFile(resolve(pasta,'interface.json'),JSON.stringify({ok:true,tipo:'interface isolada com persistência local; nenhuma gravação em empresas reais',resultados},null,2));console.log(JSON.stringify({ok:true,verificacoes:resultados.length}));
-}catch(e){await page.screenshot({path:resolve(pasta,'falha-fixture.png'),fullPage:true});await writeFile(resolve(pasta,'interface-falha.json'),JSON.stringify({ok:false,erro:e.message,resultados,erros},null,2));throw e;}finally{await browser.close();await server.httpServer.close();}
+}catch(e){await page.screenshot({path:resolve(pasta,'falha-fixture.png'),fullPage:true}).catch(()=>{});await writeFile(resolve(pasta,'interface-falha.json'),JSON.stringify({ok:false,erro:e.message,resultados,erros},null,2));throw e;}finally{await browser.close();await server.httpServer.close();}

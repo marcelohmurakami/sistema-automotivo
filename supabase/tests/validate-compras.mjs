@@ -32,7 +32,9 @@ try{
  await fail(`select public.registrar_compra_estoque('${w}',gen_random_uuid(),'${f}','${hoje}','${hoje}','NF-ERRO','',${js([{produto_id:p,quantidade:1,custo_centavos:2000},{produto_id:'ffffffff-ffff-4fff-8fff-ffffffffffff',quantidade:1,custo_centavos:2000}])})`,'22023','peça inválida reverte toda a compra');
  ok(Number((await estoque()).saldo)===20&&(await scalar(`select public.listar_compras_estoque('${w}')`)).total===1,'falha não deixa estoque ou conta parciais');
  await fail(`select public.cancelar_compra_estoque('${w}','${compra}','Teste cancelamento')`,'22023','não cancela compra com pagamento');
+ await db.exec("reset role"); // Conferência interna do vínculo gerado pela compra.
  const movimento=await scalar(`select id from public.movimentacoes_estoque where compra_id='${compra}'`);
+ await login(uid);
  await fail(`select public.estornar_movimentacao_estoque('${w}','${movimento}','Teste estorno')`,'22023','não estorna estoque isolado da compra');
  await fail(`select public.cancelar_titulo_financeiro('${w}','${c.titulo.id}',${c.titulo.revisao},'Teste cancelamento')`,'22023','não cancela conta isolada da compra');
  await fail(`select public.salvar_titulo_financeiro('${w}','${c.titulo.id}',${js({...c.titulo,valor_centavos:9999})},${c.titulo.revisao})`,'22023','valor da conta integrada imutável');

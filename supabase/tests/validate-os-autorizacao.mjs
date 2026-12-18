@@ -28,6 +28,9 @@ try {
   const w = await scalar(
     "select public.criar_oficina('Oficina de teste autorização',null)",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await fail(
     () =>
       scalar("select public.autorizar_servico_pela_os($1,$2,1,$3,1,$4)", [
@@ -37,8 +40,11 @@ try {
         randomUUID(),
       ]),
     "42501",
-    "Plano básico não autoriza OS",
+    "Plano suspenso não autoriza OS",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await db.exec(
     `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`,
   );

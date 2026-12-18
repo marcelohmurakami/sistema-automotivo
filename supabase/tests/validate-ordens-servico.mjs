@@ -11,7 +11,13 @@ const login=async(id,role='authenticated')=>db.exec(`reset role;select set_confi
 try{
  await db.exec(`insert into auth.users values('${uid}'),('${outro}'); grant insert on storage.objects to authenticated`);await login(uid);
  const w=await scalar("select public.criar_oficina('OS teste',null)");
- await falha(`select public.listar_ordens_servico('${w}')`,'42501','plano Básico bloqueado');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
+ await falha(`select public.listar_ordens_servico('${w}')`,'42501','Plano suspenso bloqueado');
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
  await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`);await login(uid);
  const c=(await scalar(`select public.salvar_cliente('${w}','{"nome":"Cliente de teste"}')`)).id;
  const v=await scalar(`select public.cadastrar_veiculo_orcamento('${w}','${c}','Gol','ABC1D23')`);

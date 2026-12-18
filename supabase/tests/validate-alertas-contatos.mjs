@@ -6,7 +6,7 @@ const one=async(s,a=[])=>Object.values((await db.query(s,a)).rows[0])[0];
 try {
  const u=randomUUID();await db.exec(`insert into auth.users values('${u}');select set_config('request.jwt.claim.sub','${u}',false);set role authenticated;`);
  const w=await one("select public.criar_oficina('Teste retirada',null)");
- await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}';set role authenticated;`);
+ await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='complete' where oficina_id='${w}';set role authenticated;`);
  const c=(await one('select public.salvar_cliente($1,$2)',[w,{nome:'Cliente teste'}])).id;
  const v=await one('select public.cadastrar_veiculo_orcamento($1,$2,$3,$4)',[w,c,'Motor teste',null]);
  const os=(await one('select public.salvar_ordem_servico($1,$2,$3)',[w,{cliente_id:c,veiculo_id:v},randomUUID()])).id;

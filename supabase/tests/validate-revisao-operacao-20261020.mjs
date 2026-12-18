@@ -68,24 +68,18 @@ try {
  const vo=await one("select public.cadastrar_veiculo_orcamento($1,$2,'Veículo QA','QAQ1A23')",[wo,co.id]);
  await db.exec('reset role');
  const os=uuid();
- // Fixture de OS concluída: os gatilhos reais calculam a fila.
+ // Fixture de OS concluída: a previsão continua local, sem incluir mensagens na fila.
  await db.query("insert into public.ordens_servico(id,oficina_id,cliente_id,veiculo_id,numero,situacao,data_servico,ficha_especialidade,criado_por) values($1,$2,$3,$4,999,'ready',current_date-100,$5,$6)",[os,wo,co.id,vo,foleo,u]);
- assert.equal(await one('select count(*)::int from public.recontatos_oleo where ordem_servico_id=$1',[os]),1);
+ assert.equal(await one('select count(*)::int from public.recontatos_oleo where ordem_servico_id=$1',[os]),0);
  await db.exec('set role authenticated');
- assert.equal((await one('select public.consultar_recontatos_oleo($1)',[wo])).length,1);
+ assert.equal((await one('select public.consultar_recontatos_oleo($1)',[wo])).length,0);
  await assert.rejects(()=>one('select public.reservar_recontato_oleo()'),e=>e.code==='42501');
  await db.exec('reset role;set role service_role');
- const tarefa=await one('select public.reservar_recontato_oleo()');assert.equal(tarefa.id,os);assert.ok(!JSON.stringify(tarefa).includes('Cliente de óleo'));
- assert.equal(await one('select public.reservar_recontato_oleo()'),null,'Reserva impede processamento duplicado');
- await one('select public.concluir_recontato_oleo($1,$2,$3,$4)',[os,uuid(),'Resposta antiga deve ser ignorada','teste']);
- await db.exec('reset role');assert.equal(await one('select situacao from public.recontatos_oleo where ordem_servico_id=$1',[os]),'gerando');
- await db.exec('set role service_role');await one('select public.concluir_recontato_oleo($1,$2,$3,$4)',[os,tarefa.tentativa,'Qual a quilometragem atual? Podemos combinar sua revisão?','teste']);
+ for (let i=0;i<2;i++) assert.equal(await one('select public.reservar_recontato_oleo()'),null,'Nenhuma tarefa automática é gerada');
  await db.exec('reset role;set role authenticated');
- assert.equal((await one('select public.consultar_recontatos_oleo($1)',[wo]))[0].situacao,'sugerido');
- await one('select public.encerrar_recontato_oleo($1,$2,true)',[wo,os]);
- assert.equal((await one('select public.consultar_recontatos_oleo($1)',[wo])).length,0);
+  assert.equal((await one('select public.consultar_recontatos_oleo($1)',[wo])).length,0);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[outro]);
  await assert.rejects(()=>one('select public.consultar_recontatos_oleo($1)',[wo]),e=>e.code==='42501');
- console.log('PASS previsão de óleo, dados insuficientes, data antecipada, fila idempotente, IA sem identidade, respostas antigas e isolamento.');
+ console.log('PASS previsão de óleo, dados insuficientes, data antecipada, sem fila ou disparos de IA e isolamento.');
  console.log('PASS criação atômica, rollback, idempotência, orçamento, painel, comissão, deslocamento, fotos e isolamento entre empresas.');
 } finally {await db?.close();}

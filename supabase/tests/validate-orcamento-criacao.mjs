@@ -28,6 +28,9 @@ try {
   const oficina = await scalar(
     "select public.criar_oficina('Orçamentos rápidos',null)",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[oficina]);
+  await db.exec("set role authenticated");
   await fail(
     () =>
       scalar("select public.criar_os_aguardando_orcamento($1,$2)", [
@@ -35,8 +38,11 @@ try {
         randomUUID(),
       ]),
     "42501",
-    "Básico não abre OS vinculada",
+    "Plano suspenso não abre OS vinculada",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[oficina]);
+  await db.exec("set role authenticated");
   await fail(
     () =>
       scalar("select public.itens_do_pacote($1,$2)", [oficina, randomUUID()]),

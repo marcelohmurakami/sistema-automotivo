@@ -28,11 +28,17 @@ try {
   await db.exec(`insert into auth.users values('${owner}'),('${other}')`);
   await login(owner);
   const w = await scalar("select public.criar_oficina('Teste gestão OS',null)");
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await fail(
     () => scalar("select public.listar_ordens_servico_gestao($1)", [w]),
     "42501",
-    "Básico não acessa gestão de OS",
+    "Plano suspenso não acessa gestão de OS",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[w]);
+  await db.exec("set role authenticated");
   await db.exec(
     `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}'`,
   );

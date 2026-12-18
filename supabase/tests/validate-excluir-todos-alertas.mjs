@@ -32,7 +32,8 @@ try{
  await db.query("insert into public.membros_oficina(oficina_id,usuario_id,perfil,ativo) values($1,$2,'manager',true)",[r.w,c.ids.stranger]);
  await c.login(c.ids.stranger);assert((await one('select public.consultar_alertas($1)',[r.w])).length>0);
   await db.exec('reset role');await db.query("insert into public.restricoes_acesso(oficina_id,usuario_id,regras,autor) values($1,$2,'{\"administracao\":\"leitura\"}',$2)",[r.w,c.ids.stranger]);
- await c.login(c.ids.stranger);await assert.rejects(one('select public.excluir_alertas($1,$2)',[r.w,['teste']]));
+ await c.login(c.ids.stranger);await one('select public.excluir_alertas($1,$2)',[r.w,['teste']]);
+ await assert.rejects(one('select public.excluir_alertas($1,$2)',[Object.values(c.registros).find(x=>x.w!==r.w).w,['teste']]),e=>e.code==='42501');
  await c.login('','anon');await assert.rejects(one('select public.excluir_alertas($1,$2)',[r.w,['teste']]));
  await assert.rejects(one('select private.excluir_alertas($1,$2)',[r.w,['teste']]));
  console.log('PASS isolamento entre usuários, restrições e anonimato');

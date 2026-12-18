@@ -61,11 +61,17 @@ try {
   await login(owner);
   oficina = await scalar("select public.criar_oficina('Ações rápidas',null)");
   os = { id: randomUUID(), revisao: 1 };
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='suspended' where oficina_id=$1",[oficina]);
+  await db.exec("set role authenticated");
   await fail(
     () => acao("parar", "parts"),
     "42501",
-    "Plano Básico não executa ações do mapa",
+    "Plano suspenso não executa ações do mapa",
   );
+  await db.exec("reset role");
+  await db.query("update public.assinaturas_oficina set situacao='active' where oficina_id=$1",[oficina]);
+  await db.exec("set role authenticated");
   await db.exec(
     `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${oficina}';insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${oficina}','${staff}','staff')`,
   );
@@ -154,6 +160,11 @@ try {
     "23514",
     "Não conclui diretamente da execução",
   );
+  await login(staff);
+  await assert.rejects(ler, e=>e.code==="42501");
+  await login(owner);
+  await scalar("select public.atribuir_responsavel_documento($1,$2,$3,$4)", [oficina,os.id,staff,(await ler()).revisao]);
+  os = await ler();
   await login(staff);
   for (const motivo of [
     "approval",

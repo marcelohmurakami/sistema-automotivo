@@ -5,9 +5,9 @@ import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {especialidades} from '../src/lib/especialidades.ts';
 const out=resolve('output/lembretes-financeiros-20261117'),resultados=[],falhas=[];await mkdir(out,{recursive:true});
-const server=await preview({build:{outDir:resolve(out,'build-final')},preview:{host:'127.0.0.1',port:0}}),base=server.resolvedUrls.local[0];
-const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-try{for(const [perfil,e] of Object.entries(especialidades))for(const mobile of [false,true]){
+const server=await preview({build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}}),base=server.resolvedUrls.local[0];
+const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROME});
+try{perfis:for(const [perfil,e] of Object.entries(especialidades))for(const mobile of [false,true]){
  const ctx=await browser.newContext({viewport:{width:mobile?390:1920,height:mobile?844:1080},isMobile:mobile,hasTouch:mobile,locale:'pt-BR',timezoneId:'America/Sao_Paulo',serviceWorkers:'block'}),p=await ctx.newPage(),erros=[];
  p.setDefaultTimeout(20000);p.on('pageerror',e=>erros.push(e.message));
  try{
@@ -29,6 +29,6 @@ try{for(const [perfil,e] of Object.entries(especialidades))for(const mobile of [
   assert.deepEqual(erros,[]);resultados.push({perfil,mobile,checks:4,ok:true});console.log('PASS LAYOUT',perfil,mobile?'celular':'desktop');
  }catch(e){falhas.push({perfil,mobile,erro:e.message,erros});await p.screenshot({path:resolve(out,'layout-falha-'+perfil+(mobile?'-celular':'-desktop')+'.png')});console.error('FAIL LAYOUT',perfil,mobile,e.message);}
  finally{await ctx.close();await writeFile(resolve(out,'layouts.json'),JSON.stringify({metodo:'Build completo local em modo demonstração, telas reais dos 26 subsistemas e seus layouts, desktop 1920x1080 e celular 390x844.',resultados,falhas},null,2));}
- if(falhas.length)break;
+ if(falhas.length)break perfis;
 }}finally{await browser.close();await new Promise(r=>server.httpServer.close(r))}
 assert.equal(falhas.length,0);

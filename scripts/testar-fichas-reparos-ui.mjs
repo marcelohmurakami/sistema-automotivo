@@ -1,3 +1,4 @@
+import { abrirBancadaFicha } from "./lib/bancada-ficha.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { createElement as h } from "react";
@@ -12,12 +13,10 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
   appType: "custom",
 });
+const bancada = await abrirBancadaFicha();
 try {
   const { RecepcaoEspecializada } = await server.ssrLoadModule(
     "/src/components/RecepcaoEspecializada.tsx",
-  );
-  const { EditorFichaEspecialidade } = await server.ssrLoadModule(
-    "/src/components/FichaEspecialidade.tsx",
   );
   const { ResumoTecnicoReparo } = await server.ssrLoadModule(
     "/src/components/ResumoTecnicoReparo.tsx",
@@ -30,14 +29,14 @@ try {
   f.campos.modalidade = "Domicílio";
   assert.match(render(RecepcaoEspecializada, f), /Endereço e acesso/);
   f.campos.familia = "Geladeira / freezer";
-  assert.match(render(EditorFichaEspecialidade, f), /Temperaturas, estabilização/);
-  assert.doesNotMatch(render(EditorFichaEspecialidade, f), /Entrada de água, lavagem/);
+  assert.match(await bancada.abrir(f), /Temperaturas, estabilização/);
+  assert.doesNotMatch(await bancada.abrir(f), /Entrada de água, lavagem/);
   f.campos.lavagem = "Histórico que deve permanecer";
-  assert.match(render(EditorFichaEspecialidade, f), /Histórico que deve permanecer/);
+  assert.match(await bancada.abrir(f), /Histórico que deve permanecer/);
   const b = novaFichaEspecialidade("assistencia_eletronica");
   assert.match(render(RecepcaoEspecializada, b), /Revisão da placa/);
   assert.doesNotMatch(
-    render(EditorFichaEspecialidade, b),
+    await bancada.abrir(b),
     /IMEI|Lavadora|Endereço e acesso/,
   );
   b.campos = {
@@ -62,5 +61,6 @@ try {
     "PASS componentes reais: recepção por subsetor, campos condicionais, histórico preservado e validação parcial visível.",
   );
 } finally {
+  await bancada.fechar();
   await server.close();
 }

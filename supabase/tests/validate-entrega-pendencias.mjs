@@ -1,4 +1,5 @@
-import assert from 'node:assert/strict';import {randomUUID as uuid} from 'node:crypto';import {resolve} from 'node:path';import {writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';import {randomUUID as uuid} from 'node:crypto';import {resolve} from 'node:path';import {writeFile,mkdir} from 'node:fs/promises';
+await mkdir('output/conclusao-prontas-20261105',{recursive:true});
 process.env.DB_VALIDATION_RUNTIME=resolve('node_modules/@electric-sql/pglite/dist/index.js');process.env.DB_VALIDATION_MIGRATION_LIMIT='99999999999999';
 const {criarCenarioSubsistemas}=await import('./subsistemas-fixture.mjs');
 const {especialidades}=await import('../../src/lib/especialidades.ts');
