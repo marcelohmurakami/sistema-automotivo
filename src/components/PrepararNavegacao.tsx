@@ -1,7 +1,11 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAcesso } from "../auth/contexto";
-import { prepararModulo, prepararRota } from "../lib/prepararNavegacao";
+import {
+  podeAnteciparNavegacao,
+  prepararModulo,
+  prepararRota,
+} from "../lib/prepararNavegacao";
 
 export function PrepararNavegacao() {
   const a = useAcesso(),
@@ -18,6 +22,13 @@ export function PrepararNavegacao() {
         "a[href], [data-preparar-modulo]",
       );
       if (!alvo) return;
+      if (
+        evento instanceof PointerEvent &&
+        evento.type === "pointerover" &&
+        evento.relatedTarget instanceof Node &&
+        alvo.contains(evento.relatedTarget)
+      )
+        return;
       if (alvo.dataset.prepararModulo) prepararModulo(alvo.dataset.prepararModulo);
       const href = alvo.getAttribute("href");
       if (href && !href.startsWith("#") && !alvo.hasAttribute("download"))
@@ -28,11 +39,6 @@ export function PrepararNavegacao() {
     document.addEventListener("focusin", antecipar);
     // No celular não há hover. Prepare só o formulário da tela atual, após o carregamento
     // principal e quando o navegador estiver ocioso; respeite economia de dados/rede 2G.
-    const rede = (
-      navigator as Navigator & {
-        connection?: { saveData?: boolean; effectiveType?: string };
-      }
-    ).connection;
     const telaDocumento = [
       "/",
       "/ordens-servico",
@@ -41,9 +47,7 @@ export function PrepararNavegacao() {
     ].includes(local.pathname);
     let ocioso: number | undefined;
     const tempo =
-      telaDocumento &&
-      !rede?.saveData &&
-      !["slow-2g", "2g"].includes(rede?.effectiveType || "")
+      telaDocumento && podeAnteciparNavegacao()
         ? window.setTimeout(() => {
             const carregar = () =>
               prepararModulo(

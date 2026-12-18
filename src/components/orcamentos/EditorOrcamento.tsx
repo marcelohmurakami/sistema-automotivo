@@ -71,13 +71,22 @@ export function EditorOrcamento({
   );
   const retifica = acesso.oficina?.especialidade === "retifica";
   const [carroLivre, setCarroLivre] = useState(
-    recuperado?.dados.carro_livre ?? anterior?.versao.dados_veiculo.modelo ?? previa?.bem ?? "",
+    recuperado?.dados.carro_livre ??
+      anterior?.versao.dados_veiculo.modelo ??
+      previa?.bem ??
+      "",
   );
   const [motorLivre, setMotorLivre] = useState(
-    recuperado?.dados.motor_livre ?? anterior?.versao.dados_veiculo.motor ?? previa?.motor ?? "",
+    recuperado?.dados.motor_livre ??
+      anterior?.versao.dados_veiculo.motor ??
+      previa?.motor ??
+      "",
   );
   const [observacoes, setObservacoes] = useState(
-    recuperado?.dados.observacoes ?? anterior?.versao.observacoes ?? previa?.observacao ?? "",
+    recuperado?.dados.observacoes ??
+      anterior?.versao.observacoes ??
+      previa?.observacao ??
+      "",
   );
   const [condicoes, setCondicoes] = useState(
     recuperado?.dados.condicoes ??
@@ -94,7 +103,10 @@ export function EditorOrcamento({
   );
   const [dadosAvulsos, setDadosAvulsos] = useState({
     nome:
-      recuperado?.dados.cliente_nome_livre ?? anterior?.versao.dados_cliente.nome ?? previa?.nomeAvulso ?? "",
+      recuperado?.dados.cliente_nome_livre ??
+      anterior?.versao.dados_cliente.nome ??
+      previa?.nomeAvulso ??
+      "",
     telefone:
       recuperado?.dados.cliente_telefone_livre ??
       anterior?.versao.dados_cliente.telefone_e164 ??

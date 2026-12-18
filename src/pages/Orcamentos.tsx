@@ -289,6 +289,7 @@ export function Orcamentos() {
           className="botao-primario"
           data-preparar-modulo="formularioOrcamento"
           onClick={() => {
+            EditorOrcamento.preparar();
             setChaveCriacao(novoId());
             setErro("");
             setParametros({ novo: "1" });

@@ -14,7 +14,9 @@ export function useCatalogoBusca(
     termo = useBuscaDebounced(busca);
   const consulta = useQuery({
     queryKey: ["catalogo", a.demo, a.oficina?.id, "busca", tipo, termo],
-    enabled: ativo && !!a.oficina && a.permite("catalog"),
+    // A primeira tecla ativa o editor antes de o termo ficar pronto.
+    // Consultar aqui o termo anterior também baixaria o catálogo sem filtro.
+    enabled: ativo && termo === busca && !!a.oficina && a.permite("catalog"),
     queryFn: ({ signal }) =>
       a.demo
         ? Promise.resolve(
@@ -34,5 +36,5 @@ export function useCatalogoBusca(
           ),
     staleTime: 60_000,
   });
-  return { ...consulta, aguardando: termo !== busca || consulta.isFetching };
+  return { ...consulta, aguardando: ativo && (termo !== busca || consulta.isFetching) };
 }

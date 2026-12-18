@@ -200,13 +200,14 @@ export function menuAssistencia(
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .trim();
+  const termo = normalizar(busca);
   return navegacaoServicos(manutencao, limpeza).filter(
     (item) =>
       permite(item.recurso) &&
       (item.rota !== "/compras" || podeAcessarCompras(permite, perfil)) &&
       (!("gerencia" in item) || perfil !== "staff") &&
       (!("dono" in item) || perfil === "owner") &&
-      normalizar(termosBuscaCompras(item)).includes(normalizar(busca)),
+      (!termo || normalizar(termosBuscaCompras(item)).includes(termo)),
   );
 }
 

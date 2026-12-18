@@ -33,7 +33,8 @@ export function ProvedorPagamentoAposRegistro({ children }: { children: ReactNod
     "pagamento",
   );
   const registro = solicitacao?.registro;
-  const permitido = podeAlterar(acesso, "finance") && acesso.oficina?.perfil !== "staff";
+  const permitido =
+    podeAlterar(acesso, "finance") && acesso.oficina?.perfil !== "staff";
   function finalizar() {
     if (finalizada.current) return;
     finalizada.current = true;

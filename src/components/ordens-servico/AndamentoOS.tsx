@@ -84,7 +84,8 @@ export function AndamentoOS({
               <Play size={17} aria-hidden="true" /> Retomar serviço
             </button>
           ) : (
-            proxima && (proxima[0] !== "delivered" || podeEntregar) && (
+            proxima &&
+            (proxima[0] !== "delivered" || podeEntregar) && (
               <button
                 className="botao-primario"
                 disabled={ocupado}

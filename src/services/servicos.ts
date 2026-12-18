@@ -68,7 +68,7 @@ export type AtendimentoServico = {
   revisao: number;
 };
 export type ReservaServico = {
-  profissional?: import('./gestaoFuncionario').EscolhaProfissional;
+  profissional?: import("./gestaoFuncionario").EscolhaProfissional;
   recursos_reservados?: string[];
   resumo_recursos?: import("./reservasRecursos").ResumoRecurso[];
   distribuicao?: import("./distribuicaoTecnicos").CriteriosDistribuicao;
@@ -238,7 +238,7 @@ export const gravarServico = async (
     } else lista.push({ ...novo, revisao: 1 });
   }
   async function reservar(g: ReservaServico) {
-    await validarAgendaFuncionarioDemo(oficina,g);
+    await validarAgendaFuncionarioDemo(oficina, g);
     if (
       !Number.isInteger(g.deslocamento_minutos || 0) ||
       (g.deslocamento_minutos || 0) < 0 ||

@@ -53,7 +53,11 @@ export async function consultarEdicaoRapidaMapa(
   if (demo) return consultarOS(true, oficina, id, signal);
   // Só carrega os campos necessários quando o usuário abre um atalho.
   // Fotos, itens e histórico não participam desta consulta.
-  const data = await rpc<DadosEdicaoMapa | null>("consultar_atalho_os", { p_oficina: oficina, p_os: id }, signal);
+  const data = await rpc<DadosEdicaoMapa | null>(
+    "consultar_atalho_os",
+    { p_oficina: oficina, p_os: id },
+    signal,
+  );
   if (!data) throw new Error("OS indisponível para este acesso.");
   return data;
 }

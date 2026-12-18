@@ -132,7 +132,10 @@ export function FormularioServico({
   const orcamentoSimples =
     editor.tipo === "atendimento" && editor.item.dados.documento === "orcamento";
   const formularioSimples = editor.tipo === "atendimento";
-  const previa = usePrevia(orcamentoSimples ? "orcamento" : "os", formularioSimples && !editor.item.revisao);
+  const previa = usePrevia(
+    orcamentoSimples ? "orcamento" : "os",
+    formularioSimples && !editor.item.revisao,
+  );
   const destinoFotos = useRef(false);
   const destinoPronto = useRef(false);
   const [servicoPronto, setServicoPronto] = useState(false);
@@ -475,7 +478,11 @@ export function FormularioServico({
             rows={2}
             maxLength={180}
             placeholder={`Ex.: ${linguagem.exemploServico}`}
-            defaultValue={previa?.observacao ?? editor.item.dados.descricao_servico ?? editor.item.titulo}
+            defaultValue={
+              previa?.observacao ??
+              editor.item.dados.descricao_servico ??
+              editor.item.titulo
+            }
           />
         </label>
         <label>
@@ -980,7 +987,20 @@ export function FormularioServico({
               valor={modeloVisitas}
               selecionar={setModeloVisitas}
             />
-            <ProfissionalAgendamento recurso={recursoAgenda} alterarRecurso={setRecursoAgenda} recursos={dados.recursos} inicial={editor.item.profissional} escolherServico={s=>{if(s.duracao_minutos&&inicioAgenda)setFimAgenda(new Date(Date.parse(inicioAgenda)+s.duracao_minutos*60000).toISOString());}}/>
+            <ProfissionalAgendamento
+              recurso={recursoAgenda}
+              alterarRecurso={setRecursoAgenda}
+              recursos={dados.recursos}
+              inicial={editor.item.profissional}
+              escolherServico={(s) => {
+                if (s.duracao_minutos && inicioAgenda)
+                  setFimAgenda(
+                    new Date(
+                      Date.parse(inicioAgenda) + s.duracao_minutos * 60000,
+                    ).toISOString(),
+                  );
+              }}
+            />
             <div className="servicos-filtros">
               <label>
                 {recorrente ? "Primeiro agendamento (Brasília)" : "Início (Brasília)"}

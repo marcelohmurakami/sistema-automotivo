@@ -60,8 +60,20 @@ const rotulos: Record<string, string> = {
 };
 export function ExecucaoOffline() {
   const a = useAcesso();
-  const permitido = a.permite("offline") || (!navigator.onLine && permiteOfflineSalvo(a.usuario, a.oficina?.id));
-  if (!permitido) return <main className="estado-acesso"><h1>Acesso sem internet indisponível</h1><p>Disponível nos planos Intermediário e Completo, conforme suas permissões. Conecte-se para confirmar o acesso.</p><Link to="/">Voltar ao sistema</Link></main>;
+  const permitido =
+    a.permite("offline") ||
+    (!navigator.onLine && permiteOfflineSalvo(a.usuario, a.oficina?.id));
+  if (!permitido)
+    return (
+      <main className="estado-acesso">
+        <h1>Acesso sem internet indisponível</h1>
+        <p>
+          Disponível nos planos Intermediário e Completo, conforme suas permissões.
+          Conecte-se para confirmar o acesso.
+        </p>
+        <Link to="/">Voltar ao sistema</Link>
+      </main>
+    );
   return <AreaExecucao key={a.usuario || "sem-sessao"} />;
 }
 function AreaExecucao() {
@@ -102,10 +114,29 @@ function AreaExecucao() {
           ...(a.oficinas || []).map((e) => [e.id, e.nome] as const),
           ...(a.oficina ? [[a.oficina.id, a.oficina.nome] as const] : []),
         ]),
-      ).filter(([id]) => a.demo || (online ? a.oficinas.some(o => o.id === id && o.recursos.includes("offline")) : permiteOfflineSalvo(a.usuario, id))),
-    [bases, execucoes, rascunhos, a.oficinas, a.oficina, nomesBases, a.demo, a.usuario, online],
+      ).filter(
+        ([id]) =>
+          a.demo ||
+          (online
+            ? a.oficinas.some((o) => o.id === id && o.recursos.includes("offline"))
+            : permiteOfflineSalvo(a.usuario, id)),
+      ),
+    [
+      bases,
+      execucoes,
+      rascunhos,
+      a.oficinas,
+      a.oficina,
+      nomesBases,
+      a.demo,
+      a.usuario,
+      online,
+    ],
   );
-  const oficinaAtual = [oficinaEscolhida, a.oficina?.id].find(id => empresas.some(e => e[0] === id)) || empresas[0]?.[0] || "";
+  const oficinaAtual =
+    [oficinaEscolhida, a.oficina?.id].find((id) => empresas.some((e) => e[0] === id)) ||
+    empresas[0]?.[0] ||
+    "";
   const base = bases.find((b) => b.oficina === oficinaAtual);
   const lista = useMemo(
     () => execucoes.filter((r) => r.oficina === oficinaAtual),

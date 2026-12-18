@@ -65,87 +65,100 @@ export const etapasMapa = [
   { id: "pronto", nome: "Prontas", descricao: "Aguardando entrega" },
 ];
 export const normalizarBuscaMapa = normalizarBuscaOperacao;
-export function prepararMapa(ordens: OrdemNoMapa[], agora = new Date()) {
+function prepararVeiculo(o: OrdemNoMapa, agora: Date) {
+  const paradas = o.paradas.filter((p) => !p.encerrado_em);
+  const prazoEntrega = classificarEntrega(o.entrega_prevista_em, o.situacao, agora);
+  const tecnico = o.responsavel?.trim() || "Sem responsável";
+  const instanteEntrada = o.recebido_em ? Date.parse(o.recebido_em) : NaN;
+  const entradaValida = Number.isFinite(instanteEntrada);
+  return {
+    tipoServico: o.tipo_servico,
+    id: o.numero,
+    osId: o.id,
+    revisao: o.revisao,
+    situacao: o.situacao,
+    veiculoId: o.veiculo_id,
+    presente: !!o.recebido_em,
+    entrada: entradaValida ? o.recebido_em : null,
+    entradaInstante: entradaValida ? instanteEntrada : null,
+    entradaTexto: entradaValida
+      ? `${formatoEntrada.format(instanteEntrada)} às ${horaEntrada.format(instanteEntrada)}`
+      : "",
+    modelo: o.dados_veiculo.modelo || "Veículo não informado",
+    placa: o.dados_veiculo.placa || "Sem placa",
+    cliente: o.dados_cliente.nome || "Cliente não informado",
+    versao: paradas.length
+      ? "Parada"
+      : (
+          {
+            open: "Recebida",
+            in_progress: "Em execução",
+            quality_check: "Conferência",
+            ready: "Pronta para entrega",
+          } as Record<string, string>
+        )[o.situacao],
+    servico: o.queixa_cliente?.trim() || "",
+    etapa: paradas.length
+      ? "aguardando"
+      : o.situacao === "ready"
+        ? "pronto"
+        : o.situacao === "quality_check"
+          ? "conferencia"
+          : o.situacao === "in_progress"
+            ? "execucao"
+            : "recepcao",
+    motivo: paradas
+      .map((p) => {
+        const motivo = motivosParada[p.motivo] ?? p.motivo;
+        return p.detalhes && p.detalhes !== motivo
+          ? `${motivo}: ${p.detalhes}`
+          : motivo;
+      })
+      .join(" · "),
+    tecnico,
+    etapaExecucaoAtrasada: o.etapas_execucao?.some(
+      (e) =>
+        !["concluida", "cancelada"].includes(e.situacao) &&
+        e.prazo &&
+        Date.parse(e.prazo) < +agora,
+    ),
+    etapaExecucao: o.etapas_execucao
+      ?.filter((e) => !["concluida", "cancelada"].includes(e.situacao))
+      .sort((a, b) => a.posicao - b.posicao)[0],
+    iniciais:
+      tecnico === "Sem responsável"
+        ? "—"
+        : tecnico
+            .split(" ")
+            .slice(0, 2)
+            .map((s) => s[0])
+            .join(""),
+    cor: "azul",
+    prazoEntrega,
+    hoje: prazoEntrega.hoje,
+    semPrazo: prazoEntrega.semData,
+    atrasado: prazoEntrega.atrasada,
+    prazo: prazoEntrega.data,
+    entrega: o.entrega_prevista_em,
+  };
+}
+export type VeiculoMapa = ReturnType<typeof prepararVeiculo>;
+
+export function prepararMapa(
+  ordens: OrdemNoMapa[],
+  agora = new Date(),
+  reaproveitar?: WeakMap<OrdemNoMapa, VeiculoMapa>,
+) {
   return ordens
     .filter((o) =>
       ["open", "in_progress", "quality_check", "ready"].includes(o.situacao),
     )
     .map((o) => {
-      const paradas = o.paradas.filter((p) => !p.encerrado_em);
-      const prazoEntrega = classificarEntrega(o.entrega_prevista_em, o.situacao, agora);
-      const tecnico = o.responsavel?.trim() || "Sem responsável";
-      const instanteEntrada = o.recebido_em ? Date.parse(o.recebido_em) : NaN;
-      const entradaValida = Number.isFinite(instanteEntrada);
-      return {
-        tipoServico: o.tipo_servico,
-        id: o.numero,
-        osId: o.id,
-        revisao: o.revisao,
-        situacao: o.situacao,
-        veiculoId: o.veiculo_id,
-        presente: !!o.recebido_em,
-        entrada: entradaValida ? o.recebido_em : null,
-        entradaInstante: entradaValida ? instanteEntrada : null,
-        entradaTexto: entradaValida
-          ? `${formatoEntrada.format(instanteEntrada)} às ${horaEntrada.format(instanteEntrada)}`
-          : "",
-        modelo: o.dados_veiculo.modelo || "Veículo não informado",
-        placa: o.dados_veiculo.placa || "Sem placa",
-        cliente: o.dados_cliente.nome || "Cliente não informado",
-        versao: paradas.length
-          ? "Parada"
-          : (
-              {
-                open: "Recebida",
-                in_progress: "Em execução",
-                quality_check: "Conferência",
-                ready: "Pronta para entrega",
-              } as Record<string, string>
-            )[o.situacao],
-        servico: o.queixa_cliente?.trim() || "",
-        etapa: paradas.length
-          ? "aguardando"
-          : o.situacao === "ready"
-            ? "pronto"
-            : o.situacao === "quality_check"
-              ? "conferencia"
-              : o.situacao === "in_progress"
-                ? "execucao"
-                : "recepcao",
-        motivo: paradas
-          .map((p) => {
-            const motivo = motivosParada[p.motivo] ?? p.motivo;
-            return p.detalhes && p.detalhes !== motivo
-              ? `${motivo}: ${p.detalhes}`
-              : motivo;
-          })
-          .join(" · "),
-        tecnico,
-        etapaExecucaoAtrasada: o.etapas_execucao?.some(
-          (e) =>
-            !["concluida", "cancelada"].includes(e.situacao) &&
-            e.prazo &&
-            Date.parse(e.prazo) < +agora,
-        ),
-        etapaExecucao: o.etapas_execucao
-          ?.filter((e) => !["concluida", "cancelada"].includes(e.situacao))
-          .sort((a, b) => a.posicao - b.posicao)[0],
-        iniciais:
-          tecnico === "Sem responsável"
-            ? "—"
-            : tecnico
-                .split(" ")
-                .slice(0, 2)
-                .map((s) => s[0])
-                .join(""),
-        cor: "azul",
-        prazoEntrega,
-        hoje: prazoEntrega.hoje,
-        semPrazo: prazoEntrega.semData,
-        atrasado: prazoEntrega.atrasada,
-        prazo: prazoEntrega.data,
-        entrega: o.entrega_prevista_em,
-      };
+      const pronto = reaproveitar?.get(o);
+      if (pronto) return pronto;
+      const cartao = prepararVeiculo(o, agora);
+      reaproveitar?.set(o, cartao);
+      return cartao;
     })
     .sort(
       (a, b) =>
@@ -154,7 +167,6 @@ export function prepararMapa(ordens: OrdemNoMapa[], agora = new Date()) {
         a.id - b.id,
     );
 }
-export type VeiculoMapa = ReturnType<typeof prepararMapa>[number];
 
 // Os veículos preparados são imutáveis durante a busca. Reaproveita a normalização
 // entre teclas; uma nova consulta/atualização de prazo produz objetos novos.

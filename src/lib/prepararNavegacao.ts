@@ -3,7 +3,7 @@ import { telas } from "./modulosNavegacao";
 type Modulo = keyof typeof telas;
 const preparados = new Set<string>();
 let arquivosPorTela: Record<string, string[]> | undefined;
-function prepararArquivo(caminho: string) {
+function prepararArquivo(caminho: string, presentes: () => Set<string>) {
   const url = new URL(caminho, location.origin);
   if (url.origin !== location.origin || preparados.has(url.href)) return;
   if (!url.pathname.startsWith(import.meta.env.DEV ? "/src/" : "/assets/")) return;
@@ -17,14 +17,7 @@ function prepararArquivo(caminho: string) {
       )
   )
     return;
-  if (
-    [
-      ...document.querySelectorAll<HTMLLinkElement | HTMLScriptElement>(
-        "link[href],script[src]",
-      ),
-    ].some((e) => ("href" in e ? e.href : e.src) === url.href)
-  )
-    return;
+  if (presentes().has(url.href)) return;
   preparados.add(url.href);
   const link = document.createElement("link");
   link.rel = "prefetch";
@@ -45,11 +38,31 @@ function prepararArquivo(caminho: string) {
       })
       .catch(() => preparados.delete(url.href));
 }
+export function podeAnteciparNavegacao() {
+  const rede = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  return !rede?.saveData && !["2g", "slow-2g"].includes(rede?.effectiveType || "");
+}
 export function prepararModulo(modulo: string) {
-  if (!Object.hasOwn(telas, modulo)) return;
+  if (!Object.hasOwn(telas, modulo) || !podeAnteciparNavegacao()) return;
   const fonte = telas[modulo as Modulo];
+  // Um único levantamento por módulo, em vez de percorrer todos os links
+  // para cada dependência e em cada evento de foco do mesmo botão.
+  let links: Set<string> | undefined;
+  const presentes = () =>
+    (links ??= new Set(
+      Array.from(
+        document.querySelectorAll<HTMLLinkElement | HTMLScriptElement>(
+          "link[href],script[src]",
+        ),
+        (e) => ("href" in e ? e.href : e.src),
+      ),
+    ));
   if (import.meta.env.DEV) {
-    prepararArquivo("/" + fonte);
+    prepararArquivo("/" + fonte, presentes);
     return;
   }
   if (!arquivosPorTela) {
@@ -61,7 +74,8 @@ export function prepararModulo(modulo: string) {
       arquivosPorTela = {};
     }
   }
-  for (const caminho of arquivosPorTela?.[fonte] || []) prepararArquivo(caminho);
+  for (const caminho of arquivosPorTela?.[fonte] || [])
+    prepararArquivo(caminho, presentes);
 }
 export function prepararRota(
   caminho: string,

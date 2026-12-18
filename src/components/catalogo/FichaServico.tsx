@@ -124,7 +124,11 @@ export function FichaServico({
               custos da OS. O preço cobrado do cliente não muda.
             </p>
           </AjudaContextual>
-          <button className="botao-primario" disabled={!podeAlterar(a, "catalog")} onClick={() => editar(i)}>
+          <button
+            className="botao-primario"
+            disabled={!podeAlterar(a, "catalog")}
+            onClick={() => editar(i)}
+          >
             Editar serviço
           </button>
         </div>

@@ -237,7 +237,9 @@ export function DetalhesAtendimento({
       ? [["lucro", "Lucro e custos"]]
       : []),
     ...(acesso.permite("service_media") ? [["fotos", "Fotos antes e depois"]] : []),
-    ...(gerente && acesso.permite("warranty") ? [["qualidade", "Garantia e retrabalho"]] : []),
+    ...(gerente && acesso.permite("warranty")
+      ? [["qualidade", "Garantia e retrabalho"]]
+      : []),
     ["historico", "Histórico"],
     ["tecnica", "Ficha técnica e diagnóstico"],
   ];
@@ -356,20 +358,26 @@ export function DetalhesAtendimento({
             )}
             {aba === "resumo" && (
               <>
-                <ResponsavelDocumento id={a.id} revisao={a.revisao} usuario={a.responsavel_usuario_id} />
+                <ResponsavelDocumento
+                  id={a.id}
+                  revisao={a.revisao}
+                  usuario={a.responsavel_usuario_id}
+                />
                 {(a.situacao !== "orcamento" || a.dados.documento === "ordem") && (
                   <AtalhoDiagnostico
                     documento={a.id}
                     especialidadeOS={a.ficha_especialidade?.especialidade}
                     equipamento={interfaceAtual.assistencia ? d.objeto.nome : ""}
                     sintomas={[
-                      ...new Set([
-                        a.titulo,
-                        a.ficha_especialidade?.campos?.defeito,
-                        a.ficha_especialidade?.campos?.sintoma,
-                        a.ficha_especialidade?.campos?.falha,
-                        a.ficha_especialidade?.campos?.codigo_erro,
-                      ].filter(Boolean)),
+                      ...new Set(
+                        [
+                          a.titulo,
+                          a.ficha_especialidade?.campos?.defeito,
+                          a.ficha_especialidade?.campos?.sintoma,
+                          a.ficha_especialidade?.campos?.falha,
+                          a.ficha_especialidade?.campos?.codigo_erro,
+                        ].filter(Boolean),
+                      ),
                     ].join("\n")}
                   />
                 )}
@@ -445,7 +453,15 @@ export function DetalhesAtendimento({
                         : "Concluir serviço"}
                     </button>
                   )}
-                  <button disabled={ocupado || q.isFetching || !podeAlterar(acesso, "work_orders") || !gerente} onClick={() => editar(a)}>
+                  <button
+                    disabled={
+                      ocupado ||
+                      q.isFetching ||
+                      !podeAlterar(acesso, "work_orders") ||
+                      !gerente
+                    }
+                    onClick={() => editar(a)}
+                  >
                     Editar ficha e dados
                   </button>
                   <button onClick={() => void imprimir("tecnica")}>

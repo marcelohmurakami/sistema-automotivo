@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useAcesso } from "../auth/contexto";
 import { MarcaEmpresa } from "../components/MarcaEmpresa";
+import { MenuDesktop } from "../components/MenuDesktop";
 import { Dialogo } from "../components/Dialogo";
 import { PerfilConta } from "../components/PerfilConta";
 import { AlertasOficina } from "../components/AlertasOficina";
@@ -189,7 +190,7 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
       <a href="#conteudo" className="pular-conteudo">
         Pular para o conteúdo
       </a>
-      <aside className="sidebar-desktop">{menu}</aside>
+      <MenuDesktop>{menu}</MenuDesktop>
       <Dialogo
         aberto={aberto}
         fechar={fechar}
@@ -202,7 +203,7 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
         }
         classe="menu-celular"
       >
-        {menu}
+        {aberto && menu}
       </Dialogo>
       <div className="area-sistema">
         <header className="cabecalho">

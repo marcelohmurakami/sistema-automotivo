@@ -276,6 +276,7 @@ export function Servicos({ tela }: { tela: string }) {
     [clientesPorId],
   );
   function abrir(e: Editor) {
+    Formulario.preparar();
     salvar.reset();
     setEditor(e);
   }

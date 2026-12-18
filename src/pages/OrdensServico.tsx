@@ -388,6 +388,7 @@ export function OrdensServico() {
   }
   function abrirEditor(atual?: OrdemServico) {
     if (!podeEditar) return;
+    FormularioOS.preparar();
     setEdicao(atual);
     setChave(novoId());
     setErro("");

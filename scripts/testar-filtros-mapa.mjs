@@ -31,6 +31,23 @@ const ordens = [
   { ...base, id: "entregue", numero: 7, situacao: "delivered" },
 ];
 const mapa = prepararMapa(ordens, new Date("2026-10-13T15:00:00Z"));
+test("o quadro preserva cartões intactos e refaz os que mudaram na atualização", () => {
+  const agora = new Date("2026-10-13T15:00:00Z");
+  const cache = new WeakMap();
+  const antes = prepararMapa(ordens, agora, cache);
+  const mudancas = ordens.map((o) =>
+    o.id === "executando" ? { ...o, situacao: "ready", revisao: 2 } : o,
+  );
+  const depois = prepararMapa(mudancas, agora, cache);
+  assert.deepEqual(depois, prepararMapa(mudancas, agora));
+  for (const v of depois) {
+    const original = antes.find((o) => o.osId === v.osId);
+    assert.equal(v === original, v.osId !== "executando");
+  }
+  const amanha = prepararMapa(mudancas, new Date("2026-10-14T15:00:00Z"), new WeakMap());
+  assert.equal(depois.find((v) => v.osId === "hoje").atrasado, false);
+  assert.equal(amanha.find((v) => v.osId === "hoje").atrasado, true);
+});
 const ids = (filtro, busca = "") =>
   filtrarVeiculosMapa(mapa, filtro, busca)
     .map((v) => v.osId)

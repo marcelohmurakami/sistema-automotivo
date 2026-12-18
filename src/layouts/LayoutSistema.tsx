@@ -1,6 +1,7 @@
 import { AtalhoAssistente } from "../components/assistente/AtalhoAssistente";
 import { FaixaLembretesFinanceiros } from "../components/financeiro/FaixaLembretesFinanceiros";
 import { MarcaEmpresa } from "../components/MarcaEmpresa";
+import { MenuDesktop } from "../components/MenuDesktop";
 import { podeAlterar } from "../auth/permissoes";
 import { useAcesso } from "../auth/contexto";
 import { podeAcessarCompras, termosBuscaCompras } from "../lib/navegacaoCompras";
@@ -237,11 +238,14 @@ export function LayoutSistema() {
     rota === "/compras"
       ? podeAcessarCompras(acesso.permite, acesso.oficina?.perfil)
       : !recurso || acesso.permite(recurso);
-  const resultadosMenu = opcoesBusca.filter(
-    (n) =>
-      liberado(n.rota, n.recurso) &&
-      normalizarMenu(termosBuscaCompras(n)).includes(normalizarMenu(buscaMenu.trim())),
-  );
+  const termoMenu = normalizarMenu(buscaMenu.trim());
+  const resultadosMenu = termoMenu
+    ? opcoesBusca.filter(
+        (n) =>
+          liberado(n.rota, n.recurso) &&
+          normalizarMenu(termosBuscaCompras(n)).includes(termoMenu),
+      )
+    : [];
   const itemMenu = ({
     rota,
     nome,
@@ -379,14 +383,14 @@ export function LayoutSistema() {
       <a href="#conteudo" className="pular-conteudo">
         Pular para o conteúdo
       </a>
-      <aside className="sidebar-desktop">{sidebar}</aside>
+      <MenuDesktop>{sidebar}</MenuDesktop>
       <Dialogo
         aberto={menuAberto}
         fechar={() => setMenuAberto(false)}
         titulo="Menu da oficina"
         classe="menu-celular"
       >
-        {sidebar}
+        {menuAberto && sidebar}
       </Dialogo>
       <div className="area-sistema">
         <header className="cabecalho">

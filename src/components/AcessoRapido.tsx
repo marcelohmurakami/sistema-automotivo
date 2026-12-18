@@ -15,13 +15,15 @@ export function AcessoRapido() {
   const input = useRef<HTMLInputElement>(null),
     lista = useRef<HTMLDivElement>(null);
   const gerente = a.oficina?.perfil === "owner" || a.oficina?.perfil === "manager";
-  const opcoes = filtrarAtalhos(
-    busca,
-    a.permite,
-    gerente,
-    (recurso) => podeAlterar(a, recurso),
-    a.oficina?.ramo,
-  );
+  const opcoes = aberto
+    ? filtrarAtalhos(
+        busca,
+        a.permite,
+        gerente,
+        (recurso) => podeAlterar(a, recurso),
+        a.oficina?.ramo,
+      )
+    : [];
   const escolhido = Math.min(ativo, Math.max(0, opcoes.length - 1));
   function ir(rota: string) {
     setAberto(false);

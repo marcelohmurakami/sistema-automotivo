@@ -74,9 +74,9 @@ export function EditorItensOS({
   const retomarBusca = useRef(false);
   const listaBusca = useRef<HTMLDivElement>(null);
   const consultaCatalogo = useCatalogoBusca(
-    busca,
+    acesso.demo || somenteLocal ? "" : busca,
     "",
-    !somenteLocal && (!simplificado || !!busca.trim()),
+    !acesso.demo && !somenteLocal && (!simplificado || !!busca.trim()),
   );
   const buscaRef = useRef<HTMLInputElement>(null);
   const [adicionado, setAdicionado] = useState("");

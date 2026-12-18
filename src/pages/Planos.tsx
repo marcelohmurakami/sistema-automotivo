@@ -137,7 +137,17 @@ export function Planos() {
                   : "Tudo do Intermediário, mais site integrado e diagnóstico com IA."}
             </p>
             <ul>
-              {recursosPorPlano[plano].filter(recurso => plano === "basic" || !(recursosPorPlano[plano === "complete" ? "intermediate" : "basic"] as string[]).includes(recurso)).map((recurso) => (
+              {recursosPorPlano[plano]
+                .filter(
+                  (recurso) =>
+                    plano === "basic" ||
+                    !(
+                      recursosPorPlano[
+                        plano === "complete" ? "intermediate" : "basic"
+                      ] as string[]
+                    ).includes(recurso),
+                )
+                .map((recurso) => (
                   <li key={recurso}>
                     <Check size={16} />
                     {(servicos && descricoesServicos[recurso]) || descricoes[recurso]}
@@ -152,7 +162,8 @@ export function Planos() {
       <div className="nota-seguranca">
         <LockKeyhole size={18} />
         <p>
-          Os recursos disponíveis seguem o plano contratado e as permissões do seu acesso.
+          Os recursos disponíveis seguem o plano contratado e as permissões do seu
+          acesso.
         </p>
       </div>
     </>

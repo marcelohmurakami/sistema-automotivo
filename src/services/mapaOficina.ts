@@ -53,9 +53,14 @@ export async function consultarMapaOficina(
   const ordens: OrdemNoMapa[] = [];
   let cursor: string | undefined;
   for (;;) {
-    const pagina = await rpc<OrdemNoMapa[]>("consultar_mapa_acesso", {
-      p_oficina: oficina, p_apos: cursor || null,
-    }, signal);
+    const pagina = await rpc<OrdemNoMapa[]>(
+      "consultar_mapa_acesso",
+      {
+        p_oficina: oficina,
+        p_apos: cursor || null,
+      },
+      signal,
+    );
     ordens.push(...pagina);
     if (pagina.length < 200) return ordens;
     cursor = pagina[pagina.length - 1].id;

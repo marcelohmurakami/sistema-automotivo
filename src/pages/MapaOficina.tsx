@@ -489,9 +489,15 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
     refetchInterval: 30000,
     refetchOnWindowFocus: "always",
   });
+  // O React Query mantém a referência de cada ordem inalterada. A troca do
+  // relógio descarta o índice, para recalcular inclusive os prazos relativos.
+  const prepararCartoes = useMemo(() => {
+    const cache = new WeakMap<OrdemNoMapa, Veiculo>();
+    return (ordens: OrdemNoMapa[]) => prepararMapa(ordens, agora, cache);
+  }, [agora]);
   const veiculos = useMemo(
-    () => prepararMapa(consulta.data ?? [], agora),
-    [consulta.data, agora],
+    () => prepararCartoes(consulta.data ?? []),
+    [consulta.data, prepararCartoes],
   );
   const abrirVeiculo = useCallback(
     (v: Veiculo) => navegar("/ordens-servico?os=" + v.osId),

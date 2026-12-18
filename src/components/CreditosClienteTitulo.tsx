@@ -22,7 +22,8 @@ export function CreditosClienteTitulo({ titulo }: { titulo: TituloFinanceiro | n
         p_oficina: a.oficina!.id,
         p_titulo: titulo!.id,
       }),
-    enabled: a.permite("customer_accounts") && !a.demo && !!titulo?.credito_cliente_centavos,
+    enabled:
+      a.permite("customer_accounts") && !a.demo && !!titulo?.credito_cliente_centavos,
   });
   if (!a.permite("customer_accounts") || !titulo?.credito_cliente_centavos) return null;
   return (

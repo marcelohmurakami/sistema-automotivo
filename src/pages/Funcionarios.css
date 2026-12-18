@@ -702,7 +702,9 @@
 }
 @media (max-width: 520px) {
   .estrutura-sistema .dialogo.dialogo-func-form:not(.menu-celular) .dialogo-cabecalho,
-  .estrutura-sistema .dialogo.dialogo-func-gestao:not(.menu-celular) .dialogo-cabecalho {
+  .estrutura-sistema
+    .dialogo.dialogo-func-gestao:not(.menu-celular)
+    .dialogo-cabecalho {
     padding: 16px;
   }
   .func-corpo input:not([type="checkbox"]),

@@ -54,7 +54,13 @@ export function LayoutPorRamo() {
     ? a.oficina?.perfil !== "owner"
     : local.pathname === "/configuracoes" &&
       (a.oficina?.perfil === "staff" || a.oficina?.modulos?.administracao === "nenhum");
-  if (restrito) return <section className="estado-acesso"><h1>Acesso restrito</h1><p>Fale com o proprietário para alterar as permissões.</p></section>;
+  if (restrito)
+    return (
+      <section className="estado-acesso">
+        <h1>Acesso restrito</h1>
+        <p>Fale com o proprietário para alterar as permissões.</p>
+      </section>
+    );
   const layout =
     !a.oficina?.ramo || a.oficina.ramo === "automotivo" ? (
       <LayoutSistema />
@@ -63,7 +69,11 @@ export function LayoutPorRamo() {
     );
   return (
     <ProvedorLembretesFinanceiros key={`${a.demo}:${a.usuario}:${a.oficina?.id}`}>
-      {recurso ? <RecursoProtegido recurso={recurso}>{layout}</RecursoProtegido> : layout}
+      {recurso ? (
+        <RecursoProtegido recurso={recurso}>{layout}</RecursoProtegido>
+      ) : (
+        layout
+      )}
     </ProvedorLembretesFinanceiros>
   );
 }

@@ -59,7 +59,9 @@ export function FormularioOS({
   const [itemEmEdicao, setItemEmEdicao] = useState(false);
   const [servicoPronto, setServicoPronto] = useState(false);
   const [dataServico, setDataServico] = useState(() => dataServicoDoCampo(anterior));
-  const [relatoRapido, setRelatoRapido] = useState<string | null>(previa?.observacao || null);
+  const [relatoRapido, setRelatoRapido] = useState<string | null>(
+    previa?.observacao || null,
+  );
   const [erroEntrega, setErroEntrega] = useState("");
   const [cliente, setCliente] = useState(
     anterior && !anterior.cliente_id

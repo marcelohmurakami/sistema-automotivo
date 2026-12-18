@@ -155,47 +155,49 @@ export function FichaCliente({
           fechar={() => setContaAberta(false)}
         />
       )}
-      {acesso.permite("customer_accounts") && <section className="ficha-cliente-resumo" aria-label="Resumo do cliente">
-        <div
-          className="ficha-cliente-indicadores"
-          aria-label="Resumo dos atendimentos do cliente"
-        >
-          <div>
-            <span>Total em serviços</span>
-            <strong>{dinheiro(resumo.total_servicos_centavos)}</strong>
-            <small>Atendimentos concluídos</small>
+      {acesso.permite("customer_accounts") && (
+        <section className="ficha-cliente-resumo" aria-label="Resumo do cliente">
+          <div
+            className="ficha-cliente-indicadores"
+            aria-label="Resumo dos atendimentos do cliente"
+          >
+            <div>
+              <span>Total em serviços</span>
+              <strong>{dinheiro(resumo.total_servicos_centavos)}</strong>
+              <small>Atendimentos concluídos</small>
+            </div>
+            <div>
+              <span>Ticket médio</span>
+              <strong>
+                {resumo.ticket_medio_centavos === null
+                  ? "—"
+                  : dinheiro(resumo.ticket_medio_centavos)}
+              </strong>
+              <small>Valor médio por atendimento</small>
+            </div>
+            <div>
+              <span>Atendimentos concluídos</span>
+              <strong>{resumo.atendimentos_concluidos}</strong>
+              <small>
+                {resumo.em_andamento
+                  ? `${resumo.em_andamento} em andamento`
+                  : "Nenhum em andamento"}
+              </small>
+            </div>
           </div>
-          <div>
-            <span>Ticket médio</span>
-            <strong>
-              {resumo.ticket_medio_centavos === null
-                ? "—"
-                : dinheiro(resumo.ticket_medio_centavos)}
-            </strong>
-            <small>Valor médio por atendimento</small>
-          </div>
-          <div>
-            <span>Atendimentos concluídos</span>
-            <strong>{resumo.atendimentos_concluidos}</strong>
-            <small>
-              {resumo.em_andamento
-                ? `${resumo.em_andamento} em andamento`
-                : "Nenhum em andamento"}
-            </small>
-          </div>
-        </div>
-        <AjudaContextual titulo="Como os totais são calculados">
-          <p>
-            {!automotivo
-              ? "Atendimentos concluídos"
-              : recursos.ordens
-                ? "OS entregues e notinhas emitidas"
-                : "Notinhas emitidas"}
-            , incluindo peças e descontos. O total dividido pelos atendimentos
-            concluídos é o ticket médio. Cancelados ficam fora da conta.
-          </p>
-        </AjudaContextual>
-      </section>}
+          <AjudaContextual titulo="Como os totais são calculados">
+            <p>
+              {!automotivo
+                ? "Atendimentos concluídos"
+                : recursos.ordens
+                  ? "OS entregues e notinhas emitidas"
+                  : "Notinhas emitidas"}
+              , incluindo peças e descontos. O total dividido pelos atendimentos
+              concluídos é o ticket médio. Cancelados ficam fora da conta.
+            </p>
+          </AjudaContextual>
+        </section>
+      )}
       {acesso.permite("finance") && <LucroCliente id={id} />}
       {acesso.permite("customer_accounts") && financeiro && (
         <section

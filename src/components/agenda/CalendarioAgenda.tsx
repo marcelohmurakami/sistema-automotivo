@@ -26,7 +26,7 @@ export type ItemCalendario = VisitaPlanejada & {
   servico?: string;
   recurso: string;
   recursoNome?: string;
-  profissional?: {cor_agenda?:string;nome?:string};
+  profissional?: { cor_agenda?: string; nome?: string };
   detalhes?: string[];
 };
 export type RecursoCalendario = { id: string; nome: string; ativo?: boolean };
@@ -119,7 +119,10 @@ export function CalendarioAgenda({
     const porId = new Map(recursosDisponiveis.map((r) => [r.id, r]));
     for (const x of agenda)
       if (x.recurso && !porId.has(x.recurso))
-        porId.set(x.recurso, { id: x.recurso, nome: x.profissional?.nome || x.recursoNome || x.recurso });
+        porId.set(x.recurso, {
+          id: x.recurso,
+          nome: x.profissional?.nome || x.recursoNome || x.recurso,
+        });
     return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   }, [recursosDisponiveis, agenda]);
   const nomesRecursos = useMemo(
@@ -178,7 +181,11 @@ export function CalendarioAgenda({
         type="button"
         key={x.id}
         className={`cal-oficina-evento cal-oficina-evento--${x.situacao}`}
-        style={/^#[0-9a-f]{6}$/i.test(x.profissional?.cor_agenda??'')?{borderLeftColor:x.profissional!.cor_agenda,borderLeftWidth:4}:undefined}
+        style={
+          /^#[0-9a-f]{6}$/i.test(x.profissional?.cor_agenda ?? "")
+            ? { borderLeftColor: x.profissional!.cor_agenda, borderLeftWidth: 4 }
+            : undefined
+        }
         onClick={() => abrir(x.id)}
         aria-label={`${horaAgenda(x.inicio, fusoHorario)} · ${x.cliente} · ${x.identificacao || x.servico || "Atendimento"} · ${situacoes[x.situacao] || x.situacao}`}
       >

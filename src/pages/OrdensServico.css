@@ -4,10 +4,9 @@
 }
 
 .com-pagamentos .linha-ordem-servico {
-  grid-template-columns: minmax(58px, max-content) minmax(
-      0,
-      1fr
-    ) 110px 140px 112px minmax(104px, max-content) 18px;
+  grid-template-columns:
+    minmax(58px, max-content) minmax(0, 1fr)
+    110px 140px 112px minmax(104px, max-content) 18px;
   grid-template-areas: "numero identificacao situacao entrega pagamento total seta";
 }
 .com-pagamentos .os-lista-numero {
@@ -95,10 +94,9 @@
 }
 @media (max-width: 1350px) {
   .com-pagamentos .linha-ordem-servico {
-    grid-template-columns: max-content minmax(0, 1fr) 110px minmax(
-        104px,
-        max-content
-      ) 18px;
+    grid-template-columns:
+      max-content minmax(0, 1fr) 110px minmax(104px, max-content)
+      18px;
     grid-template-areas: "numero identificacao situacao total seta" ". entrega pagamento pagamento .";
   }
 }

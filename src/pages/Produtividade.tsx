@@ -301,7 +301,22 @@ export function Produtividade() {
                               }
                             />
                           </label>
-                          <ProfissionalAgendamento automotivo recurso={recursoVisita} alterarRecurso={setRecursoVisita} inicial={agenda?.profissional} escolherServico={s=>{setServicoVisita(s.descricao);if(s.duracao_minutos&&inicioVisita)setFimVisita(new Date(Date.parse(inicioVisita)+s.duracao_minutos*60000).toISOString());}}/>
+                          <ProfissionalAgendamento
+                            automotivo
+                            recurso={recursoVisita}
+                            alterarRecurso={setRecursoVisita}
+                            inicial={agenda?.profissional}
+                            escolherServico={(s) => {
+                              setServicoVisita(s.descricao);
+                              if (s.duracao_minutos && inicioVisita)
+                                setFimVisita(
+                                  new Date(
+                                    Date.parse(inicioVisita) +
+                                      s.duracao_minutos * 60000,
+                                  ).toISOString(),
+                                );
+                            }}
+                          />
                           <label>
                             Serviço
                             <input
@@ -310,7 +325,7 @@ export function Produtividade() {
                               minLength={2}
                               maxLength={500}
                               value={servicoVisita}
-                              onChange={e=>setServicoVisita(e.target.value)}
+                              onChange={(e) => setServicoVisita(e.target.value)}
                             />
                           </label>
                           <label>
