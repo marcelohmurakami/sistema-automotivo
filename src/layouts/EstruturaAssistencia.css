@@ -116,44 +116,12 @@
   font-size: 13px;
   margin-top: 3px;
 }
-.assistencia-sistema .servicos-indicadores,
 .assistencia-sistema .subsetor-atalhos {
   margin: 0 0 14px;
   gap: 10px;
 }
-.assistencia-sistema .servicos-indicadores a {
-  padding: 14px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  background: var(--ui-painel);
-  border: 1px solid var(--ui-borda);
-  border-radius: 12px;
-}
-.assistencia-sistema .servicos-indicadores a:hover,
 .assistencia-sistema .subsetor-atalho:hover {
   border-color: var(--ui-acento);
-}
-.assistencia-sistema .servicos-indicadores a > svg {
-  width: 36px;
-  height: 36px;
-  padding: 8px;
-  background: var(--ui-hover);
-  color: var(--ui-sucesso);
-  border-radius: 10px;
-}
-.assistencia-sistema .servicos-indicadores a > strong {
-  grid-column: 3;
-  grid-row: 1;
-  font-size: 24px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.assistencia-sistema .servicos-indicadores a > span {
-  opacity: 1;
-  font-size: 13px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
 }
 .assistencia-sistema .servicos-pagina .subsetor-atalho {
   min-width: 0;
@@ -173,11 +141,6 @@
   background: var(--ui-ativo);
   color: var(--ui-texto);
   border-color: var(--ui-acento);
-}
-@media (max-width: 1100px) {
-  .assistencia-sistema .servicos-indicadores {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 700px) {
   .assistencia-sistema .servicos-pagina .servicos-titulo {
@@ -212,22 +175,6 @@
   .filtros-atendimentos label:first-child {
     grid-column: 1 / -1;
   }
-  .assistencia-sistema .servicos-indicadores {
-    gap: 8px;
-  }
-  .assistencia-sistema .servicos-indicadores a {
-    gap: 6px;
-    padding: 10px;
-  }
-  .assistencia-sistema .servicos-indicadores a > strong {
-    font-size: 19px;
-  }
-  .assistencia-sistema .servicos-indicadores a > svg {
-    width: 24px;
-    height: 28px;
-    padding: 3px;
-  }
-  .assistencia-sistema .servicos-indicadores a > span,
   .assistencia-sistema .subsetor-atalho span {
     font-size: 12px;
     line-height: 1.3;
@@ -246,16 +193,5 @@
   }
   .assistencia-sistema .subsetor-atalho:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-  }
-}
-@media (max-width: 370px) {
-  .assistencia-sistema .servicos-indicadores a {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .assistencia-sistema .servicos-indicadores a > svg {
-    display: none;
-  }
-  .assistencia-sistema .servicos-indicadores a > strong {
-    grid-column: 2;
   }
 }

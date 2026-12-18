@@ -1,0 +1,438 @@
+/* O painel tem duas partes. O desenho ocupa só o espaço livre entre o título e a ação. */
+.capa-operacao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 1.2fr) minmax(max-content, 0.65fr);
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  min-height: 96px;
+  margin: 0 0 14px;
+  padding: 0 clamp(18px, 2vw, 32px);
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--fundo-marca);
+  color: #fff;
+}
+.capa-operacao::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle, #b0ebd436 0.85px, transparent 1px) center / 13px 13px,
+    repeating-linear-gradient(116deg, transparent 0 41px, #bde8cc0d 41px 42px);
+  mask-image: linear-gradient(
+    90deg,
+    transparent 8%,
+    black 43%,
+    black 80%,
+    transparent 105%
+  );
+}
+.capa-operacao::after {
+  content: "";
+  grid-area: 1 / 2;
+  align-self: stretch;
+  background: var(--desenho) no-repeat center / contain;
+  pointer-events: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .capa-operacao::after {
+    transition: transform 0.28s ease-out;
+  }
+  .capa-operacao:has(> button:enabled:hover)::after {
+    transform: translateX(6px);
+  }
+}
+.capa-texto {
+  padding-block: 18px;
+  min-width: 0;
+}
+.capa-contexto {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #cfe8da;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.capa-contexto::before {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 11px;
+  transform: skew(-24deg);
+  margin-left: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--lima) 0 35%,
+    transparent 35% 50%,
+    #dcff968a 50% 72%,
+    transparent 72% 85%,
+    #dcff964d 85%
+  );
+}
+.estrutura-sistema .capa-operacao h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.1vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #f7fffa;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.estrutura-sistema .capa-operacao > .botao-primario {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: var(--lima);
+  color: #152d21;
+  border: 1px solid #edffb966;
+  box-shadow: 0 3px 10px #051f193b;
+  font-weight: 800;
+}
+.estrutura-sistema .capa-operacao > .botao-primario:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.estrutura-sistema .capa-operacao > .botao-primario:hover:not(:disabled) {
+  background: #e3ff98;
+}
+.capa-operacao:has(+ .resumo-operacao) {
+  border-radius: 17px 17px 0 0;
+  margin-bottom: 0;
+}
+.estrutura-sistema .resumo-operacao {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--ui-borda);
+  border-radius: 15px;
+  gap: 0;
+  padding: 5px;
+  background: var(--ui-painel);
+  box-shadow: 0 3px 9px #192b2307;
+  margin: 0 0 14px;
+}
+.estrutura-sistema .capa-operacao + .resumo-operacao {
+  border-radius: 0 0 17px 17px;
+  border-top: 0;
+}
+.estrutura-sistema .resumo-operacao:has(> :last-child:nth-child(2)) {
+  grid-template-columns: 1fr 1fr;
+}
+.resumo-operacao > :is(a, button) {
+  --tinta: var(--ui-sucesso);
+  position: relative;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px clamp(12px, 1.3vw, 25px);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  text-align: left;
+  align-items: center;
+  gap: 11px;
+  color: var(--ui-texto);
+  text-decoration: none;
+}
+.resumo-operacao > :is(a, button):not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 19%;
+  bottom: 19%;
+  left: 0;
+  border-left: 1px solid var(--ui-borda);
+}
+.resumo-operacao > :is(a, button):hover {
+  background: var(--ui-hover);
+}
+.resumo-operacao > button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tinta) 9%, var(--ui-painel));
+  box-shadow: inset 0 0 0 1.5px var(--tinta);
+}
+.resumo-operacao > :is(a, button):focus-visible {
+  outline: 2px solid var(--ui-acento);
+  outline-offset: -2px;
+}
+.resumo-operacao > :is(a, button) > strong {
+  font-size: 25px;
+  grid-row: 1;
+  grid-column: 2;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.resumo-operacao > :is(a, button) > span:not(.mapa-resumo-icone) {
+  font-size: 13px;
+  line-height: 1.25;
+  grid-area: 1 / 3;
+  font-weight: 650;
+  max-width: 18ch;
+  color: var(--ui-suave);
+  opacity: 1;
+  overflow-wrap: anywhere;
+}
+.resumo-operacao > :is(a, button) > :is(svg, .mapa-resumo-icone) {
+  grid-area: 1 / 1;
+  color: var(--tinta);
+  background: color-mix(in srgb, var(--tinta) 10%, transparent);
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.resumo-operacao .mapa-resumo-icone {
+  display: grid;
+  place-items: center;
+}
+.resumo-operacao > a > svg {
+  padding: 8px;
+}
+.resumo-operacao > button[data-tom="neutro"] {
+  --tinta: var(--ui-suave);
+}
+.resumo-operacao > button[data-tom="urgente"] {
+  --tinta: var(--ui-perigo);
+}
+.resumo-operacao > button[data-tom="urgente"] > strong {
+  color: var(--tinta);
+}
+.resumo-operacao > button[data-tom="andamento"],
+.resumo-operacao > a:nth-child(2) {
+  --tinta: var(--ui-info);
+}
+.resumo-operacao > a:nth-child(3) {
+  --tinta: var(--ui-atencao);
+}
+@media (max-width: 1160px) {
+  .capa-operacao {
+    grid-template-columns: 1.1fr 1fr auto;
+  }
+  .resumo-operacao > :is(a, button) {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 880px), (min-width: 1021px) and (max-width: 1100px) {
+  .estrutura-sistema .resumo-operacao {
+    grid-template-columns: 1fr 1fr;
+  }
+  .resumo-operacao > :is(a, button):nth-child(odd)::before {
+    content: none;
+  }
+  .resumo-operacao > :is(a, button) > span:not(.mapa-resumo-icone) {
+    max-width: none;
+  }
+  .capa-operacao {
+    grid-template-columns: 1fr 0.85fr auto;
+  }
+  .capa-contexto {
+    letter-spacing: 0.045em;
+  }
+}
+@media (max-width: 680px) {
+  .capa-operacao {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    padding: 12px 14px;
+    column-gap: 4px;
+    row-gap: 9px;
+    min-height: 0;
+  }
+  .capa-operacao::after {
+    grid-row: 1 / 3;
+    margin-inline: -12px -14px;
+  }
+  .capa-texto {
+    padding: 0;
+  }
+  .capa-contexto {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+  .capa-operacao[data-ramo="automotivo"] .capa-contexto {
+    display: none;
+  }
+  .estrutura-sistema .capa-operacao h1 {
+    font-size: clamp(18px, 5vw, 22px);
+  }
+  .estrutura-sistema .capa-operacao > .botao-primario {
+    grid-area: 2 / 1;
+    justify-self: start;
+    max-width: 100%;
+    width: auto;
+    padding: 7px 13px;
+    font-size: 13px;
+    line-height: 1.2;
+    gap: 5px;
+  }
+  .estrutura-sistema .resumo-operacao {
+    padding: 3px;
+    margin-bottom: 10px;
+  }
+  .resumo-operacao > :is(a, button) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 7px 9px;
+    min-height: 46px;
+    gap: 7px;
+  }
+  .resumo-operacao > :is(a, button) > strong {
+    grid-column: 3;
+    font-size: 19px;
+  }
+  .resumo-operacao > :is(a, button) > span:not(.mapa-resumo-icone) {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .resumo-operacao > :is(a, button) > :is(svg, .mapa-resumo-icone) {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+  }
+  .estrutura-sistema .resumo-operacao > a > svg {
+    padding: 5px;
+  }
+  .resumo-operacao .mapa-resumo-icone svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 380px) {
+  .resumo-operacao > :is(a, button) {
+    padding-inline: 7px;
+    gap: 5px;
+  }
+  .resumo-operacao > :is(a, button) > span:not(.mapa-resumo-icone) {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 350px) {
+  .resumo-operacao > :is(a, button) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .resumo-operacao > :is(a, button) > :is(svg, .mapa-resumo-icone) {
+    display: none;
+  }
+  .resumo-operacao > :is(a, button) > span:not(.mapa-resumo-icone) {
+    grid-column: 1;
+  }
+  .resumo-operacao > :is(a, button) > strong {
+    grid-column: 2;
+  }
+}
+
+/* O prazo sinaliza urgência. A cor de cada cabeçalho identifica a etapa. */
+.estrutura-sistema .mapa-real .coluna-etapa,
+.estrutura-sistema .assistencia-painel .assistencia-coluna {
+  border: 1px solid var(--ui-borda);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--etapa-cor, #769b93) 5%, var(--ui-fundo));
+}
+.estrutura-sistema .assistencia-coluna.etapa-recebidos {
+  --etapa-cor: #849cba;
+}
+.estrutura-sistema .assistencia-coluna.etapa-aprovados {
+  --etapa-cor: #a394d2;
+}
+.estrutura-sistema .assistencia-coluna.etapa-producao {
+  --etapa-cor: #499dbd;
+}
+.estrutura-sistema .assistencia-coluna.etapa-parados {
+  --etapa-cor: #d88d36;
+}
+.estrutura-sistema .assistencia-coluna.etapa-prontos {
+  --etapa-cor: #75ad52;
+}
+.estrutura-sistema .mapa-real .coluna-cabecalho {
+  background: color-mix(in srgb, var(--etapa-cor) 11%, var(--ui-fundo));
+  border: 0;
+  margin: 0;
+}
+.estrutura-sistema .mapa-real .coluna-cabecalho .mapa-icone-etapa {
+  color: color-mix(in srgb, var(--etapa-cor) 72%, var(--ui-texto));
+}
+.estrutura-sistema .mapa-real .coluna-cabecalho h3,
+.estrutura-sistema .assistencia-coluna h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.estrutura-sistema .assistencia-coluna h2::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--etapa-cor, #769b93);
+}
+.estrutura-sistema .mapa-real .coluna-cabecalho .quantidade-etapa,
+.estrutura-sistema .assistencia-coluna > header > span {
+  background: var(--ui-painel);
+  color: var(--ui-texto);
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.estrutura-sistema .mapa-real .cartao-veiculo[data-prazo],
+.estrutura-sistema .assistencia-painel .assistencia-reparo {
+  border: 1px solid var(--ui-borda);
+  border-radius: 11px;
+  box-shadow: 0 2px 5px #11282409;
+}
+.estrutura-sistema .mapa-real .cartao-veiculo[data-prazo="atrasada"] {
+  border-color: color-mix(in srgb, var(--entrega-borda) 56%, var(--ui-borda));
+}
+.estrutura-sistema .mapa-real .cartao-veiculo .cartao-rodape .entrega-indicador {
+  border: 0;
+  min-height: 44px;
+  padding: 8px 9px;
+  border-radius: 9px;
+}
+.estrutura-sistema .mapa-real .cartao-veiculo .cartao-rodape .entrega-indicador strong {
+  font-size: 12px;
+}
+.estrutura-sistema .mapa-real .cartao-veiculo .cartao-modelo h3 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.estrutura-sistema .mapa-real .cartao-veiculo .tipo-servico-selo {
+  border-radius: 12px;
+  border: 1px solid var(--ui-borda);
+  background: var(--ui-fundo);
+}
+.estrutura-sistema
+  .mapa-real
+  .cartao-veiculo
+  .mapa-movimentacao
+  .mapa-avancar:not(:disabled) {
+  font-weight: 750;
+  border-radius: 9px;
+}
+@media (hover: hover) {
+  .estrutura-sistema .mapa-real .cartao-veiculo:has(.mapa-abrir-os:hover),
+  .estrutura-sistema
+    .assistencia-painel
+    .assistencia-reparo:has(.assistencia-reparo-abrir:hover) {
+    border-color: var(--etapa-cor, var(--ui-acento));
+    box-shadow: 0 3px 10px #11282414;
+  }
+}
+@container (min-width:1010px) and (max-width:1260px) {
+  .estrutura-sistema .mapa-real .coluna-cabecalho h3::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--etapa-cor);
+  }
+}

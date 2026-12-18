@@ -1,3 +1,4 @@
+import { CabecalhoPainel } from "../components/painel/CabecalhoPainel";
 import { podeAlterar } from "../auth/permissoes";
 import { IconeTipoServico } from "../components/TipoServico";
 import { BuscaOperacao } from "../components/BuscaOperacao";
@@ -597,10 +598,10 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
   ];
   return (
     <div className={`mapa-real${veiculos.length > 80 ? " mapa-volumoso" : ""}`}>
-      <div className="titulo-pagina titulo-operacao">
-        <div>
-          <h1>Mapa da oficina</h1>
-        </div>
+      {acesso.demo && (
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
+      )}
+      <CabecalhoPainel ramo="automotivo" titulo="Mapa da oficina" agora={agora}>
         <button
           className="botao-primario"
           aria-label="Nova ordem de serviço"
@@ -611,10 +612,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
         >
           <Plus size={18} /> Nova OS
         </button>
-      </div>
-      {acesso.demo && (
-        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
-      )}
+      </CabecalhoPainel>
       {consulta.isError && (
         <p role="alert" className="erro-formulario">
           {erroPublico(consulta.error)}{" "}
@@ -629,7 +627,10 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
       )}
       {consulta.data && (
         <>
-          <section className="mapa-visao-rapida" aria-label="Resumo da oficina">
+          <section
+            className="mapa-visao-rapida resumo-operacao"
+            aria-label="Resumo da oficina"
+          >
             {resumos.map((item) => (
               <button
                 key={item.filtro}

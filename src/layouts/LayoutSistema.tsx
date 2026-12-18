@@ -379,7 +379,7 @@ export function LayoutSistema() {
     </>
   );
   return (
-    <div className="estrutura-sistema">
+    <div className="estrutura-sistema" data-modulo={local.pathname.split("/")[1]}>
       <a href="#conteudo" className="pular-conteudo">
         Pular para o conteúdo
       </a>

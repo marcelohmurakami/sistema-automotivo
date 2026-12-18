@@ -1,0 +1,808 @@
+/* Só a interface do Pátio. Não altera o papel, o PDF ou a marca dos sites dos clientes. */
+@media screen {
+  .estrutura-sistema,
+  .offline-unificado,
+  .tela-acesso,
+  .estado-acesso {
+    --desenho: url("./components/painel/oficina.svg");
+    --luz: #33775d;
+    --fundo-marca:
+      radial-gradient(ellipse 42% 192% at 55% 108%, var(--luz), transparent),
+      linear-gradient(115deg, #102522, #163932 52%, #102b29);
+    --trama:
+      radial-gradient(circle, #bcf6dc20 0.85px, transparent 1px) center / 13px 13px,
+      repeating-linear-gradient(116deg, transparent 0 41px, #bde8cc0d 41px 42px);
+    --tracos: linear-gradient(
+      90deg,
+      var(--lima) 0 34%,
+      transparent 34% 48%,
+      #dafa8da8 48% 70%,
+      transparent 70% 83%,
+      #dafa8d75 83%
+    );
+  }
+  .estrutura-sistema[data-ramo="assistencia_tecnica"] {
+    --desenho: url("./components/painel/assistencia.svg");
+    --luz: #176b6a;
+  }
+  .estrutura-sistema[data-ramo="manutencao_campo"] {
+    --desenho: url("./components/painel/manutencao.svg");
+    --luz: #275e6c;
+  }
+  .estrutura-sistema[data-ramo="limpeza"] {
+    --desenho: url("./components/painel/limpeza.svg");
+    --luz: #20605c;
+  }
+
+  .estrutura-sistema:is(
+    [data-modulo="relatorios"],
+    [data-modulo="financeiro"],
+    [data-modulo="comissoes"],
+    [data-modulo="contas"]
+  ) {
+    --desenho: url("./components/painel/movimento.svg");
+  }
+  .estrutura-sistema:is(
+    [data-modulo="produtividade"],
+    [data-modulo="agenda"],
+    [data-modulo="oportunidades"]
+  ) {
+    --desenho: url("./components/painel/agenda.svg");
+  }
+  .estrutura-sistema:is(
+    [data-modulo="estoque"],
+    [data-modulo="localizacao"],
+    [data-modulo="compras"],
+    [data-modulo="suprimentos"],
+    [data-modulo="fornecedores"]
+  ) {
+    --desenho: url("./components/painel/estoque.svg");
+  }
+  .estrutura-sistema:is(
+    [data-modulo="clientes"],
+    [data-modulo="funcionarios"],
+    [data-modulo="equipe"]
+  ) {
+    --desenho: url("./components/painel/pessoas.svg");
+  }
+  .offline-unificado,
+  .estrutura-sistema:is(
+    [data-modulo="documentos"],
+    [data-modulo="laudos"],
+    [data-modulo="historico"],
+    [data-modulo="historico-importado"],
+    [data-modulo="notinhas"],
+    [data-modulo="garantias"],
+    [data-modulo="contratos"]
+  ) {
+    --desenho: url("./components/painel/documentos.svg");
+  }
+  .estrutura-sistema:is(
+    [data-modulo="configuracoes"],
+    [data-modulo="dados-seguranca"],
+    [data-modulo="meu-site"],
+    [data-modulo="planos"],
+    [data-modulo="comecar"]
+  ) {
+    --desenho: url("./components/painel/ajustes.svg");
+  }
+
+  /* Cada página conserva a sua estrutura e as ações da sua área. */
+  .estrutura-sistema
+    .conteudo-pagina
+    :is(
+      .titulo-pagina,
+      .servicos-titulo,
+      .agil-cabecalho,
+      .func-cabecalho,
+      .central-compras-cabecalho,
+      .central-comissoes-topo,
+      .laudos-topo,
+      .rel-cabecalho,
+      .rs-cabecalho,
+      .loc-cabecalho,
+      .fin-hist-cabecalho,
+      .qa-servicos-titulo,
+      .qserv-cabecalho,
+      .contas-clientes > header,
+      .conta-cabecalho,
+      .docs-capa,
+      .plano-cabecalho,
+      .qa-cabecalho,
+      .eq-secao > header
+    ):has(> h1, > div > h1):not(dialog *),
+  .offline-unificado .offline-cabecalho {
+    background: var(--trama), var(--fundo-marca);
+    color: #f7fffa;
+    border: none;
+    border-radius: 16px;
+    padding: 14px clamp(16px, 1.6vw, 28px);
+    min-height: 72px;
+    gap: 12px;
+    align-items: center;
+    box-shadow: 0 3px 9px #1028200b;
+    & > * {
+      min-width: 0;
+    }
+    & h1 {
+      color: #f8fffc;
+      font-size: clamp(22px, 2vw, 28px);
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+      margin: 0;
+      position: relative;
+      padding-left: 0.95em;
+    }
+    & h1::before {
+      content: "";
+      position: absolute;
+      left: 0.08em;
+      top: 0.27em;
+      width: 0.55em;
+      height: 0.67em;
+      background: var(--tracos);
+      transform: skew(-21deg);
+    }
+    & .offline-conexao {
+      color: #ecffcd;
+      font-weight: 700;
+      background: #112c26;
+      border: 1px solid #b1d77869;
+      padding: 7px 12px;
+      border-radius: 20px;
+    }
+    & .offline-conexao.sem-rede {
+      color: #ffe0a2;
+      border-color: #ffcc6a70;
+    }
+    & h1 .contagem-total:empty {
+      display: none;
+    }
+    & h1 > span:not(.contagem-total) {
+      color: inherit;
+    }
+    & h1 .contagem-total {
+      color: #edffb9;
+      border: 1px solid #d3fa8938;
+      background: #daff8521;
+      font-size: 12px;
+    }
+    & :is(p, .catalogo-resumo, .sobretitulo, .offline-voltar) {
+      color: #d1e7df;
+      opacity: 1;
+      line-height: 1.4;
+    }
+    & p {
+      margin: 5px 0 0;
+      font-size: 13px;
+    }
+    & :is(.catalogo-resumo, p) strong {
+      color: #fff;
+    }
+    & :is(a, button):not(.botao-primario, .botao-secundario, .botao-icone) {
+      color: #efffea;
+    }
+    & :is(.botao-secundario, .botao-icone) {
+      background: #173b33;
+      border: 1px solid #d1efdd55;
+      color: #f3fff8;
+    }
+    & :is(.botao-secundario, .botao-icone):hover:not(:disabled) {
+      background: #28544a;
+    }
+    & :focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+    & .botao-primario {
+      background: var(--lima);
+      border: 1px solid #edffb966;
+      color: #152d21;
+    }
+    & .botao-primario:hover:not(:disabled) {
+      background: #e3ff98;
+    }
+    &:is(.loc-cabecalho, .qa-servicos-titulo) {
+      display: flex;
+    }
+    &:is(.contas-clientes > header, .eq-secao > header) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 10px;
+      & p {
+        grid-column: 1;
+      }
+      @media (min-width: 820px) {
+        &::after {
+          content: "";
+          grid-column: 2;
+          grid-row: 1/3;
+          align-self: stretch;
+          margin-block: -8px;
+          background: var(--desenho) center/contain no-repeat;
+        }
+      }
+    }
+    /* A arte ocupa o espaço livre na linha, encolhendo antes dos controles. */
+    @media (min-width: 820px) {
+      &:not(.docs-capa, .contas-clientes > header, .eq-secao > header)::after {
+        content: "";
+        order: 1;
+        align-self: stretch;
+        flex: 1 1 0;
+        min-width: 0;
+        margin-block: -8px;
+        background: var(--desenho) center / contain no-repeat;
+      }
+      &:not(.docs-capa, .contas-clientes > header, .eq-secao > header)
+        > :not(:first-child) {
+        order: 2;
+      }
+    }
+    @media (max-width: 760px) {
+      padding: 11px 14px;
+      min-height: 60px;
+      gap: 10px;
+      border-radius: 13px;
+      flex-flow: row wrap;
+      text-align: left;
+      &:not(.docs-capa, .offline-cabecalho):has(> :only-child) {
+        display: flex;
+        flex-wrap: nowrap;
+        &::after {
+          content: "";
+          flex: 1 1 0;
+          min-width: 0;
+          align-self: stretch;
+          margin-block: -6px;
+          background: var(--desenho) right center / contain no-repeat;
+        }
+      }
+      & .func-acoes {
+        align-items: stretch;
+      }
+      & h1 {
+        font-size: clamp(18px, 4.6vw, 22px);
+      }
+      & :is(.botao-primario, .botao-secundario, .botao-icone) {
+        min-height: 44px;
+      }
+      & :is(.botao-primario, .botao-secundario) {
+        padding-inline: 11px;
+      }
+      & p {
+        font-size: 12px;
+      }
+    }
+  }
+  /* No celular, a contagem acompanha o título mesmo quando o botão usa outra linha. */
+  @media (max-width: 760px) {
+    .estrutura-sistema .conteudo-pagina .titulo-operacao h1:has(.contagem-total) {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      & .contagem-total {
+        flex: none;
+        margin-left: 0;
+      }
+    }
+    .estrutura-sistema[data-modulo="orcamentos"]
+      .conteudo-pagina
+      .titulo-operacao:has(.contagem-total) {
+      & > div:first-child {
+        flex-basis: 172px;
+      }
+      & > .botao-primario {
+        flex-grow: 1;
+        max-width: 180px;
+      }
+      @media (max-width: 410px) {
+        & > .botao-primario {
+          max-width: none;
+          flex-basis: 100%;
+        }
+      }
+    }
+    .estrutura-sistema
+      .conteudo-pagina
+      :is(
+        .catalogo-real .titulo-pagina,
+        .estoque-titulo,
+        .titulo-operacao:has(.acoes-titulo),
+        .servicos-titulo:has(.agenda-acoes-criacao)
+      )
+      > div:first-child,
+    .estrutura-sistema[data-modulo="orcamentos"]
+      .titulo-operacao:has(.contagem-total)
+      > div:first-child {
+      @media (max-width: 410px) {
+        flex-basis: 100%;
+        width: 100%;
+        background: var(--desenho) right center/100px auto no-repeat;
+        padding-right: 112px;
+        min-height: 32px;
+        display: grid;
+        align-content: center;
+      }
+    }
+  }
+  .estrutura-sistema .conteudo-pagina .docs-cartao-marca {
+    color: var(--ui-texto);
+  }
+  .estrutura-sistema
+    .conteudo-pagina
+    .docs-capa
+    .docs-cartao-marca
+    button:not(.botao-primario) {
+    color: var(--ui-texto);
+    background: var(--ui-painel);
+  }
+  .estrutura-sistema .conteudo-pagina .titulo-pagina .catalogo-resumo span {
+    color: #e2f0e9;
+  }
+  .estrutura-sistema
+    .conteudo-pagina
+    :is(.rel-cabecalho, .rs-cabecalho)
+    .rel-acoes
+    button {
+    background: #1b413a;
+    color: #fff;
+    border-color: #ffffff45;
+  }
+
+  /* Hierarquia compartilhada por cadastros, filtros, painéis de gestão e fichas. */
+  .estrutura-sistema,
+  .offline-unificado,
+  .tela-acesso {
+    --sombra-cartao: 0 2px 6px #0b302509;
+    --borda-interacao: color-mix(in srgb, var(--ui-sucesso) 72%, var(--ui-borda));
+    --gestao-suave: var(--ui-hover);
+    --borda: var(--ui-borda);
+    --grafite: var(--ui-texto);
+    --muted: var(--ui-suave);
+    accent-color: var(--ui-sucesso);
+    & :is(.botao-primario, .botao-secundario) {
+      font-weight: 750;
+      border-radius: 10px;
+    }
+    & .botao-primario:not(:disabled) {
+      color: #142f24;
+      background: var(--lima);
+      border-color: #bddd65;
+      box-shadow: 0 2px 4px #11382d0a;
+    }
+    & .botao-primario:not(:disabled):hover {
+      background: #c9ee65;
+    }
+    & .botao-secundario:not(:disabled):hover {
+      border-color: var(--borda-interacao);
+    }
+    & :is(button, a, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+      outline: 2px solid var(--ui-sucesso);
+      outline-offset: 2px;
+    }
+    &
+      :is(
+        .formulario-cliente,
+        .fin-periodo,
+        .gestao-filtros,
+        .servicos-filtros,
+        .offline-formulario,
+        .configuracoes-painel,
+        .dialogo-interior
+      )
+      :is(
+        input:not([type]),
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        input[type="password"],
+        input[type="date"],
+        input[type="tel"],
+        select,
+        textarea
+      ) {
+      border-color: var(--ui-borda);
+      color: var(--ui-texto);
+      caret-color: var(--ui-sucesso);
+    }
+    &
+      :is(
+        .campo-busca,
+        .busca-clientes,
+        .estoque-busca-campo,
+        .formulario-cliente label > input:not([type="radio"], [type="checkbox"]),
+        .formulario-cliente textarea,
+        .formulario-cliente select
+      ):focus-within {
+      border-color: var(--borda-interacao);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-sucesso) 14%, transparent);
+    }
+    &
+      :is(.campo-busca, .estoque-busca-campo, .busca-clientes, .busca-menu)
+      input:focus-visible {
+      outline: none;
+    }
+    &
+      :is(
+        .os-painel,
+        .painel-registros,
+        .catalogo-painel,
+        .rel-painel,
+        .rs-painel,
+        .agil-card,
+        .conta-painel,
+        .loc-painel-filtros,
+        .supr-painel,
+        .plano-card,
+        .configuracoes-painel,
+        .ficha-cliente-bloco,
+        .qserv-lista,
+        .os-editor-painel,
+        .offline-secao,
+        .servicos-lista,
+        .func-lista,
+        .fin-hist-linha,
+        .os-servicos-resumo,
+        .reparo-tecnico-resumo
+      ) {
+      border-color: var(--ui-borda);
+      background-color: var(--ui-painel);
+      border-radius: 15px;
+      box-shadow: var(--sombra-cartao);
+    }
+    &
+      :is(
+        .registros-cabecalho,
+        .estoque-filtros,
+        .os-servicos-resumo-topo,
+        .tabela-registros thead th,
+        .offline-secao-cabecalho
+      ) {
+      background: color-mix(in srgb, var(--ui-sucesso) 3%, var(--ui-painel));
+      border-color: var(--ui-borda);
+    }
+    &
+      :is(
+        .os-bloco-titulo,
+        .os-painel,
+        .rel-painel,
+        .rs-painel,
+        .configuracoes-painel,
+        .ficha-cliente-bloco,
+        .os-servicos-resumo,
+        .qserv,
+        .supr-painel,
+        .offline-secao-cabecalho
+      )
+      :is(h2, h3) {
+      letter-spacing: -0.02em;
+      font-weight: 780;
+    }
+    &
+      :is(
+        .os-editor-painel,
+        .secao-recolhivel,
+        .formulario-opcionais,
+        .agil-detalhes,
+        .os-detalhes,
+        .os-resumo-limpo,
+        .atendimento-resumo,
+        .func-extra
+      ) {
+      border-color: var(--ui-borda);
+      border-radius: 12px;
+    }
+    &
+      :is(
+        .secao-recolhivel,
+        .formulario-opcionais,
+        .agil-detalhes,
+        .os-detalhes,
+        .func-extra
+      )[open]
+      > summary {
+      color: var(--ui-texto);
+      background: var(--ui-hover);
+      border-radius: 11px 11px 0 0;
+    }
+    &
+      :is(
+        .linha-cliente,
+        .laudo-linha,
+        .func-linha,
+        .servico-card,
+        .conta-linha,
+        .fin-linha-agil,
+        .loc-linha,
+        .fin-hist-linha,
+        .qserv-lista,
+        .lista-estoque,
+        .tabela-registros,
+        .resumo-total-proposta,
+        .rel-painel,
+        .rs-painel,
+        .fin-grupo,
+        .os-servicos-resumo
+      ) {
+      font-variant-numeric: tabular-nums;
+    }
+    &
+      :is(
+        .cal-oficina-barra,
+        .cal-oficina-coluna,
+        .diag-lista,
+        .alertas-grupo-financeiro,
+        .dados-bloco,
+        .os-editor-item,
+        .compra-pagamento,
+        .visita-resumo,
+        .recepcao-especializada,
+        .lucro-cliente,
+        .eq-caixa,
+        .aprovacao-grupos,
+        .ficha-tecnica-campos,
+        .campo-desconto-nota
+      ) {
+      border-color: var(--ui-borda);
+      border-radius: 12px;
+    }
+    &
+      :is(
+        .compra-busca-opcoes,
+        .selecao-rapida-opcoes,
+        .menu-ordenacao-mapa,
+        .ajuda-contextual-conteudo
+      ) {
+      box-shadow: 0 12px 30px #051d1921;
+      border-color: var(--ui-borda);
+      border-radius: 12px;
+      background-color: var(--ui-painel);
+      color: var(--ui-texto);
+    }
+    &
+      :is(.acesso-opcoes, .selecao-rapida-opcoes, .compra-busca-opcoes)
+      :is([aria-selected="true"], button:hover) {
+      background: var(--ui-ativo);
+      color: var(--ui-texto);
+      box-shadow: inset 3px 0 var(--ui-sucesso);
+    }
+    &
+      :is(
+        .campo-desconto-unidade,
+        .mapa-edicao-tipos,
+        .visita-duracao-atalhos,
+        .cal-oficina
+      )
+      button[aria-pressed="true"] {
+      background: var(--lima);
+      color: #173125;
+    }
+    & .cal-oficina-adicionar:hover {
+      background: var(--ui-ativo);
+      color: var(--ui-texto);
+    }
+    &
+      :is(
+        .os-editor-total-item,
+        .aprovacao-total,
+        .ficha-cliente-indicadores,
+        .lucro-valores,
+        .os-lista-pagamento,
+        .compra-parcelas,
+        .apuracao-resumo-mes
+      ) {
+      font-variant-numeric: tabular-nums;
+    }
+    & :is(.marca-empresa-inicial, .ficha-cliente-resumo > svg) {
+      border-radius: 11px 11px 11px 4px;
+    }
+    &
+      :is(
+        .os-abas,
+        .atendimento-abas,
+        .rel-abas,
+        .rs-abas,
+        .qa-abas,
+        .central-compras-abas,
+        .eq-abas,
+        .fin-abas,
+        .fin-navegacao-direta,
+        .dados-abas,
+        .abas-clientes,
+        .contatos-abas
+      ) {
+      border-color: var(--ui-borda);
+      background: var(--ui-hover);
+      border-radius: 13px;
+      & button:not(:disabled) {
+        color: var(--ui-suave);
+      }
+      &
+        button:is(
+          [aria-pressed="true"],
+          [aria-selected="true"],
+          [aria-current="page"],
+          [aria-current="true"],
+          .ativo
+        ) {
+        color: var(--ui-texto);
+        background: var(--ui-painel);
+        border-color: var(--ui-borda);
+        border-radius: 9px;
+        box-shadow:
+          inset 0 -3px var(--ui-sucesso),
+          0 1px 4px #0d342314;
+        font-weight: 750;
+      }
+    }
+    &
+      :is(.filtros-situacao, .abas-filtro, .fin-consultas-rapidas, .configuracoes-menu)
+      button:is([aria-pressed="true"], [aria-current="page"], .ativo) {
+      background: var(--ui-ativo);
+      color: var(--ui-texto);
+      border-color: var(--ui-borda);
+      font-weight: 750;
+    }
+  }
+  @media (hover: hover) {
+    .estrutura-sistema
+      :is(
+        .linha-cliente,
+        .linha-ordem-servico,
+        .linha-proposta,
+        .func-linha,
+        .laudo-linha,
+        .conta-linha,
+        .servico-card,
+        .loc-linha,
+        .contatos-linha,
+        .tabela-registros tbody tr
+      ):hover {
+      background-color: color-mix(in srgb, var(--ui-sucesso) 5%, var(--ui-painel));
+    }
+  }
+
+  /* O mesmo topo compacto sinaliza a janela ativa inclusive durante a rolagem. */
+  :is(.estrutura-sistema, .offline-unificado, .tela-acesso)
+    .dialogo:not(.menu-celular)
+    .dialogo-cabecalho,
+  .estrutura-sistema .patio-chat .ia-cabeca {
+    background: var(--trama), var(--fundo-marca);
+    border-bottom-color: #29584d;
+    color: #f7fffb;
+    & h2 {
+      color: #fff;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+      overflow-wrap: anywhere;
+    }
+    & > :is(button, .botao-icone, .botao-secundario):not(.botao-primario) {
+      background: #ffffff0d;
+      color: #f6fff9;
+      border-color: #ffffff38;
+      border-radius: 11px;
+    }
+    & > button:enabled:hover {
+      background: #ffffff1f;
+    }
+    & > button:focus-visible {
+      outline-color: var(--lima);
+    }
+    & .dialogo-complemento-cabecalho {
+      color: var(--ui-texto);
+    }
+  }
+  .estrutura-sistema .dialogo:not(.menu-celular) .dialogo-cabecalho > h2 {
+    position: relative;
+    padding-left: 0.94em;
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0.1em;
+      top: 0.29em;
+      width: 0.54em;
+      height: 0.67em;
+      transform: skew(-21deg);
+      background: var(--tracos);
+    }
+  }
+  .estrutura-sistema .dialogo::backdrop,
+  .offline-unificado .dialogo::backdrop {
+    background: #061f1c85;
+    backdrop-filter: none;
+  }
+  .estrutura-sistema .patio-chat .ia-cabeca small {
+    color: #d6ebe2;
+  }
+  .estrutura-sistema .patio-chat .ia-cabeca .ia-marca {
+    background: var(--lima);
+    border-radius: 12px 12px 12px 4px;
+  }
+  .estrutura-sistema .menu-celular {
+    & .dialogo-cabecalho {
+      color: var(--ui-texto);
+      border-color: var(--ui-borda);
+    }
+    & .dialogo-cabecalho h2 {
+      color: #bdd8cd;
+      font-size: 14px;
+    }
+    & .botao-icone {
+      color: #eaffee;
+    }
+    & .menu-principal a,
+    & summary {
+      min-height: 44px;
+    }
+    & .marca-empresa-nome {
+      color: var(--ui-texto);
+    }
+  }
+  :root .estrutura-sistema .navegacao-inferior {
+    background: #102724;
+    border-color: #2c4b44;
+    & :is(button, a) {
+      color: #c1d6ce;
+    }
+    & a.active,
+    & a.active svg {
+      color: var(--lima);
+    }
+    & .atalho-novo {
+      color: #f4fffa;
+    }
+    & :focus-visible {
+      outline-color: var(--lima);
+    }
+  }
+
+  .tela-acesso {
+    background: var(--trama), var(--fundo-marca);
+    color: #effdf6;
+    & .cartao-acesso {
+      background: var(--ui-painel);
+      color: var(--ui-texto);
+      border: 1px solid var(--ui-borda);
+      border-radius: 20px;
+      box-shadow: 0 15px 50px #031e1c3d;
+    }
+    & .simbolo-marca {
+      background: linear-gradient(135deg, #e1fc91, #b6ee70);
+      color: #142e26;
+      border-radius: 14px 14px 14px 5px;
+    }
+    & .sobretitulo {
+      color: var(--ui-sucesso);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+    & h1 {
+      letter-spacing: -0.04em;
+    }
+  }
+  .estado-acesso {
+    border-top: 4px solid var(--ui-sucesso);
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .estrutura-sistema
+      :is(
+        .botao-primario,
+        .botao-secundario,
+        .botao-icone,
+        .linha-ordem-servico,
+        .linha-cliente,
+        .linha-proposta,
+        .func-linha
+      ) {
+      transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease,
+        box-shadow 0.14s ease;
+    }
+  }
+}

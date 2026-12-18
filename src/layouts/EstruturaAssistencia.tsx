@@ -186,7 +186,11 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
     </>
   );
   return (
-    <div className="estrutura-sistema assistencia-sistema">
+    <div
+      className="estrutura-sistema assistencia-sistema"
+      data-ramo={a.oficina?.ramo}
+      data-modulo={local.pathname.split("/")[1]}
+    >
       <a href="#conteudo" className="pular-conteudo">
         Pular para o conteúdo
       </a>

@@ -1,3 +1,4 @@
+import { CabecalhoPainel } from "../components/painel/CabecalhoPainel";
 import { podeAlterar } from "../auth/permissoes";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 import { AtalhoRegistro } from "../components/AtalhoRegistro";
@@ -376,57 +377,69 @@ export function Servicos({ tela }: { tela: string }) {
   const atendimentos = dados.atendimentos;
   const podeOrdens = a.permite("work_orders");
   const podeEditarOrdens = podeAlterar(a, "work_orders");
+  const acaoPrincipal =
+    tela === "/objetos" ? (
+      <button className="botao-primario" onClick={novoObjeto}>
+        <Plus size={18} /> {config.objeto}
+      </button>
+    ) : tela === "/agenda" && podeOrdens ? (
+      <AcoesAgendamento
+        novo={() => novaAgenda()}
+        recorrente={
+          !a.demo && a.oficina!.perfil !== "staff"
+            ? () => novaAgenda(agendaDia, "09:00", "", "", true)
+            : undefined
+        }
+      />
+    ) : (
+      podeOrdens && (
+        <button
+          className="botao-primario"
+          disabled={
+            !podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") ||
+            a.oficina?.perfil === "staff"
+          }
+          data-preparar-modulo="formularioServico"
+          onClick={() => novoAtendimento()}
+        >
+          <Plus size={18} />
+          {tela === "/orcamentos" ? "Novo orçamento" : config.atendimento}
+        </button>
+      )
+    );
   return (
     <section className="servicos-pagina">
-      <div className="servicos-titulo">
-        <div>
-          <h1>
-            {tela === "/agenda"
-              ? "Agenda"
-              : tela === "/orcamentos"
-                ? "Orçamentos"
-                : tela === "/objetos"
-                  ? config.plural
-                  : tela === "/atendimentos"
-                    ? linguagem.ordens
-                    : linguagem.assistencia
-                      ? "Painel da assistência"
-                      : ramo === "limpeza"
-                        ? "Painel da limpeza"
-                        : "Painel de manutenção"}
-          </h1>
-          {tela === "/" && perfil.nome !== config.nome && <p>{perfil.nome}</p>}
+      {tela === "/" ? (
+        <CabecalhoPainel
+          ramo={ramo}
+          agora={agora}
+          especialidade={perfil.nome !== config.nome ? perfil.nome : undefined}
+          titulo={
+            linguagem.assistencia
+              ? "Painel da assistência"
+              : ramo === "limpeza"
+                ? "Painel da limpeza"
+                : "Painel de manutenção"
+          }
+        >
+          {acaoPrincipal}
+        </CabecalhoPainel>
+      ) : (
+        <div className="servicos-titulo">
+          <div>
+            <h1>
+              {tela === "/agenda"
+                ? "Agenda"
+                : tela === "/orcamentos"
+                  ? "Orçamentos"
+                  : tela === "/objetos"
+                    ? config.plural
+                    : linguagem.ordens}
+            </h1>
+          </div>
+          {acaoPrincipal}
         </div>
-        {tela === "/objetos" ? (
-          <button className="botao-primario" onClick={novoObjeto}>
-            <Plus size={18} /> {config.objeto}
-          </button>
-        ) : tela === "/agenda" && podeOrdens ? (
-          <AcoesAgendamento
-            novo={() => novaAgenda()}
-            recorrente={
-              !a.demo && a.oficina!.perfil !== "staff"
-                ? () => novaAgenda(agendaDia, "09:00", "", "", true)
-                : undefined
-            }
-          />
-        ) : (
-          podeOrdens && (
-            <button
-              className="botao-primario"
-              disabled={
-                !podeAlterar(a, tela === "/orcamentos" ? "quotes" : "work_orders") ||
-                a.oficina?.perfil === "staff"
-              }
-              data-preparar-modulo="formularioServico"
-              onClick={() => novoAtendimento()}
-            >
-              <Plus size={18} />
-              {tela === "/orcamentos" ? "Novo orçamento" : config.atendimento}
-            </button>
-          )
-        )}
-      </div>
+      )}
       {aviso && <p role="status">{aviso}</p>}
       {(q.isError || resumo.isError) && (
         <p role="alert">
@@ -447,7 +460,7 @@ export function Servicos({ tela }: { tela: string }) {
         <>
           {tela === "/" && (
             <>
-              <div className="servicos-indicadores">
+              <div className="servicos-indicadores resumo-operacao">
                 {podeOrdens ? (
                   <>
                     <Link to="/atendimentos">

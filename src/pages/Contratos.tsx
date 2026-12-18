@@ -144,7 +144,12 @@ export function Contratos() {
     return <Navigate to="/" replace />;
   if (a.demo)
     return (
-      <p className="estado-lista">Contratos ficam disponíveis na conta da empresa.</p>
+      <section>
+        <header className="titulo-pagina">
+          <h1>Contratos preventivos</h1>
+        </header>
+        <p className="estado-lista">Contratos ficam disponíveis na conta da empresa.</p>
+      </section>
     );
   if (a.oficina?.perfil === "staff")
     return <p>A gestão de contratos é reservada aos responsáveis pelo financeiro.</p>;

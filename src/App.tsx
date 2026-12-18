@@ -8,6 +8,7 @@ import { SincronizacaoDocumentosOffline } from "./components/offline/Sincronizac
 import "./App.css";
 import "./Tema.css";
 import "./Clareza.css";
+import "./Identidade.css";
 
 const RotasSistema = lazy(() => import("./RotasSistema"));
 const ExecucaoOffline = lazy(() =>

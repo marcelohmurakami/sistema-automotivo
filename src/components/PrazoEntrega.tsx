@@ -21,7 +21,7 @@ export function IndicadorEntrega({ prazo }: { prazo: PrazoEntrega }) {
       <span className="entrega-texto">
         <strong>{prazo.rotulo}</strong>
         <span className={prazo.tipo === "sem-data" ? "sr-only" : undefined}>
-          {prazo.data}
+          {prazo.tipo === "hoje" ? prazo.data.replace(/^Hoje /, "") : prazo.data}
         </span>
       </span>
     </span>

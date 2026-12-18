@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 120" fill="none" stroke="#9fe8ce" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="floor"><path d="M0 0v-12l62-22 43 15v12L62 15Z" fill="#153f37"/>
+      <path d="M0-12 43 3l62-22M43 3v12M62-34v12M3-6 39 6M48 5l53-19"/>
+    </g>
+    <g id="windows">
+      <path d="M0 0v-7M8 3v-7M16 6v-7M24 9v-7M39 9V2M47 6v-7M55 3v-7M63 0v-7" stroke-width="3.8"/>
+    </g>
+  </defs>
+  <g opacity=".45">
+    <path d="m0 77 210-68 253 82M29 103 327 6M88 109 400 8M124 120 428 22M70 26 350 117M38 39 300 124M416 110 102 8M43 61H445M94 88H400"/>
+    <path stroke-dasharray="4 3" d="M118 13v88M179 6v108M228 0v118M310 0v119M376 16v87"/>
+  </g>
+  <path d="M34 88 125 59 183 78 99 105M366 24l43 15-28 9 62 20" stroke-width="2.3" stroke="#d8fc92"/>
+  <g stroke-width="1.35">
+    <use xlink:href="#floor" x="160" y="89"/>
+    <use xlink:href="#floor" x="160" y="76"/>
+    <use xlink:href="#floor" x="160" y="63"/>
+    <use xlink:href="#floor" x="160" y="50"/>
+    <path fill="#2b6350" d="M160 38 222 16 265 31 203 53Z"/>
+    <path d="M172 38 223 20 254 31 203 49Z"/>
+    <path d="M252 84V44l39-14 40 14v40l-40 14Z" fill="#0b332d"/>
+    <path d="m252 44 39 14 40-14M291 58v40"/>
+    <use xlink:href="#windows" x="260" y="57"/>
+    <use xlink:href="#windows" x="260" y="69"/>
+    <use xlink:href="#windows" x="260" y="81"/>
+    <path d="m143 94 64 22 49-17 33 10 62-21" stroke="#d8fc92"/>
+  </g>
+  <g stroke="#dbff8b" stroke-width="2.5">
+    <ellipse cx="361" cy="67" rx="21" ry="6" opacity=".6"/>
+    <path d="M361 64C354 55 342 40 342 31a19 19 0 0 1 38 0c0 9-12 24-19 33Z" fill="#284f3b"/>
+    <circle cx="361" cy="31" r="7.5"/>
+    <circle cx="126" cy="59" r="3.5" fill="#ccff76"/>
+  </g>
+</svg>

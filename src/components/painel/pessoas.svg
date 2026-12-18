@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 72" fill="none" stroke="#9fe8ce" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 25H228M5 48H231M44 6V67M196 6V67M117 1V70" opacity=".22" stroke-width=".8"/>
+  <path d="M20 38H60L120 15L180 38H220M44 38L120 60L196 38" stroke-dasharray="4 4"/>
+  <g id="perfil" fill="#183f39"><circle cx="65" cy="38" r="21"/><circle cx="65" cy="33" r="7"/><path d="M50 52Q52 37 65 43Q78 37 80 52"/></g>
+  <use href="#perfil" x="110"/><circle cx="120" cy="36" r="32" stroke="#ddf780" stroke-dasharray="65 8 12 8"/><use href="#perfil" transform="translate(120 36) scale(1.29) translate(-65 -38)"/><g fill="#e0fc81"><circle cx="35" cy="38" r="2"/><circle cx="205" cy="38" r="2"/></g>
+</svg>
