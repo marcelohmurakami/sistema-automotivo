@@ -28,7 +28,15 @@ test('Menu separa operação, cadastros, gestão e administração; busca ignora
   assert.ok(!menuAssistencia(r=>r!=='inventory','owner').some(n=>['/compras','/suprimentos'].includes(n.rota)));
   for(const [manutencao,limpeza] of [[false,false],[true,false],[false,true]]) {
     assert.equal(menuAssistencia(()=>true,'owner','reposicao',manutencao,limpeza)[0]?.rota,'/compras');
-    assert.ok(!menuAssistencia(r=>r!=='finance','owner','',manutencao,limpeza).some(n=>n.rota==='/compras'));
+    for(const perfil of ['owner','manager','staff']){
+      for(const termo of ['', 'reposicao']){
+        const visivel = permite => menuAssistencia(permite,perfil,termo,manutencao,limpeza).some(n=>n.rota==='/compras');
+        assert.equal(visivel(()=>true),perfil!=='staff');
+        for(const bloqueado of ['purchasing','finance','inventory']){
+          assert.equal(visivel(recurso=>recurso!==bloqueado),false);
+        }
+      }
+    }
   }
 });
 for(const especialidade of perfis) test(`${especialidade}: conclusão, retirada, histórico e garantia preservados`,()=>{

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import { podeAlterar } from "../auth/permissoes";
 import { useAcesso } from "../auth/contexto";
 import { filtrarAtalhos } from "../lib/atalhosOficina";
@@ -15,20 +15,29 @@ export function AcessoRapido() {
   const input = useRef<HTMLInputElement>(null),
     lista = useRef<HTMLDivElement>(null);
   const gerente = a.oficina?.perfil === "owner" || a.oficina?.perfil === "manager";
-  const opcoes = filtrarAtalhos(busca, a.permite, gerente, recurso => podeAlterar(a, recurso));
+  const opcoes = filtrarAtalhos(
+    busca,
+    a.permite,
+    gerente,
+    (recurso) => podeAlterar(a, recurso),
+    a.oficina?.ramo,
+  );
   const escolhido = Math.min(ativo, Math.max(0, opcoes.length - 1));
   function ir(rota: string) {
     setAberto(false);
     navegar(rota);
+  }
+  function abrirBusca() {
+    setBusca("");
+    setAtivo(0);
+    setAberto(true);
   }
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !e.altKey) {
         if (document.querySelector("dialog[open]")) return;
         e.preventDefault();
-        setBusca("");
-        setAtivo(0);
-        setAberto(true);
+        abrirBusca();
       }
     }
     window.addEventListener("keydown", tecla);
@@ -44,6 +53,19 @@ export function AcessoRapido() {
   }, [escolhido]);
   return (
     <>
+      <button
+        type="button"
+        className="acionar-atalhos"
+        aria-label="Buscar ações"
+        aria-keyshortcuts="Control+k Meta+k"
+        aria-haspopup="dialog"
+        title="Acesso rápido (Ctrl + K)"
+        onClick={abrirBusca}
+      >
+        <Search size={17} aria-hidden="true" />
+        <span>Buscar ações</span>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
       <Dialogo
         aberto={aberto}
         fechar={() => setAberto(false)}

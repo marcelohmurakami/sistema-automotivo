@@ -26,7 +26,12 @@ export function MarcaEmpresa({ onClick }: { onClick?: () => void }) {
       {logo && falha !== chave ? (
         <img src={logo} alt={nome} onError={() => setFalha(chave)} />
       ) : (
-        <span className="marca-empresa-nome">{nome}</span>
+        <>
+          <span className="marca-empresa-inicial" aria-hidden="true">
+            {Array.from(nome.trim())[0]?.toUpperCase()}
+          </span>
+          <span className="marca-empresa-nome">{nome}</span>
+        </>
       )}
     </Link>
   );

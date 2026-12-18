@@ -248,13 +248,13 @@ export function Clientes() {
   }
   return (
     <>
-      <div className="titulo-pagina">
+      <div className="titulo-pagina titulo-operacao">
         <div>
-          <div className="sobretitulo">
-            <span className="linha-verde" /> CADA CLIENTE, UMA RELAÇÃO
-          </div>
           <h1>
-            Clientes<span>.</span>
+            Clientes{" "}
+            <span className="contagem-total" aria-label="Total de registros">
+              {consulta.data?.total ?? "—"}
+            </span>
           </h1>
         </div>
         <div className="acoes-titulo">
@@ -266,28 +266,16 @@ export function Clientes() {
         </div>
       </div>
       {acesso.demo && (
-        <div className="nota-demo">
-          Modo demonstração · Alterações salvas apenas neste navegador.
-        </div>
+        <div className="nota-demo">Demonstração · Dados locais deste navegador.</div>
       )}
       <section className="painel-registros painel-clientes">
-        <div className="registros-cabecalho">
-          <div>
-            <h2>
-              Clientes cadastrados{" "}
-              <span className="contagem-total">{consulta.data?.total ?? "—"}</span>
-            </h2>
-            <p>
-              {arquivados
-                ? "Cadastros excluídos, com o histórico preservado."
-                : "Encontre um cliente para consultar ou editar."}
-            </p>
-          </div>
+        <div className="registros-cabecalho registros-busca">
+          <h2 className="sr-only">Clientes</h2>
           <label className="campo-busca">
             <Search size={18} />
             <input
               aria-label="Buscar clientes"
-              placeholder="Buscar nome, telefone ou e-mail"
+              placeholder="Nome, telefone ou e-mail"
               maxLength={200}
               value={busca}
               onChange={(e) => {
@@ -297,6 +285,11 @@ export function Clientes() {
             />
           </label>
         </div>
+        {arquivados && (
+          <p className="clientes-arquivados">
+            O histórico dos clientes excluídos está preservado.
+          </p>
+        )}
         <div className="abas-clientes" aria-label="Situação dos clientes">
           <button
             className={!arquivados ? "selecionada" : ""}
@@ -451,33 +444,35 @@ export function Clientes() {
             ))}
           </ul>
         )}
-        <div className="paginacao-clientes">
-          <span>
-            {consulta.data?.total ?? 0} cliente(s) · Página {pagina + 1}
-          </span>
-          <div>
-            <button
-              className="botao-icone"
-              aria-label="Página anterior"
-              disabled={pagina === 0 || consulta.isFetching}
-              onClick={() => setPagina((p) => p - 1)}
-            >
-              <ChevronLeft size={19} />
-            </button>
-            <button
-              className="botao-icone"
-              aria-label="Próxima página"
-              disabled={
-                !consulta.data ||
-                (pagina + 1) * 24 >= consulta.data.total ||
-                consulta.isFetching
-              }
-              onClick={() => setPagina((p) => p + 1)}
-            >
-              <ChevronRight size={19} />
-            </button>
+        {(pagina > 0 || (consulta.data?.total ?? 0) > 24) && (
+          <div className="paginacao-clientes">
+            <span>
+              {consulta.data?.total ?? 0} cliente(s) · Página {pagina + 1}
+            </span>
+            <div>
+              <button
+                className="botao-icone"
+                aria-label="Página anterior"
+                disabled={pagina === 0 || consulta.isFetching}
+                onClick={() => setPagina((p) => p - 1)}
+              >
+                <ChevronLeft size={19} />
+              </button>
+              <button
+                className="botao-icone"
+                aria-label="Próxima página"
+                disabled={
+                  !consulta.data ||
+                  (pagina + 1) * 24 >= consulta.data.total ||
+                  consulta.isFetching
+                }
+                onClick={() => setPagina((p) => p + 1)}
+              >
+                <ChevronRight size={19} />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </section>
       <Dialogo
         aberto={!!clienteSelecionado && editor === null && exclusao === null}

@@ -176,9 +176,7 @@ export function Estoque() {
     <>
       <div className="titulo-pagina estoque-titulo">
         <div>
-          <h1>
-            Estoque<span>.</span>
-          </h1>
+          <h1>Estoque</h1>
         </div>
         <div className="estoque-titulo-acoes">
           <button className="botao-primario" onClick={() => abrir("produto")}>
@@ -191,9 +189,7 @@ export function Estoque() {
         </div>
       </div>
       {a.demo && (
-        <p className="aviso-cliente">
-          Demonstração · Estoque e movimentações salvos neste navegador.
-        </p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {aviso && (
         <p role="status" className="aviso-cliente">
@@ -343,20 +339,22 @@ export function Estoque() {
             ))}
           </ul>
         )}
-        <div className="os-paginacao">
-          <span>
-            {consulta.data?.total ?? 0} {termos.plural} · Página {pagina + 1}
-          </span>
-          <button disabled={!pagina} onClick={() => setPagina((p) => p - 1)}>
-            Anterior
-          </button>
-          <button
-            disabled={(pagina + 1) * 24 >= (consulta.data?.total ?? 0)}
-            onClick={() => setPagina((p) => p + 1)}
-          >
-            Próxima
-          </button>
-        </div>
+        {(pagina > 0 || (consulta.data?.total ?? 0) > 24) && (
+          <div className="os-paginacao">
+            <span>
+              {consulta.data?.total ?? 0} {termos.plural} · Página {pagina + 1}
+            </span>
+            <button disabled={!pagina} onClick={() => setPagina((p) => p - 1)}>
+              Anterior
+            </button>
+            <button
+              disabled={(pagina + 1) * 24 >= (consulta.data?.total ?? 0)}
+              onClick={() => setPagina((p) => p + 1)}
+            >
+              Próxima
+            </button>
+          </div>
+        )}
         <details className="estoque-ajuda">
           <summary>Como funciona a quantidade disponível?</summary>
           <p>
@@ -421,9 +419,11 @@ export function Estoque() {
                 </Link>
               </>
             )}
-            {a.permite("suppliers") && <Link className="botao-secundario" to="/fornecedores">
-              <Truck size={18} /> Fornecedores
-            </Link>}
+            {a.permite("suppliers") && (
+              <Link className="botao-secundario" to="/fornecedores">
+                <Truck size={18} /> Fornecedores
+              </Link>
+            )}
             {!a.demo && a.permite("locations") && (
               <>
                 <button

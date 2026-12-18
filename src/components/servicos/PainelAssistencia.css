@@ -1,7 +1,7 @@
 .assistencia-painel {
   min-width: 0;
   display: grid;
-  gap: 1.25rem;
+  gap: 14px;
 }
 .assistencia-painel > .busca-operacao {
   max-width: 34rem;
@@ -9,11 +9,11 @@
 .assistencia-quadro {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 10px;
   padding-bottom: 1rem;
   align-items: start;
 }
-@media (max-width: 1399px) {
+@media (max-width: 1279px) {
   .assistencia-quadro {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -32,10 +32,10 @@
   border: 1px solid var(--borda);
   border-top: 3px solid var(--borda);
   border-radius: 14px;
-  padding: 0.8rem;
+  padding: 8px;
   display: grid;
-  gap: 0.8rem;
-  background: var(--superficie);
+  gap: 8px;
+  background: var(--ui-fundo);
   min-width: 0;
 }
 .assistencia-coluna > header {
@@ -51,7 +51,7 @@
 }
 .assistencia-coluna header small {
   grid-column: 1 / -1;
-  opacity: 0.7;
+  color: var(--ui-suave);
 }
 .assistencia-coluna header > span {
   font-weight: 700;
@@ -66,10 +66,10 @@
   border-top-color: #87aa62;
 }
 .assistencia-coluna-vazia {
-  padding: 1.5rem 0.4rem;
+  padding: 12px 4px;
   text-align: center;
   font-size: 0.85rem;
-  opacity: 0.65;
+  color: var(--ui-suave);
 }
 .assistencia-reparo {
   min-width: 0;
@@ -79,7 +79,7 @@
   gap: 0.75rem;
   border: 1px solid var(--borda);
   border-radius: 12px;
-  padding: 1rem;
+  padding: 12px;
   background: var(--superficie);
 }
 .assistencia-reparo-abrir::after {
@@ -157,4 +157,30 @@
 .assistencia-parada {
   border-left: 3px solid #d27d68;
   padding: 0.3rem 0.6rem;
+}
+.assistencia-coluna > header > span {
+  background: var(--ui-painel);
+  border-radius: 6px;
+  min-width: 24px;
+  text-align: center;
+}
+.assistencia-coluna-vazia {
+  border: 1px dashed var(--ui-borda);
+  border-radius: 9px;
+}
+.assistencia-coluna > header {
+  padding: 5px;
+  min-height: 58px;
+  align-content: start;
+}
+.assistencia-coluna > header small {
+  font-size: 12px;
+}
+@media (max-width: 620px) {
+  .assistencia-coluna > header {
+    min-height: 0;
+  }
+  .assistencia-coluna:has(.assistencia-coluna-vazia) header small {
+    display: none;
+  }
 }

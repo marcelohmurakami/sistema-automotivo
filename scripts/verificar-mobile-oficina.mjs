@@ -84,14 +84,22 @@ try {
       await abrir("/", tema);
       await p.locator(".quadro").waitFor();
       assert.equal(await p.locator(".cartao-veiculo").count(), 5);
-      assert.equal(await p.locator(".mapa-etapa-cartao").count(), 5);
+      const cabecalhos = p.locator(".quadro .coluna-etapa .coluna-cabecalho");
+      assert.equal(await cabecalhos.count(), 5);
+      assert(
+        await cabecalhos.evaluateAll((itens) => itens.every((el) =>
+          getComputedStyle(el).position === "sticky" &&
+          el.querySelector("h3")?.textContent === el.closest(".coluna-etapa")?.getAttribute("aria-label")
+        )),
+        "Cada coluna deve manter sua etapa identificada durante a rolagem",
+      );
       assert(
         await p
-          .locator(".mapa-etapa-cartao.execucao")
+          .locator(".coluna-etapa.execucao .coluna-cabecalho h3")
           .evaluate(
             (e) =>
               getComputedStyle(e).color ===
-              getComputedStyle(e.closest(".cartao-veiculo")).color,
+              getComputedStyle(e.closest(".coluna-etapa")).color,
           ),
         "Etapa deve manter contraste do texto, mesmo com CSS global",
       );

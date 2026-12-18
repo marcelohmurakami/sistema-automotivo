@@ -1,7 +1,7 @@
 /* Stock is a list of items. Secondary tools never compete for space in its rows. */
 .estrutura-sistema .estoque-titulo {
   gap: 20px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 .estoque-titulo > div {
   min-width: 0;
@@ -31,7 +31,7 @@
   min-width: 0;
   border: 1px solid var(--ui-borda);
   border-radius: 12px;
-  padding: 16px 18px;
+  padding: 13px 15px;
   background: var(--ui-painel);
   color: var(--ui-texto);
   text-align: left;
@@ -60,16 +60,16 @@
   flex-shrink: 0;
 }
 .estoque-resumo strong {
-  font-size: clamp(20px, 2vw, 28px);
+  font-size: clamp(20px, 1.8vw, 24px);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .estoque-resumo .estoque-resumo-valor strong {
-  font-size: clamp(18px, 1.7vw, 25px);
+  font-size: clamp(17px, 1.6vw, 22px);
 }
 .estrutura-sistema .os-painel.painel-lista-estoque {
-  --estoque-recuo: 20px;
+  --estoque-recuo: 16px;
   padding: var(--estoque-recuo);
   container-type: inline-size;
 }

@@ -205,15 +205,13 @@ export function Compras({ integrada = false }: { integrada?: boolean }) {
         </div>
       ) : (
         <>
-          <div className="titulo-pagina">
+          <div className="titulo-pagina titulo-operacao">
             <div>
               <div className="sobretitulo">
                 <span className="linha-verde" />
                 PEÇAS RECEBIDAS, CONTAS ORGANIZADAS
               </div>
-              <h1>
-                Compras<span>.</span>
-              </h1>
+              <h1>Compras</h1>
               <p>Itens no estoque e conta no financeiro.</p>
             </div>
             <button
@@ -239,7 +237,7 @@ export function Compras({ integrada = false }: { integrada?: boolean }) {
         </>
       )}
       {a.demo && (
-        <p className="aviso-cliente">Demonstração · Dados salvos neste navegador.</p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {aviso && (
         <p role="status" className="aviso-cliente">

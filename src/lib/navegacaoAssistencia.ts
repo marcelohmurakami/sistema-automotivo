@@ -1,4 +1,4 @@
-import { termosBuscaCompras } from "./navegacaoCompras.ts";
+import { podeAcessarCompras, termosBuscaCompras } from "./navegacaoCompras.ts";
 import { recursoPorRota } from "./planosAcesso.ts";
 
 export const gruposAssistencia = [
@@ -8,14 +8,6 @@ export const gruposAssistencia = [
   "Minha assistência",
 ] as const;
 export const navegacaoAssistencia = [
-  {
-    rota: "/contas",
-    nome: "Contas",
-    recurso: "finance",
-    grupo: 0,
-    icone: "financeiro",
-    gerencia: true,
-  },
   {
     rota: "/laudos",
     nome: "Laudos técnicos",
@@ -30,13 +22,6 @@ export const navegacaoAssistencia = [
     grupo: 2,
     icone: "financeiro",
     gerencia: true,
-  },
-  {
-    rota: "/execucao-offline",
-    nome: "Trabalhar sem internet",
-    recurso: "work_orders",
-    grupo: 0,
-    icone: "ordens",
   },
   {
     rota: "/localizacao",
@@ -93,6 +78,21 @@ export const navegacaoAssistencia = [
     recurso: "inventory",
     grupo: 0,
     icone: "estoque",
+  },
+  {
+    rota: "/contas",
+    nome: "Contas",
+    recurso: "finance",
+    grupo: 0,
+    icone: "financeiro",
+    gerencia: true,
+  },
+  {
+    rota: "/execucao-offline",
+    nome: "Trabalhar sem internet",
+    recurso: "work_orders",
+    grupo: 0,
+    icone: "ordens",
   },
   {
     rota: "/financeiro",
@@ -203,7 +203,7 @@ export function menuAssistencia(
   return navegacaoServicos(manutencao, limpeza).filter(
     (item) =>
       permite(item.recurso) &&
-      (!["/compras"].includes(item.rota) || permite("inventory")) &&
+      (item.rota !== "/compras" || podeAcessarCompras(permite, perfil)) &&
       (!("gerencia" in item) || perfil !== "staff") &&
       (!("dono" in item) || perfil === "owner") &&
       normalizar(termosBuscaCompras(item)).includes(normalizar(busca)),

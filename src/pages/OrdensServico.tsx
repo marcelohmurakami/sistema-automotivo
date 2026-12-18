@@ -455,14 +455,13 @@ export function OrdensServico() {
   }
   return (
     <>
-      <div className="titulo-pagina">
+      <div className="titulo-pagina titulo-operacao">
         <div>
-          <div className="sobretitulo">
-            <span className="linha-verde" />
-            CADA SERVIÇO, DO INÍCIO À ENTREGA
-          </div>
           <h1>
-            Ordens de serviço<span>.</span>
+            Ordens de serviço{" "}
+            <span className="contagem-total" aria-label="Total de registros">
+              {lista.data?.total ?? "—"}
+            </span>
           </h1>
         </div>
         <button
@@ -476,9 +475,7 @@ export function OrdensServico() {
         </button>
       </div>
       {acesso.demo && (
-        <p className="nota-demo">
-          Demonstração · Dados e fotos ficam somente neste navegador.
-        </p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {!id && !editor && !exclusao && erro && (
         <p role="alert" className="erro-formulario">
@@ -491,13 +488,8 @@ export function OrdensServico() {
         </p>
       )}
       <section className="painel-registros painel-listagem-os">
-        <div className="registros-cabecalho">
-          <div>
-            <h2>
-              Suas ordens{" "}
-              <span className="contagem-total">{lista.data?.total ?? "—"}</span>
-            </h2>
-          </div>
+        <div className="registros-cabecalho registros-busca">
+          <h2 className="sr-only">Ordens de serviço</h2>
           <label className="campo-busca">
             <Search size={18} />
             <input
@@ -687,7 +679,7 @@ export function OrdensServico() {
                       <span className="os-lista-data-servico">
                         <CalendarDays size={14} aria-hidden="true" />
                         <span>
-                          Data do serviço:{" "}
+                          <span className="sr-only">Data do serviço </span>
                           <time dateTime={dataServico}>{dataServicoFormatada}</time>
                         </span>
                       </span>
@@ -844,27 +836,29 @@ export function OrdensServico() {
             })}
           </div>
         )}
-        <div className="paginacao-clientes">
-          <span>
-            {lista.data?.total ?? 0} OS · Página {pagina + 1}
-          </span>
-          <div>
-            <button
-              className="botao-secundario"
-              disabled={!pagina}
-              onClick={() => setPagina((p) => p - 1)}
-            >
-              Anterior
-            </button>
-            <button
-              className="botao-secundario"
-              disabled={(pagina + 1) * 24 >= (lista.data?.total ?? 0)}
-              onClick={() => setPagina((p) => p + 1)}
-            >
-              Próxima
-            </button>
+        {(pagina > 0 || (lista.data?.total ?? 0) > 24) && (
+          <div className="paginacao-clientes">
+            <span>
+              {lista.data?.total ?? 0} OS · Página {pagina + 1}
+            </span>
+            <div>
+              <button
+                className="botao-secundario"
+                disabled={!pagina}
+                onClick={() => setPagina((p) => p - 1)}
+              >
+                Anterior
+              </button>
+              <button
+                className="botao-secundario"
+                disabled={(pagina + 1) * 24 >= (lista.data?.total ?? 0)}
+                onClick={() => setPagina((p) => p + 1)}
+              >
+                Próxima
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </section>
       <Dialogo
         aberto={!!exclusao}

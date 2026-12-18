@@ -9,7 +9,7 @@ try{for(const n of [100,500])for(const largura of [1920,390])for(let repeticao=1
  try{await medir('Abrir mapa com '+n+' OS',async()=>{await p.goto(server.resolvedUrls.local[0]+'scripts/fixtures/mapa-velocidade.html?n='+n+'&lento');await p.locator('.cartao-veiculo,.mapa-item-lista').nth(n-1).waitFor();});
  await medir('Digitar busca comum (Volkswagen)',async()=>{await p.getByRole('textbox',{name:'Buscar veículo no mapa',exact:true}).pressSequentially('Volkswagen');assert.equal(await p.locator('.cartao-veiculo,.mapa-item-lista').count(),n);});
  await p.getByRole('textbox',{name:'Buscar veículo no mapa',exact:true}).fill('Volkswagen 1');await p.getByRole('button',{name:'Visualizar em lista',exact:true}).click();
- await medir('Avançar até liberar próxima ação (revalidação 2 s)',async()=>{await p.getByRole('button',{name:'Avançar OS 1 para Em execução',exact:true}).click();await p.waitForFunction(()=>{const b=document.querySelector('[aria-label="Avançar OS 1 para Conferência"]');return b&&!b.disabled});});
+ await medir('Avançar até liberar próxima ação (revalidação 2 s)',async()=>{await p.getByRole('button',{name:'Iniciar serviço OS 1 para Em execução',exact:true}).click();await p.waitForFunction(()=>{const b=document.querySelector('[aria-label="Avançar OS 1 para Conferência"]');return b&&!b.disabled});});
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('patio_os_v1'))[0].situacao),'in_progress');assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  console.log('PASS',fase,n,largura,repeticao);
  }finally{await ctx.close();}

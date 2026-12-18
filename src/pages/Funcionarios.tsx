@@ -122,11 +122,7 @@ export function Funcionarios() {
   return (
     <div className="func-pagina">
       <header className="func-cabecalho">
-        <div>
-          <span className="func-sobretitulo">Equipe</span>
-          <h1>Funcionários</h1>
-          <p>Cadastre sua equipe e organize os atendimentos.</p>
-        </div>
+        <h1>Funcionários</h1>
         <div className="func-acoes">
           <button className="botao-secundario" onClick={() => setBloqueios(true)}>
             <Ban size={17} />
@@ -312,43 +308,45 @@ export function Funcionarios() {
             ))}
           </>
         )}
-        <footer className="func-paginacao">
-          <label>
-            Por página
-            <select
-              value={tamanho}
-              onChange={(e) => {
-                setTamanho(+e.target.value);
-                setPagina(1);
-              }}
-            >
-              {[10, 20, 50].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <span>
-            {filtrados.length} funcionários · Página {atual} de {paginas}
-          </span>
-          <div>
-            <button
-              className="botao-icone"
-              disabled={atual === 1}
-              aria-label="Página anterior"
-              onClick={() => setPagina(atual - 1)}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              className="botao-icone"
-              disabled={atual === paginas}
-              aria-label="Próxima página"
-              onClick={() => setPagina(atual + 1)}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </footer>
+        {filtrados.length > 10 && (
+          <footer className="func-paginacao">
+            <label>
+              Por página
+              <select
+                value={tamanho}
+                onChange={(e) => {
+                  setTamanho(+e.target.value);
+                  setPagina(1);
+                }}
+              >
+                {[10, 20, 50].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <span>
+              {filtrados.length} funcionários · Página {atual} de {paginas}
+            </span>
+            <div>
+              <button
+                className="botao-icone"
+                disabled={atual === 1}
+                aria-label="Página anterior"
+                onClick={() => setPagina(atual - 1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                className="botao-icone"
+                disabled={atual === paginas}
+                aria-label="Próxima página"
+                onClick={() => setPagina(atual + 1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </footer>
+        )}
       </section>
       {edicao && (
         <FormularioFuncionario

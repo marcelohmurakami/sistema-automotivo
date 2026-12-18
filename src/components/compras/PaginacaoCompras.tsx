@@ -7,10 +7,12 @@ export function Paginacao({
   total: number;
   mudar: (p: number) => void;
 }) {
+  const ultima = (pagina + 1) * 30 >= total;
+  if (pagina === 0 && ultima) return null;
   return (
     <div className="compra-paginacao">
       <span>
-        {total} registro(s) · Página {pagina + 1}
+        {total} registros · Página {pagina + 1}
       </span>
       <button
         type="button"
@@ -23,7 +25,7 @@ export function Paginacao({
       <button
         type="button"
         className="botao-secundario"
-        disabled={(pagina + 1) * 30 >= total}
+        disabled={ultima}
         onClick={() => mudar(pagina + 1)}
       >
         Próxima

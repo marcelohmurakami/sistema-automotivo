@@ -15,7 +15,6 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowLeft,
-  ArrowUpRight,
   CarFront,
   ClipboardList,
   ClipboardCheck,
@@ -240,20 +239,30 @@ const AcoesEtapaMapa = memo(function AcoesEtapaMapa({ veiculo }: { veiculo: Veic
               .filter((d) => !(conferencia && d === "avancar"))
               .map((direcao) => {
                 const destino = destinoNoMapa(veiculo.situacao, direcao);
+                if (!destino) return null;
                 const texto =
                   direcao === "voltar"
                     ? "Voltar"
                     : destino === "delivered"
                       ? "Entregar"
-                      : "Avançar";
-                const descricao = destino
-                  ? `${texto} OS ${veiculo.id} para ${situacoesOS[destino]}`
-                  : "Primeira etapa";
+                      : veiculo.situacao === "open"
+                        ? "Iniciar serviço"
+                        : "Avançar";
+                const descricao = `${texto} OS ${veiculo.id} para ${situacoesOS[destino]}`;
                 return (
                   <button
                     key={direcao}
-                    className={direcao === "avancar" ? "mapa-avancar" : undefined}
-                    disabled={movimento.isPending || !destino || (destino === "delivered" && acesso.oficina?.perfil === "staff")}
+                    className={
+                      direcao === "avancar"
+                        ? veiculo.situacao === "open"
+                          ? "mapa-avancar mapa-acao-inteira"
+                          : "mapa-avancar"
+                        : undefined
+                    }
+                    disabled={
+                      movimento.isPending ||
+                      (destino === "delivered" && acesso.oficina?.perfil === "staff")
+                    }
                     title={
                       destino === "delivered"
                         ? "Registrar entrega e finalizar a OS, com baixa de estoque e atualização do financeiro."
@@ -368,9 +377,6 @@ const CartaoVeiculo = memo(function CartaoVeiculo({
           onClick={() => abrir(veiculo)}
           aria-label={`Ver ${veiculo.modelo}, placa ${veiculo.placa}, OS ${veiculo.id}${veiculo.entrada ? `, entrada em ${veiculo.entradaTexto}` : ""}, ${veiculo.prazoEntrega.rotulo}, ${veiculo.prazoEntrega.data}`}
         />
-        <span className={`mapa-etapa-cartao etiqueta-etapa ${veiculo.etapa}`}>
-          {etapas.find((e) => e.id === veiculo.etapa)?.nome}
-        </span>
         <div className="cartao-modelo">
           <div>
             <h3>{veiculo.modelo}</h3>
@@ -390,25 +396,23 @@ const CartaoVeiculo = memo(function CartaoVeiculo({
           <UserRound size={16} aria-hidden="true" />
           {veiculo.cliente}
         </p>
-        <p className="mapa-responsavel">Responsável: {veiculo.tecnico}</p>
+        <p className="mapa-responsavel">
+          {veiculo.tecnico === "Sem responsável"
+            ? veiculo.tecnico
+            : "Responsável: " + veiculo.tecnico}
+        </p>
         <EntradaVeiculo veiculo={veiculo} />
         {veiculo.motivo && (
           <div className="motivo-parada">
             <TriangleAlert size={18} aria-hidden="true" />
             <span>
-              <strong>Pendência para retomar</strong>
+              <strong className="sr-only">Pendência para retomar</strong>
               {veiculo.motivo}
             </span>
           </div>
         )}
         <div className="cartao-rodape">
           <EntregaEditavelMapa veiculo={veiculo} editar={editar} />
-          <span
-            className={`avatar-tecnico ${veiculo.cor}`}
-            title={`Responsável: ${veiculo.tecnico}`}
-          >
-            {veiculo.iniciais}
-          </span>
         </div>
       </div>
       <AcoesEtapaMapa veiculo={veiculo} />
@@ -474,7 +478,10 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
     setAvisoEdicao("");
     setEdicao(valor);
   }, []);
-  const editar = podeAlterar(acesso, "work_orders") && acesso.oficina?.perfil !== "staff" ? editarCard : undefined;
+  const editar =
+    podeAlterar(acesso, "work_orders") && acesso.oficina?.perfil !== "staff"
+      ? editarCard
+      : undefined;
   const consulta = useQuery({
     queryKey: ["mapa-oficina", acesso.demo, acesso.oficina!.id],
     queryFn: ({ signal }) =>
@@ -575,7 +582,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
     },
     {
       filtro: "prontos",
-      nome: "Prontos para entregar",
+      nome: "Prontas para entrega",
       quantidade: prontos,
       icone: CheckCheck,
       detalhe: "Aguardando retirada",
@@ -584,24 +591,23 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
   ];
   return (
     <div className={`mapa-real${veiculos.length > 80 ? " mapa-volumoso" : ""}`}>
-      <div className="titulo-pagina">
+      <div className="titulo-pagina titulo-operacao">
         <div>
-          <div className="sobretitulo">
-            <span className="linha-verde" /> VISÃO GERAL DA OPERAÇÃO
-          </div>
-          <h1>
-            Mapa da oficina<span>.</span>
-          </h1>
+          <h1>Mapa da oficina</h1>
         </div>
-        <button className="botao-primario" disabled={!podeAlterar(acesso, "work_orders") || acesso.oficina?.perfil === "staff"} onClick={abrirNovaOS}>
-          <Plus size={20} /> Nova ordem de serviço
-          <ArrowUpRight size={18} />
+        <button
+          className="botao-primario"
+          aria-label="Nova ordem de serviço"
+          disabled={
+            !podeAlterar(acesso, "work_orders") || acesso.oficina?.perfil === "staff"
+          }
+          onClick={abrirNovaOS}
+        >
+          <Plus size={18} /> Nova OS
         </button>
       </div>
       {acesso.demo && (
-        <p className="nota-demo">
-          Demonstração · O mapa acompanha as OS cadastradas neste navegador.
-        </p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {consulta.isError && (
         <p role="alert" className="erro-formulario">
@@ -624,6 +630,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                 type="button"
                 className="mapa-resumo-acao"
                 data-tom={item.tom}
+                title={item.detalhe}
                 aria-pressed={filtro === item.filtro}
                 onClick={() =>
                   setFiltro(filtro === item.filtro ? "todos" : item.filtro)
@@ -633,13 +640,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                   <item.icone size={22} aria-hidden="true" />
                 </span>
                 <span className="mapa-resumo-rotulo">{item.nome}</span>
-                <strong>{String(item.quantidade).padStart(2, "0")}</strong>
-                <span className="mapa-resumo-ajuda">{item.detalhe}</span>
-                <ArrowUpRight
-                  size={15}
-                  className="mapa-resumo-seta"
-                  aria-hidden="true"
-                />
+                <strong>{item.quantidade}</strong>
               </button>
             ))}
           </section>
@@ -662,19 +663,18 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
           )}
           <section className="secao-mapa" aria-label="Veículos da oficina">
             <div className="barra-mapa">
-              <div className="abas-filtro" aria-label="Filtrar veículos">
+              <div className="abas-filtro" role="group" aria-label="Filtrar veículos">
                 {[
                   {
                     id: "todos",
-                    nome: "Todas as OS",
+                    nome: "Todas",
                     quantidade: veiculos.length,
                   },
                   {
                     id: "hoje",
-                    nome: "Entrega hoje",
+                    nome: "Hoje",
                     quantidade: contagens.hoje,
                   },
-                  { id: "atrasados", nome: "Atrasadas", quantidade: atrasados },
                   {
                     id: "parados",
                     nome: "Paradas",
@@ -688,7 +688,8 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                 ].map((item) => (
                   <button
                     key={item.id}
-                    onClick={() => setFiltro(item.id)}
+                    title={item.id === "hoje" ? "Entrega hoje" : item.nome}
+                    onClick={() => setFiltro(item.id === filtro ? "todos" : item.id)}
                     className={filtro === item.id ? "ativo" : ""}
                     aria-pressed={filtro === item.id}
                   >
@@ -700,7 +701,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
               <div className="ferramentas-mapa">
                 <BuscaOperacao
                   rotulo="Buscar cliente ou veículo no mapa"
-                  exemplo="Cliente, carro ou placa…"
+                  exemplo="Cliente ou carro"
                   valor={busca}
                   alterar={setBusca}
                 />
@@ -728,9 +729,9 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                     <span>Lista</span>
                   </button>
                 </div>
+                <LegendaEntrega />
               </div>
             </div>
-            <LegendaEntrega />
             {lista.length === 0 ? (
               <div className="estado-vazio">
                 <Search size={30} />
@@ -744,15 +745,17 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                     ? "Tente outro nome, placa ou filtro."
                     : "Abra uma ordem de serviço para começar. Entregues e canceladas continuam no histórico de serviços."}
                 </p>
-                <button
-                  className="botao-secundario"
-                  onClick={() => {
-                    setBusca("");
-                    setFiltro("todos");
-                  }}
-                >
-                  Limpar busca e filtros
-                </button>
+                {mapaFiltrado && (
+                  <button
+                    className="botao-secundario"
+                    onClick={() => {
+                      setBusca("");
+                      setFiltro("todos");
+                    }}
+                  >
+                    Limpar busca e filtros
+                  </button>
+                )}
               </div>
             ) : modo === "quadro" ? (
               <div className={mapaFiltrado ? "quadro quadro-filtrado" : "quadro"}>
@@ -777,7 +780,7 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                             <CheckCheck size={21} />
                           )}
                         </span>
-                        <h3>{etapa.nome}</h3>
+                        <h3 title={etapa.descricao}>{etapa.nome}</h3>
                         <span className="quantidade-etapa">
                           {porEtapa.get(etapa.id)?.length ?? 0}
                         </span>
@@ -787,7 +790,6 @@ function ConteudoMapaOficina({ chaveOrdenacao }: { chaveOrdenacao: string }) {
                           mudar={(ordem) => mudarOrdenacao(etapa.id, ordem)}
                         />
                       </div>
-                      <p>{etapa.descricao}</p>
                     </div>
                     <div className="coluna-cartoes">
                       {(porEtapa.get(etapa.id) ?? []).map((v) => (

@@ -276,14 +276,13 @@ export function Orcamentos() {
   }
   return (
     <>
-      <div className="titulo-pagina">
+      <div className="titulo-pagina titulo-operacao">
         <div>
-          <div className="sobretitulo">
-            <span className="linha-verde" />
-            DO DIAGNÓSTICO À APROVAÇÃO
-          </div>
           <h1>
-            Orçamentos<span>.</span>
+            Orçamentos{" "}
+            <span className="contagem-total" aria-label="Total de registros">
+              {lista.data?.total ?? "—"}
+            </span>
           </h1>
         </div>
         <button
@@ -311,9 +310,7 @@ export function Orcamentos() {
         />
       )}
       {acesso.demo && (
-        <div className="nota-demo">
-          Demonstração · Orçamentos, aprovações e OS salvos somente neste navegador.
-        </div>
+        <div className="nota-demo">Demonstração · Dados locais deste navegador.</div>
       )}
       {aviso && !detalhe && !editorAberto && (
         <div className="aviso-cliente" role="status">
@@ -331,19 +328,14 @@ export function Orcamentos() {
             {erro}
           </p>
         )}
-      <section className="painel-registros">
-        <div className="registros-cabecalho">
-          <div>
-            <h2>
-              Suas propostas{" "}
-              <span className="contagem-total">{lista.data?.total ?? "—"}</span>
-            </h2>
-          </div>
+      <section className="painel-registros painel-listagem-orcamentos">
+        <div className="registros-cabecalho registros-busca">
+          <h2 className="sr-only">Orçamentos</h2>
           <label className="campo-busca">
             <Search size={17} />
             <input
               aria-label="Buscar orçamentos"
-              placeholder="Cliente, placa ou número…"
+              placeholder="Cliente, placa ou número"
               value={busca}
               maxLength={200}
               onChange={(e) => {
@@ -611,29 +603,31 @@ export function Orcamentos() {
             ))}
           </div>
         )}
-        <div className="paginacao-clientes">
-          <span>
-            {lista.data?.total ?? 0} orçamento(s) · Página {pagina + 1}
-          </span>
-          <div>
-            <button
-              className="botao-icone"
-              disabled={!pagina}
-              aria-label="Página anterior"
-              onClick={() => setPagina((p) => p - 1)}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              className="botao-icone"
-              disabled={!lista.data || (pagina + 1) * 24 >= lista.data.total}
-              aria-label="Próxima página"
-              onClick={() => setPagina((p) => p + 1)}
-            >
-              <ChevronRight size={18} />
-            </button>
+        {(pagina > 0 || (lista.data?.total ?? 0) > 24) && (
+          <div className="paginacao-clientes">
+            <span>
+              {lista.data?.total ?? 0} orçamento(s) · Página {pagina + 1}
+            </span>
+            <div>
+              <button
+                className="botao-icone"
+                disabled={!pagina}
+                aria-label="Página anterior"
+                onClick={() => setPagina((p) => p - 1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                className="botao-icone"
+                disabled={!lista.data || (pagina + 1) * 24 >= lista.data.total}
+                aria-label="Próxima página"
+                onClick={() => setPagina((p) => p + 1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </section>
       <Dialogo
         aberto={editorAberto}
@@ -670,7 +664,10 @@ export function Orcamentos() {
                       chaveRascunho(
                         acesso.demo ? "demo" : acesso.usuario!,
                         oficina,
-                        edicao?.id ?? (parametros.get("preparo") ? "ia-" + parametros.get("preparo") : undefined),
+                        edicao?.id ??
+                          (parametros.get("preparo")
+                            ? "ia-" + parametros.get("preparo")
+                            : undefined),
                         parametros.get("cliente") || "",
                       ),
                     );

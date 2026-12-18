@@ -114,6 +114,7 @@ export function Servicos({ tela }: { tela: string }) {
     [subsetor, setSubsetor] = useState(""),
     [foco, setFoco] = useState<FiltroOperacao>(""),
     [aviso, setAviso] = useState("");
+  const [expandirFiltros, setExpandirFiltros] = useState(false);
   const [agendaDia, setAgendaDia] = useState(diaLocal(new Date()));
   const [agendaVisao, setAgendaVisao] = useState<"dia" | "semana" | "mes">("semana");
   const diasDaAgenda = diasCalendario(agendaDia, agendaVisao);
@@ -366,6 +367,11 @@ export function Servicos({ tela }: { tela: string }) {
       ? [{ id: "aceite" as const, nome: "Aceite no local" }]
       : []),
   ];
+  const filtrosAtivos = [
+    subsetor && subsetoresDoRamo(ramo).find(([id]) => id === subsetor)?.[1].nome,
+    estado && Object.entries(estadosServico).find(([id]) => id === estado)?.[1],
+    etapa === "sem_etapa" ? "Sem etapa definida" : etapa,
+  ].filter(Boolean);
   const atendimentos = dados.atendimentos;
   const podeOrdens = a.permite("work_orders");
   const podeEditarOrdens = podeAlterar(a, "work_orders");
@@ -373,9 +379,6 @@ export function Servicos({ tela }: { tela: string }) {
     <section className="servicos-pagina">
       <div className="servicos-titulo">
         <div>
-          <span className="sobretitulo">
-            {config.nome} · {perfil.nome}
-          </span>
           <h1>
             {tela === "/agenda"
               ? "Agenda"
@@ -385,19 +388,13 @@ export function Servicos({ tela }: { tela: string }) {
                   ? config.plural
                   : tela === "/atendimentos"
                     ? linguagem.ordens
-                    : "Sua operação, em dia"}
+                    : linguagem.assistencia
+                      ? "Painel da assistência"
+                      : ramo === "limpeza"
+                        ? "Painel da limpeza"
+                        : "Painel de manutenção"}
           </h1>
-          <p>
-            {tela === "/agenda"
-              ? linguagem.agendaDescricao
-              : tela === "/objetos"
-                ? linguagem.assistencia
-                  ? "Marca, modelo, número de série e histórico de cada equipamento."
-                  : "Cadastros vinculados ao cliente e ao histórico de serviços."
-                : !podeOrdens
-                  ? "Organize os cadastros de clientes, equipamentos e serviços."
-                  : linguagem.operacaoDescricao}
-          </p>
+          {tela === "/" && perfil.nome !== config.nome && <p>{perfil.nome}</p>}
         </div>
         {tela === "/objetos" ? (
           <button className="botao-primario" onClick={novoObjeto}>
@@ -588,45 +585,74 @@ export function Servicos({ tela }: { tela: string }) {
               </div>
               <div className="servicos-filtros servicos-filtros-lista">
                 <Filtro busca={busca} setBusca={setBusca} />
-                <label>
-                  Especialidade
-                  <select
-                    value={subsetor}
-                    onChange={(e) => {
-                      setSubsetor(e.target.value);
-                      setEtapa("");
-                    }}
-                  >
-                    <option value="">Todas as especialidades</option>
-                    {subsetoresDoRamo(ramo).map(([id, p]) => (
-                      <option key={id} value={id}>
-                        {p.nome}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Situação
-                  <select value={estado} onChange={(e) => setEstado(e.target.value)}>
-                    <option value="">Todas</option>
-                    {Object.entries(estadosServico).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Etapa técnica
-                  <select value={etapa} onChange={(e) => setEtapa(e.target.value)}>
-                    <option value="">Todas as etapas</option>
-                    <option value="sem_etapa">Sem etapa definida</option>
-                    {etapasDisponiveis.map((e) => (
-                      <option key={e}>{e}</option>
-                    ))}
-                  </select>
-                </label>
+                <button
+                  type="button"
+                  className="botao-secundario filtros-alternar"
+                  aria-expanded={expandirFiltros}
+                  aria-controls="filtros-atendimentos"
+                  onClick={() => setExpandirFiltros(!expandirFiltros)}
+                >
+                  Filtros
+                  {filtrosAtivos.length > 0 ? " (" + filtrosAtivos.length + ")" : ""}
+                </button>
+                <div
+                  className="filtros-atendimentos"
+                  id="filtros-atendimentos"
+                  data-aberto={expandirFiltros}
+                >
+                  <label>
+                    Especialidade
+                    <select
+                      value={subsetor}
+                      onChange={(e) => {
+                        setSubsetor(e.target.value);
+                        setEtapa("");
+                      }}
+                    >
+                      <option value="">Todas as especialidades</option>
+                      {subsetoresDoRamo(ramo).map(([id, p]) => (
+                        <option key={id} value={id}>
+                          {p.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Situação
+                    <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+                      <option value="">Todas</option>
+                      {Object.entries(estadosServico).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Etapa técnica
+                    <select value={etapa} onChange={(e) => setEtapa(e.target.value)}>
+                      <option value="">Todas as etapas</option>
+                      <option value="sem_etapa">Sem etapa definida</option>
+                      {etapasDisponiveis.map((e) => (
+                        <option key={e}>{e}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
               </div>
+              {filtrosAtivos.length > 0 && (
+                <button
+                  className="filtros-limpar"
+                  type="button"
+                  onClick={() => {
+                    setEstado("");
+                    setEtapa("");
+                    setSubsetor("");
+                  }}
+                >
+                  Limpar filtros · {filtrosAtivos.join(" · ")}
+                </button>
+              )}
               {foco && (
                 <button className="botao-secundario" onClick={() => setFoco("")}>
                   Limpar filtro de{" "}

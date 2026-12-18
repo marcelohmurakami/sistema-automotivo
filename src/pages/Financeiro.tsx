@@ -49,7 +49,7 @@ import { useBuscaDebounced } from "../lib/useBuscaDebounced";
 
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { atualizarIntegracoes } from "../lib/atualizarIntegracoes";
 import { ValorRecorrente } from "../components/ValorRecorrente";
 import type { ParcelaFinanceira } from "../lib/parcelasFinanceiras";
@@ -456,15 +456,7 @@ export function Financeiro() {
     <>
       <div className="titulo-pagina">
         <div>
-          <div className="sobretitulo">
-            <span className="linha-verde" />
-            {automotivo
-              ? "O DINHEIRO DA OFICINA, SEM COMPLICAÇÃO"
-              : "O DINHEIRO DA EMPRESA, SEM COMPLICAÇÃO"}
-          </div>
-          <h1>
-            Financeiro<span>.</span>
-          </h1>
+          <h1>Financeiro</h1>
         </div>
         {["contas", "os"].includes(aba) && (
           <div className="fin-acoes">
@@ -486,9 +478,7 @@ export function Financeiro() {
         )}
       </div>
       {a.demo && (
-        <p className="nota-demo">
-          Demonstração · Lançamentos fictícios salvos somente neste navegador.
-        </p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {aviso && (
         <p className="aviso-cliente" role="status">
@@ -602,7 +592,10 @@ export function Financeiro() {
           </label>
         </div>
       )}
-      {aba === "comissoes" && (
+      {aba === "comissoes" && !params.get("os") && (
+        <Navigate replace to={`/comissoes?mes=${inicio.slice(0, 7)}`} />
+      )}
+      {aba === "comissoes" && params.get("os") && (
         <Comissoes
           key={`${inicio}:${fim}:${params.get("os") ?? ""}`}
           inicio={inicio}
@@ -679,7 +672,7 @@ export function Financeiro() {
                     <CalendarDays size={24} aria-hidden="true" />
                     <div>
                       <span>
-                        {automotivo ? "RESULTADOS DA OFICINA" : "RESULTADOS DA EMPRESA"}
+                        {automotivo ? "Resultado da oficina" : "Resultado da empresa"}
                       </span>
                       <h2>{rotuloPeriodoFinanceiro(inicio, fim)}</h2>
                       <p>
@@ -703,7 +696,9 @@ export function Financeiro() {
                           Nova conta a pagar
                         </button>
                       </div>
-                      <p>O caixa muda ao registrar o pagamento ou recebimento.</p>
+                      <p>
+                        O saldo muda quando você registra um pagamento ou recebimento.
+                      </p>
                     </div>
                   </header>
                   <section
@@ -779,8 +774,8 @@ export function Financeiro() {
                       <strong>{dinheiro(r.receitas)}</strong>
                       <small>
                         {automotivo
-                          ? "OS entregues e outras vendas, inclusive as ainda não recebidas."
-                          : "Atendimentos faturados e outras receitas, inclusive as ainda não recebidas."}
+                          ? "OS entregues e vendas, mesmo a receber."
+                          : "Atendimentos e receitas, mesmo a receber."}
                       </small>
                       <Link
                         className="fin-ver-historico"

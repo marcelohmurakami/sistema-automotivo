@@ -10,6 +10,18 @@ export const secoesCompras = {
 export type SecaoCompras = keyof typeof secoesCompras;
 export type SecaoSuprimentos = Exclude<SecaoCompras, "recebidas">;
 
+export function podeAcessarCompras(
+  permite: (recurso: string) => boolean,
+  perfil?: string,
+) {
+  return (
+    perfil !== "staff" &&
+    permite("purchasing") &&
+    permite("inventory") &&
+    permite("finance")
+  );
+}
+
 export function termosBuscaCompras(item: { rota: string; nome: string }) {
   return item.rota === "/compras"
     ? `${item.nome} pedidos cotações reposição peças materiais produtos recebimentos`

@@ -1,3 +1,5 @@
+import type { Ramo } from "./ramos";
+
 export const normalizarAtalho = (v: string) =>
   v
     .normalize("NFD")
@@ -103,14 +105,57 @@ export const atalhosOficina: AtalhoOficina[] = [
     termos: "avançar etapas andamento",
   },
 ];
+function atalhosDoRamo(ramo: Ramo): AtalhoOficina[] {
+  if (ramo === "automotivo") return atalhosOficina;
+  const reparo = ramo === "assistencia_tecnica";
+  const limpeza = ramo === "limpeza";
+  const opcoes: AtalhoOficina[] = [
+    {
+      nome: reparo
+        ? "Nova ordem de reparo"
+        : limpeza
+          ? "Novo serviço de limpeza"
+          : "Nova visita técnica",
+      rota: "/atendimentos?novo=1",
+      recurso: "work_orders",
+      termos: "nova os novo atendimento serviço ordem de serviço",
+    },
+    ...atalhosOficina.filter(({ rota }) =>
+      ["/orcamentos?novo=1", "/orcamentos", "/clientes"].includes(rota),
+    ),
+    {
+      nome: reparo ? "Consultar reparos" : "Consultar atendimentos",
+      rota: "/atendimentos",
+      recurso: "work_orders",
+      termos: "os ordens serviço buscar",
+    },
+    {
+      nome: "Agenda",
+      rota: "/agenda",
+      recurso: "scheduling",
+      termos: "agendar horário visita",
+    },
+    {
+      nome: "Estoque",
+      rota: "/estoque",
+      recurso: "inventory",
+      termos: "peças materiais produtos",
+    },
+    { nome: "Painel", rota: "/", recurso: "production_board", termos: "início" },
+    { nome: "Relatórios", rota: "/relatorios", recurso: "reports", gerencia: true },
+    ...atalhosOficina.filter(({ rota }) => rota.startsWith("/financeiro?")),
+  ];
+  return opcoes;
+}
 export function filtrarAtalhos(
   busca: string,
   permite: (recurso: string) => boolean,
   gerente: boolean,
   podeEscrever: (recurso: string) => boolean = permite,
+  ramo: Ramo = "automotivo",
 ) {
   const termos = normalizarAtalho(busca).split(/\s+/).filter(Boolean);
-  return atalhosOficina.filter(
+  return atalhosDoRamo(ramo).filter(
     (a) =>
       permite(a.recurso) &&
       (!/[?&](nova|novo)=/.test(a.rota) || (gerente && podeEscrever(a.recurso))) &&

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { CalendarClock, CircleCheck, Clock3, TriangleAlert } from "lucide-react";
+import { Info, CalendarClock, CircleCheck, Clock3, TriangleAlert } from "lucide-react";
 import {
   classificarEntrega,
   entregaDoCampo,
@@ -20,7 +20,9 @@ export function IndicadorEntrega({ prazo }: { prazo: PrazoEntrega }) {
       <Icone size={16} aria-hidden="true" />
       <span className="entrega-texto">
         <strong>{prazo.rotulo}</strong>
-        <span>{prazo.data}</span>
+        <span className={prazo.tipo === "sem-data" ? "sr-only" : undefined}>
+          {prazo.data}
+        </span>
       </span>
     </span>
   );
@@ -29,7 +31,10 @@ export function IndicadorEntrega({ prazo }: { prazo: PrazoEntrega }) {
 export function LegendaEntrega() {
   return (
     <details className="legenda-recolhida">
-      <summary>Entenda as cores dos prazos</summary>
+      <summary aria-label="Entenda as cores dos prazos" title="Cores dos prazos">
+        <Info size={17} aria-hidden="true" />
+        <span>Prazos</span>
+      </summary>
       <div className="entrega-legenda" aria-label="Cores da entrega prometida">
         <span data-prazo="atrasada">Prazo vencido</span>
         <span data-prazo="hoje">Entrega hoje</span>

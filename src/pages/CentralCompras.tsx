@@ -10,6 +10,7 @@ import { useAcesso } from "../auth/contexto";
 import {
   destinoCompras,
   destinoSuprimentosAntigo,
+  podeAcessarCompras,
   secaoCompras,
   secoesCompras,
   type SecaoCompras,
@@ -34,15 +35,12 @@ export function CentralCompras() {
   const [params] = useSearchParams();
   const navegar = useNavigate();
   const aba = secaoCompras(params);
-  const gerente =
-    a.oficina?.perfil !== "staff" && a.permite("finance") && a.permite("inventory");
+  const gerente = podeAcessarCompras(a.permite, a.oficina?.perfil);
   return (
     <div className="central-compras">
       <header className="central-compras-cabecalho">
         <div>
-          <h1>
-            Compras<span>.</span>
-          </h1>
+          <h1>Compras</h1>
         </div>
         <div className="central-compras-atalhos">
           <Link to="/estoque">Estoque →</Link>

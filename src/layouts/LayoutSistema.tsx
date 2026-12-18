@@ -3,7 +3,7 @@ import { FaixaLembretesFinanceiros } from "../components/financeiro/FaixaLembret
 import { MarcaEmpresa } from "../components/MarcaEmpresa";
 import { podeAlterar } from "../auth/permissoes";
 import { useAcesso } from "../auth/contexto";
-import { termosBuscaCompras } from "../lib/navegacaoCompras";
+import { podeAcessarCompras, termosBuscaCompras } from "../lib/navegacaoCompras";
 import { AcessoRapido } from "../components/AcessoRapido";
 import { useEffect, useRef, useState } from "react";
 import { CarregamentoPagina } from "../components/CarregamentoPagina";
@@ -20,7 +20,6 @@ import {
   ClipboardList,
   FileText,
   LayoutGrid,
-  LockKeyhole,
   ShieldCheck,
   Menu,
   Package,
@@ -147,7 +146,9 @@ const paginasAuxiliares: Record<string, string> = {
 export function LayoutSistema() {
   const acesso = useAcesso();
   const tema = useTema();
-  const administra = acesso.oficina?.perfil !== "staff" && acesso.oficina?.modulos?.administracao !== "nenhum";
+  const administra =
+    acesso.oficina?.perfil !== "staff" &&
+    acesso.oficina?.modulos?.administracao !== "nenhum";
   const [menuAberto, setMenuAberto] = useState(false);
   const [buscaMenu, setBuscaMenu] = useState("");
   const local = useLocation(),
@@ -213,12 +214,16 @@ export function LayoutSistema() {
   ];
   const opcoesBusca = [
     ...navegacao,
-    ...(administra ? [{
-      rota: "/configuracoes",
-      nome: "Configurações",
-      icone: Settings2,
-      recurso: "",
-    }] : []),
+    ...(administra
+      ? [
+          {
+            rota: "/configuracoes",
+            nome: "Configurações",
+            icone: Settings2,
+            recurso: "",
+          },
+        ]
+      : []),
     { rota: "/planos", nome: "Meu plano", icone: ShieldCheck, recurso: "" },
     ...(acesso.oficina?.perfil === "owner"
       ? [{ rota: "/equipe", nome: "Minha equipe", icone: Users, recurso: "" }]
@@ -228,29 +233,26 @@ export function LayoutSistema() {
     setMenuAberto(false);
     setBuscaMenu("");
   };
+  const liberado = (rota: string, recurso: string) =>
+    rota === "/compras"
+      ? podeAcessarCompras(acesso.permite, acesso.oficina?.perfil)
+      : !recurso || acesso.permite(recurso);
+  const resultadosMenu = opcoesBusca.filter(
+    (n) =>
+      liberado(n.rota, n.recurso) &&
+      normalizarMenu(termosBuscaCompras(n)).includes(normalizarMenu(buscaMenu.trim())),
+  );
   const itemMenu = ({
     rota,
     nome,
     icone: Icone,
     recurso,
   }: (typeof navegacao)[number]) => {
-    const liberado = !recurso || acesso.permite(recurso);
-    if (!liberado) return null;
+    if (!liberado(rota, recurso)) return null;
     return (
-      <NavLink
-        key={rota}
-        to={liberado ? rota : "/planos"}
-        end={rota === "/"}
-        aria-current={liberado ? "page" : false}
-        className={({ isActive }) =>
-          !liberado ? "menu-bloqueado" : isActive ? "active" : undefined
-        }
-        title={!liberado ? "Veja os planos que incluem este recurso" : undefined}
-        onClick={fecharMenu}
-      >
+      <NavLink key={rota} to={rota} end={rota === "/"} onClick={fecharMenu}>
         <Icone size={18} />
         <span>{nome}</span>
-        {!liberado && <LockKeyhole size={14} />}
       </NavLink>
     );
   };
@@ -264,18 +266,31 @@ export function LayoutSistema() {
           placeholder="Encontrar no menu…"
           value={buscaMenu}
           onChange={(e) => setBuscaMenu(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && buscaMenu) {
+              e.preventDefault();
+              setBuscaMenu("");
+            }
+            if (
+              e.key === "Enter" &&
+              !e.nativeEvent.isComposing &&
+              buscaMenu.trim() &&
+              resultadosMenu[0]
+            ) {
+              // Ao fechar o diálogo, o foco volta ao botão do menu antes do keyup.
+              e.preventDefault();
+              fecharMenu();
+              navegar(resultadosMenu[0].rota);
+            }
+          }}
         />
       </label>
       {buscaMenu.trim() ? (
         <nav aria-label="Resultados do menu" className="menu-principal">
-          {opcoesBusca
-            .filter((n) =>
-              normalizarMenu(termosBuscaCompras(n)).includes(normalizarMenu(buscaMenu)),
-            )
-            .map(itemMenu)}
-          {!opcoesBusca.some((n) =>
-            normalizarMenu(termosBuscaCompras(n)).includes(normalizarMenu(buscaMenu)),
-          ) && <p className="menu-sem-resultado">Nenhuma opção encontrada.</p>}
+          {resultadosMenu.map(itemMenu)}
+          {!resultadosMenu.length && (
+            <p className="menu-sem-resultado">Nenhuma opção encontrada.</p>
+          )}
         </nav>
       ) : (
         <>
@@ -283,26 +298,36 @@ export function LayoutSistema() {
           <nav aria-label="Navegação principal" className="menu-principal">
             {navegacao.filter((n) => rotasPrincipais.includes(n.rota)).map(itemMenu)}
           </nav>
-          {gruposMenu.map((grupo) => (
-            <details
-              className="grupo-menu"
-              key={grupo.nome + local.pathname}
-              open={grupo.rotas.includes(local.pathname) || undefined}
-            >
-              <summary>
-                {grupo.nome}
-                <ChevronDown size={16} aria-hidden="true" />
-              </summary>
-              <nav className="menu-principal" aria-label={grupo.nome}>
-                {navegacao
-                  .filter(
-                    (n) =>
-                      grupo.rotas.includes(n.rota) && !rotasPrincipais.includes(n.rota),
-                  )
-                  .map(itemMenu)}
-              </nav>
-            </details>
-          ))}
+          {gruposMenu
+            .filter((grupo) =>
+              navegacao.some(
+                (n) =>
+                  grupo.rotas.includes(n.rota) &&
+                  !rotasPrincipais.includes(n.rota) &&
+                  liberado(n.rota, n.recurso),
+              ),
+            )
+            .map((grupo) => (
+              <details
+                className="grupo-menu"
+                key={grupo.nome + local.pathname}
+                open={grupo.rotas.includes(local.pathname) || undefined}
+              >
+                <summary>
+                  {grupo.nome}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <nav className="menu-principal" aria-label={grupo.nome}>
+                  {navegacao
+                    .filter(
+                      (n) =>
+                        grupo.rotas.includes(n.rota) &&
+                        !rotasPrincipais.includes(n.rota),
+                    )
+                    .map(itemMenu)}
+                </nav>
+              </details>
+            ))}
         </>
       )}
       <details
@@ -329,10 +354,12 @@ export function LayoutSistema() {
               <span>Histórico importado</span>
             </NavLink>
           )}
-          {administra && <NavLink to="/configuracoes" onClick={fecharMenu}>
-            <Settings2 size={18} />
-            <span>Configurações</span>
-          </NavLink>}
+          {administra && (
+            <NavLink to="/configuracoes" onClick={fecharMenu}>
+              <Settings2 size={18} />
+              <span>Configurações</span>
+            </NavLink>
+          )}
           {acesso.oficina?.perfil === "owner" && (
             <NavLink to="/equipe" onClick={fecharMenu}>
               <Users size={18} />
@@ -373,6 +400,7 @@ export function LayoutSistema() {
               <Menu size={22} />
             </button>
             <strong title={pagina}>{pagina}</strong>
+            <AcessoRapido key={`${acesso.usuario}:${acesso.oficina?.id}`} />
           </div>
           <div className="acoes-cabecalho">
             <AlertasOficina
@@ -395,7 +423,6 @@ export function LayoutSistema() {
             <PerfilConta key={local.pathname} />
           </div>
         </header>
-        <AcessoRapido key={`${acesso.usuario}:${acesso.oficina?.id}`} />
         <main ref={conteudo} id="conteudo" tabIndex={-1} className="conteudo-pagina">
           <FaixaLembretesFinanceiros />
           <ProvedorPagamentoAposRegistro key={`${acesso.demo}:${acesso.oficina?.id}`}>
@@ -416,14 +443,18 @@ export function LayoutSistema() {
         </footer>
       </div>
       <nav className="navegacao-inferior" aria-label="Atalhos do celular">
-        {acesso.permite("production_board") && <NavLink to="/" end>
-          <LayoutGrid size={21} />
-          <span>Oficina</span>
-        </NavLink>}
-        {(acesso.permite("work_orders") || acesso.permite("catalog")) && <NavLink to={acesso.permite("work_orders") ? "/ordens-servico" : "/catalogo"}>
-          <ClipboardList size={21} />
-          <span>{acesso.permite("work_orders") ? "Serviços" : "Catálogo"}</span>
-        </NavLink>}
+        {acesso.permite("production_board") && (
+          <NavLink to="/" end>
+            <LayoutGrid size={21} />
+            <span>Oficina</span>
+          </NavLink>
+        )}
+        {(acesso.permite("work_orders") || acesso.permite("catalog")) && (
+          <NavLink to={acesso.permite("work_orders") ? "/ordens-servico" : "/catalogo"}>
+            <ClipboardList size={21} />
+            <span>{acesso.permite("work_orders") ? "Ordens" : "Catálogo"}</span>
+          </NavLink>
+        )}
         {podeAlterar(acesso, "quotes") && (
           <button
             className="atalho-novo"
@@ -434,10 +465,12 @@ export function LayoutSistema() {
             <span>Orçamento</span>
           </button>
         )}
-        {acesso.permite("customers") && <NavLink to="/clientes">
-          <Users size={21} />
-          <span>Clientes</span>
-        </NavLink>}
+        {acesso.permite("customers") && (
+          <NavLink to="/clientes">
+            <Users size={21} />
+            <span>Clientes</span>
+          </NavLink>
+        )}
         <button onClick={() => setMenuAberto(true)}>
           <Menu size={21} />
           <span>Mais</span>

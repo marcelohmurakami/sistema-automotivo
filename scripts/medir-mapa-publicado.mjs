@@ -36,7 +36,7 @@ try{for(const c of contas){
     await p.goto(base+'/');await busca.fill(termo);await cartao().waitFor();
     const modo=indice===0?'total':'prazo';
     await medir('Fluxo contínuo: recebida → entregue '+(modo==='total'?'e paga em Pix':'com data combinada'),{cliques:8,campos:modo==='prazo'?1:0},async()=>{
-     await btn('Avançar OS '+os.numero+' para Em execução').click();
+     await btn('Iniciar serviço OS '+os.numero+' para Em execução').click();
      await btn('Avançar OS '+os.numero+' para Conferência').click();
      await btn('Concluir serviço da OS '+os.numero).click();
      await p.getByRole('dialog',{name:'Avisar o cliente que está pronto?',exact:true}).getByRole('button',{name:'Fechar',exact:true}).click();
@@ -60,7 +60,7 @@ try{for(const c of contas){
    await p.goto(base+'/');await busca.fill(termo);await cartao().waitFor();
    const estado=()=>rpc('consultar_ordem_servico',{p_oficina:c.empresa_id,p_os:os.id});
    const mover=async(direcao,situacao)=>{
-    const b=cartao().getByRole('button',{name:new RegExp('^'+(direcao==='avancar'?'Avançar':'Voltar')+' OS '+os.numero+' para ')});
+    const b=cartao().getByRole('button',{name:new RegExp('^'+(direcao==='avancar'?'(?:Avançar|Iniciar serviço)':'Voltar')+' OS '+os.numero+' para ')});
     await medir((direcao==='avancar'?'Avançar':'Voltar')+' → '+situacao,{cliques:1},async()=>{const ret=p.waitForResponse(r=>r.url().endsWith('/rpc/mover_ordem_no_mapa')&&r.request().postDataJSON()?.p_os===os.id);await b.click();const r=await ret;assert(r.ok());assert.equal((await r.json()).situacao,situacao);await p.waitForFunction(({n,s})=>{const a=[...document.querySelectorAll('.cartao-veiculo,.mapa-item-lista')].find(x=>x.textContent.includes('OS #'+n));if(!a)return false;const b=a.querySelector('[aria-label^="Avançar OS"],[aria-label^="Concluir serviço"],[aria-label^="Entregar OS"]');return b&&!b.disabled&&!a.querySelector('[aria-busy="true"]')&&((s==='in_progress'&&!!a.querySelector('[aria-label$="para Conferência"]'))||(s==='quality_check'&&!!a.querySelector('[aria-label^="Concluir serviço"]'))||(s==='open'&&!!a.querySelector('[aria-label$="para Em execução"]')))}, {n:os.numero,s:situacao});});assert.equal((await estado()).situacao,situacao);
    };
    await mover('avancar','in_progress');await mover('voltar','open');await mover('avancar','in_progress');

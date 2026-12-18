@@ -1,7 +1,8 @@
+import { AcessoRapido } from "../components/AcessoRapido";
 import { AtalhoAssistente } from "../components/assistente/AtalhoAssistente";
 import { FaixaLembretesFinanceiros } from "../components/financeiro/FaixaLembretesFinanceiros";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   History,
@@ -63,6 +64,7 @@ const icones = {
 export function EstruturaAssistencia({ children }: { children: ReactNode }) {
   const a = useAcesso(),
     local = useLocation(),
+    navegar = useNavigate(),
     tema = useTema();
   const manutencao = a.oficina?.ramo === "manutencao_campo";
   const limpeza = a.oficina?.ramo === "limpeza";
@@ -115,6 +117,23 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
           placeholder="Encontrar no menu…"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && busca) {
+              e.preventDefault();
+              setBusca("");
+            }
+            if (
+              e.key === "Enter" &&
+              !e.nativeEvent.isComposing &&
+              busca.trim() &&
+              itens[0]
+            ) {
+              // Ao fechar o diálogo, o foco volta ao botão do menu antes do keyup.
+              e.preventDefault();
+              fechar();
+              navegar(itens[0].rota);
+            }
+          }}
         />
         {busca && (
           <button
@@ -197,6 +216,7 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
               <Menu size={22} />
             </button>
             <strong title={pagina}>{pagina}</strong>
+            <AcessoRapido key={`${a.usuario}:${a.oficina?.id}`} />
           </div>
           <div className="acoes-cabecalho">
             <AlertasOficina />
@@ -235,20 +255,24 @@ export function EstruturaAssistencia({ children }: { children: ReactNode }) {
         </footer>
       </div>
       <nav className="navegacao-inferior" aria-label="Atalhos do celular">
-        {a.permite("production_board") && <NavLink to="/" end>
-          <LayoutGrid size={21} />
-          <span>Painel</span>
-        </NavLink>}
+        {a.permite("production_board") && (
+          <NavLink to="/" end>
+            <LayoutGrid size={21} />
+            <span>Painel</span>
+          </NavLink>
+        )}
         {a.permite("work_orders") && (
           <NavLink to="/atendimentos">
             <ClipboardList size={21} />
             <span>{manutencao || limpeza ? "Serviços" : "Reparos"}</span>
           </NavLink>
         )}
-        {a.permite("customers") && <NavLink to="/clientes">
-          <Users size={21} />
-          <span>Clientes</span>
-        </NavLink>}
+        {a.permite("customers") && (
+          <NavLink to="/clientes">
+            <Users size={21} />
+            <span>Clientes</span>
+          </NavLink>
+        )}
         <button onClick={() => setAberto(true)} aria-label="Abrir todas as opções">
           <Menu size={21} />
           <span>Mais</span>

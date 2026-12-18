@@ -27,6 +27,7 @@ import {
   Wrench,
   Archive,
   RotateCcw,
+  RefreshCw,
   Pencil,
   Printer,
 } from "lucide-react";
@@ -189,13 +190,15 @@ export function Catalogo() {
     <div className="catalogo-real">
       <div className="titulo-pagina">
         <div>
-          <div className="sobretitulo">
-            <span className="linha-verde" />
-            SEU TRABALHO, PRONTO PARA ORÇAR
+          <h1>Serviços</h1>
+          <div className="catalogo-resumo">
+            <span>
+              <strong>{resumo.data?.ativos ?? "—"}</strong> ativos
+            </span>
+            <span>
+              <strong>{resumo.data?.favoritos ?? "—"}</strong> favoritos
+            </span>
           </div>
-          <h1>
-            Serviços<span>.</span>
-          </h1>
         </div>
         <div className="acoes-titulo">
           <button className="botao-secundario" onClick={() => setTabelaPrecos(true)}>
@@ -216,9 +219,7 @@ export function Catalogo() {
         />
       )}
       {a.demo && (
-        <p className="aviso-cliente">
-          Demonstração · Cadastros salvos neste navegador.
-        </p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {aviso && (
         <p role="status" className="aviso-cliente">
@@ -230,19 +231,7 @@ export function Catalogo() {
           {erro}
         </p>
       )}
-      <div className="catalogo-resumo">
-        <div>
-          <Wrench size={21} />
-          <strong>{resumo.data?.ativos ?? "—"}</strong>
-          <span>Serviços ativos</span>
-        </div>
 
-        <div>
-          <Star size={21} />
-          <strong>{resumo.data?.favoritos ?? "—"}</strong>
-          <span>Favoritos</span>
-        </div>
-      </div>
       <section className="catalogo-painel" aria-label="Cadastros do catálogo">
         <div className="catalogo-filtros">
           <label className="catalogo-busca">
@@ -283,14 +272,16 @@ export function Catalogo() {
             Só favoritos
           </button>
           <button
-            className="botao-secundario"
+            className="botao-secundario catalogo-atualizar"
+            title="Atualizar serviços"
+            aria-label="Atualizar serviços"
             disabled={consulta.isFetching}
             onClick={() => {
               void consulta.refetch();
               void resumo.refetch();
             }}
           >
-            Atualizar
+            <RefreshCw size={17} aria-hidden="true" />
           </button>
         </div>
         {consulta.isFetching && !consulta.isPending && (
@@ -300,12 +291,13 @@ export function Catalogo() {
           <p role="status">Carregando catálogo…</p>
         ) : consulta.isError ? (
           <p role="alert" className="erro-formulario">
-            {erroPublico(consulta.error)} Use Atualizar para tentar novamente.
+            {erroPublico(consulta.error)} Use o botão de atualizar para tentar
+            novamente.
           </p>
         ) : (
           <>
-            <p className="catalogo-contagem">
-              {filtrados.length} cadastro(s) nesta página · Favoritos aparecem primeiro
+            <p role="status" className="sr-only">
+              {filtrados.length} registros nesta página. Favoritos aparecem primeiro.
             </p>
             {!filtrados.length && (
               <div className="estado-lista">
@@ -401,33 +393,33 @@ export function Catalogo() {
                 </article>
               ))}
             </div>
-            <div className="catalogo-paginacao">
-              <span>Página {paginaAtual + 1}</span>
-              <button
-                className="botao-secundario"
-                disabled={paginaAtual === 0}
-                onClick={navegacao.anterior}
-              >
-                Anterior
-              </button>
-              <button
-                className="botao-secundario"
-                disabled={!consulta.data?.proximo}
-                onClick={() =>
-                  consulta.data?.proximo && navegacao.proxima(consulta.data.proximo)
-                }
-              >
-                Próxima
-              </button>
-            </div>
+            {(paginaAtual > 0 || consulta.data?.proximo) && (
+              <div className="catalogo-paginacao">
+                <span>Página {paginaAtual + 1}</span>
+                <button
+                  className="botao-secundario"
+                  disabled={paginaAtual === 0}
+                  onClick={navegacao.anterior}
+                >
+                  Anterior
+                </button>
+                <button
+                  className="botao-secundario"
+                  disabled={!consulta.data?.proximo}
+                  onClick={() =>
+                    consulta.data?.proximo && navegacao.proxima(consulta.data.proximo)
+                  }
+                >
+                  Próxima
+                </button>
+              </div>
+            )}
           </>
         )}
       </section>
       <p className="catalogo-nota">
         Preço sugerido para novos atendimentos. OS e orçamentos existentes não mudam.{" "}
-        {a.permite("inventory") && (
-          <Link to="/estoque">Controlar quantidades e compras no estoque →</Link>
-        )}
+        {a.permite("inventory") && <Link to="/estoque">Ver estoque →</Link>}
       </p>
       {detalhe && (
         <FichaServico

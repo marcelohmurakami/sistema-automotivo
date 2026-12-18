@@ -14,6 +14,26 @@ const { filtrarAtalhos } = await import(
 );
 const total = filtrarAtalhos("", () => true, true);
 assert.equal(total.length, 14);
+for (const ramo of ["automotivo", "assistencia_tecnica", "manutencao_campo", "limpeza"]) {
+  const permite = () => true;
+  const opcoes = (q, escreve = permite, gerente = true) =>
+    filtrarAtalhos(q, permite, gerente, escreve, ramo);
+  const destinoOS = ramo === "automotivo" ? "/ordens-servico?nova=1" : "/atendimentos?novo=1";
+  assert.equal(opcoes("nova os")[0].rota, destinoOS);
+  assert.equal(opcoes("novo orcamento")[0].rota, "/orcamentos?novo=1");
+  assert.equal(opcoes("estoque").some((a) => a.rota === "/estoque"), true);
+  assert.equal(new Set(opcoes("").map((a) => a.rota)).size, opcoes("").length);
+  for (const lista of [opcoes("", () => false), opcoes("", permite, false)]) {
+    assert(!lista.some((a) => /[?&]nov[oa]=/.test(a.rota)));
+    assert(lista.some((a) => a.rota === "/clientes"));
+  }
+  const restrito = filtrarAtalhos("", (r) => r === "work_orders", true, permite, ramo);
+  assert(restrito.every((a) => a.recurso === "work_orders"));
+  assert(restrito.some((a) => a.rota === destinoOS));
+  if (ramo !== "automotivo") {
+    assert(!opcoes("").some((a) => /oficina|veículo/i.test(a.nome)));
+  }
+}
 assert.equal(new Set(total.map((a) => a.rota)).size, total.length);
 assert(!filtrarAtalhos("", () => true, false).some((a) => a.gerencia));
 assert.deepEqual(

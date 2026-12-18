@@ -412,8 +412,8 @@ try {
       assert.equal(await p.evaluate(() => window.qaJanelas), 0);
       await btn("Fechar janela").click();
       await p.getByRole("link", { name: "Mapa QA", exact: true }).click();
-      for (const etapa of ["Em execução", "Conferência"])
-        await btn("Avançar OS 1 para " + etapa).click();
+      await btn("Iniciar serviço OS 1 para Em execução").click();
+      await btn("Avançar OS 1 para Conferência").click();
       await btn("Concluir serviço da OS 1").click();
       await btn("Entregar OS 1 para Entregue").waitFor();
       assert.equal(await pergunta().count(), 0);

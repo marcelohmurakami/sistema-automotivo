@@ -183,3 +183,49 @@
     min-height: 44px;
   }
 }
+.estrutura-sistema .legenda-recolhida {
+  margin: 0;
+  position: relative;
+  padding: 0;
+}
+.estrutura-sistema .legenda-recolhida summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ui-suave);
+  font-size: 12px;
+  font-weight: 650;
+}
+.legenda-recolhida summary::-webkit-details-marker {
+  display: none;
+}
+.estrutura-sistema .legenda-recolhida[open] summary {
+  color: var(--ui-texto);
+}
+.estrutura-sistema .legenda-recolhida .entrega-legenda {
+  display: grid;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 185px;
+  z-index: 5;
+  background: var(--ui-painel);
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-borda);
+  box-shadow: 0 5px 18px #07180f1a;
+}
+.estrutura-sistema .filtros-listagem-os .legenda-recolhida {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .estrutura-sistema .legenda-recolhida summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

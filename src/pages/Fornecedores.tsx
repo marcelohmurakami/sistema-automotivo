@@ -58,15 +58,13 @@ export function Fornecedores() {
   }
   return (
     <>
-      <div className="titulo-pagina">
+      <div className="titulo-pagina titulo-operacao">
         <div>
           <div className="sobretitulo">
             <span className="linha-verde" />
             FORNECEDORES DA SUA EMPRESA
           </div>
-          <h1>
-            Fornecedores<span>.</span>
-          </h1>
+          <h1>Fornecedores</h1>
         </div>
         <button
           className="botao-primario"
@@ -82,7 +80,7 @@ export function Fornecedores() {
         </button>
       </div>
       {a.demo && (
-        <p className="aviso-cliente">Demonstração · Dados salvos neste navegador.</p>
+        <p className="nota-demo">Demonstração · Dados locais deste navegador.</p>
       )}
       {aviso && (
         <p role="status" className="aviso-cliente">
