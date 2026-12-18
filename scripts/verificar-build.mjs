@@ -27,6 +27,33 @@ const html = await ler("index.html");
 assert.match(html, /id="root"/);
 assert.match(html, /<script[^>]+type="module"/);
 assert.doesNotMatch(html, /\/@vite\/client|\/src\/main\./);
+
+// Verifique a saída final do Vite. A página offline e os links diretos não
+// devem baixar o roteador por causa da antecipação da página principal.
+const inicio = html.match(/<script id="patio-inicio">([\s\S]*?)<\/script>/)?.[1];
+assert.ok(inicio);
+for (const pathname of ["/", "/entrar", "/execucao-offline"]) {
+  const links = [];
+  runInNewContext(inicio, {
+    location: { pathname },
+    document: {
+      createElement: () => ({}),
+      head: { appendChild: (link) => links.push(link) },
+    },
+  });
+  if (pathname !== "/") {
+    assert.equal(links.length, 0);
+    continue;
+  }
+  assert.ok(links.some(({ href }) => href.startsWith("/assets/RotasSistema-")));
+  assert.equal(new Set(links.map((link) => link.href)).size, links.length);
+  for (const { href, rel } of links) {
+    assert.match(href, /^\/assets\/[^/]+\.(js|css)$/);
+    assert.equal(rel, href.endsWith(".js") ? "modulepreload" : "preload");
+    assert.ok(!html.includes(`href="${href}"`) && !html.includes(`src="${href}"`));
+    await conferirArquivo(href);
+  }
+}
 for (const [, caminho] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
   await conferirArquivo(caminho);
 }

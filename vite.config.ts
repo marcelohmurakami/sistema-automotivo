@@ -117,7 +117,7 @@ export default defineConfig(({ mode }) => {
               Entrada
             >;
             const preparacao: Record<string, string[]> = {};
-            for (const chave of Object.values(telas).filter((k) => mapa[k])) {
+            function arquivosDe(chave: string) {
               const vistos = new Set<string>(),
                 arquivos = new Set<string>();
               const incluir = (id: string) => {
@@ -130,15 +130,42 @@ export default defineConfig(({ mode }) => {
                 item.imports?.forEach(incluir);
               };
               incluir(chave);
-              preparacao[chave] = [...arquivos];
+              return arquivos;
             }
+            for (const chave of Object.values(telas).filter((k) => mapa[k])) {
+              preparacao[chave] = [...arquivosDe(chave)];
+            }
+            // Na raiz, antecipe o código comum da navegação em paralelo ao
+            // pacote principal. Não importe páginas opcionais nem execute CSS.
+            const base = arquivosDe("index.html");
+            const rotas = [...arquivosDe("src/RotasSistema.tsx")].filter(
+              (p) => !base.has(p),
+            );
+            const links = JSON.stringify(rotas).replaceAll("<", "\\u003c");
+            const antecipar = `<script id="patio-inicio">
+if(location.pathname==="/"){
+  for(const href of ${links}){
+    const link=document.createElement("link");
+    link.crossOrigin="anonymous";
+    link.rel=href.endsWith(".css")?"preload":"modulepreload";
+    link.as=href.endsWith(".css")?"style":"script";
+    link.href=href;
+    document.head.appendChild(link);
+  }
+}
+</script>`;
             const dados = JSON.stringify(preparacao).replaceAll("<", "\\u003c");
             writeFileSync(
               entrada,
-              readFileSync(entrada, "utf8").replace(
-                "</head>",
-                `<script id="patio-preparacao" type="application/json">${dados}</script></head>`,
-              ),
+              readFileSync(entrada, "utf8")
+                .replace(
+                  '<link rel="stylesheet"',
+                  () => antecipar + '<link rel="stylesheet"',
+                )
+                .replace(
+                  "</head>",
+                  `<script id="patio-preparacao" type="application/json">${dados}</script></head>`,
+                ),
             );
           }
           // O Rolldown pode ajustar hashes após generateBundle. Use os nomes finais.
@@ -149,7 +176,7 @@ export default defineConfig(({ mode }) => {
             .filter((p) => /\.(js|css|woff2?)$/.test(p))
             .map((p) => "assets/" + p.replaceAll("\\", "/"))
             .sort();
-          const version = ["offline-v6", ...assets]
+          const version = ["offline-v7", ...assets]
             .join("|")
             .split("")
             .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0);
