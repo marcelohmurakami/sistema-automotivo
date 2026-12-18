@@ -451,6 +451,7 @@ try {
     '{"situacao":"done"}',
     extra.id,
   ]);
+  await db.exec("reset role; alter table auth.users add column if not exists email text; set role authenticated");
   await scalar("select public.atribuir_responsavel_documento($1,$2,$3,$4)", [w,os,staff,(await ordem()).revisao]);
   await login(staff);
   for (const status of ["in_progress", "quality_check", "ready", "delivered"]) {

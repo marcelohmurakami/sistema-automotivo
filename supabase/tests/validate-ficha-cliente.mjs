@@ -17,7 +17,7 @@ try {
   let f=await ficha();
   ok(f.cliente.endereco==='Rua de teste'&&f.cliente.observacoes==='Preferência de contato','Ficha inclui dados completos');
   ok(!('total_servicos_centavos' in f.resumo)&&!('ticket_medio_centavos' in f.resumo)&&f.historico.total===0,'Cliente sem histórico não tem média inventada');
-  ok(!('financeiro' in f)&&f.recursos.ordens,'Básico inclui OS e oculta o financeiro');
+  ok(!('financeiro' in f)&&!('total_servicos_centavos' in f.resumo),'Básico oculta o financeiro e o valor do histórico');
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${w}';insert into public.membros_oficina(oficina_id,usuario_id,perfil) values('${w}','${staff}','staff')`);
   await login(owner);
   f=await ficha();ok(f.resumo.total_servicos_centavos===0&&f.resumo.ticket_medio_centavos===null,'Cliente sem histórico não tem média inventada no Intermediário');

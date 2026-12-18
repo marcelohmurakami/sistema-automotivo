@@ -35,6 +35,7 @@ try {
       await c.login(c.ids.staff);
       await assert.rejects(get,e=>e.code==='42501');
       await c.login(c.ids[nome]);
+      await c.db.exec("reset role; alter table auth.users add column if not exists email text; set role authenticated");
       await one('select public.atribuir_responsavel_documento($1,$2,$3,$4)',[w,a.id,c.ids.staff,(await get()).atendimento.revisao]);
       await c.login(c.ids.staff); const restrito=await get();
       assert.ok(restrito.itens.every(i=>!('custo_centavos' in i)));

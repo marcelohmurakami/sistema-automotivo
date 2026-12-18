@@ -134,6 +134,7 @@ try {
   await login(staff);
   await assert.rejects(ler, e=>e.code==="42501");
   await login(owner);
+  await db.exec("reset role; alter table auth.users add column if not exists email text; set role authenticated");
   await scalar("select public.atribuir_responsavel_documento($1,$2,$3,$4)", [w,os.id,staff,(await ler()).revisao]);
   os = await ler();
   await login(staff);
@@ -176,16 +177,16 @@ try {
   await passo("avancar", "ready");
   ok(
     !!(await scalar(
-      "select concluido_em from public.ordens_servico where id=$1",
-      [os.id],
+      "select public.consultar_ordem_servico($1,$2)->>'concluido_em'",
+      [w,os.id],
     )),
     "Pronta registra conclusão",
   );
   await passo("voltar", "quality_check");
   ok(
     (await scalar(
-      "select concluido_em from public.ordens_servico where id=$1",
-      [os.id],
+      "select public.consultar_ordem_servico($1,$2)->>'concluido_em'",
+      [w,os.id],
     )) === null,
     "Volta à conferência limpa conclusão anterior",
   );

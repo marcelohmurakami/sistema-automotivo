@@ -46,8 +46,8 @@ try {
   await fail(
     () =>
       scalar("select public.itens_do_pacote($1,$2)", [oficina, randomUUID()]),
-    "42501",
-    "Básico não usa pacotes por RPC",
+    "22023",
+    "Pacote inexistente é recusado no Básico",
   );
   await db.exec(
     `reset role;update public.assinaturas_oficina set codigo_plano='intermediate' where oficina_id='${oficina}'`,

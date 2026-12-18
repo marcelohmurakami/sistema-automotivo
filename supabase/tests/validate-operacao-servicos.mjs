@@ -67,6 +67,7 @@ try {
   await db.exec(`reset role;update public.assinaturas_oficina set codigo_plano='complete' where oficina_id='${w}';set role authenticated;`);
   await fail(()=>one('select public.consultar_relatorios_servicos($1,$2,$3)',[w,'2026-10-31','2026-10-01']),'22023');
   assert.equal((await get()).comercial.comissao_total_centavos,1800,'O custo histórico permanece ao reativar o plano');
+  await db.exec("reset role; alter table auth.users add column if not exists email text; set role authenticated");
   await one('select public.atribuir_responsavel_documento($1,$2,$3,$4)',[w,at,staff,(await get()).atendimento.revisao]);
   await db.exec(`select set_config('request.jwt.claim.sub','${staff}',false)`);const restrito=await get();assert.ok(!('custo_centavos' in restrito.itens[0]));assert.deepEqual(restrito.equipe,[]);assert.equal(restrito.qualidade.length,0);
   await fail(()=>one('select public.salvar_itens_atendimento($1,$2,$3,$4)',[w,at,d.atendimento.revisao,itens]),'42501');

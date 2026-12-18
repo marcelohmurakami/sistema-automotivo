@@ -163,6 +163,7 @@ try {
   await login(staff);
   await assert.rejects(ler, e=>e.code==="42501");
   await login(owner);
+  await db.exec("reset role; alter table auth.users add column if not exists email text; set role authenticated");
   await scalar("select public.atribuir_responsavel_documento($1,$2,$3,$4)", [oficina,os.id,staff,(await ler()).revisao]);
   os = await ler();
   await login(staff);
@@ -294,11 +295,11 @@ try {
   );
   ok(
     os.entrega_prevista_em === antesConclusao.entrega_prevista_em &&
-      os.responsavel === "João" &&
+      os.responsavel === antesConclusao.responsavel &&
       os.recebido_em === antesConclusao.recebido_em,
     "Prazo, responsável e entrada preservados",
   );
-  await login(owner);
+  await db.exec("reset role");
   ok(
     Number(
       await scalar(
@@ -308,6 +309,7 @@ try {
     ) === 0,
     "Concluir não antecipa a baixa de estoque da entrega",
   );
+  await login(owner);
   await fail(
     () => acao("concluir", null, null, antesConclusao.revisao),
     codigoConflitoRevisao,
