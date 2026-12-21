@@ -21,6 +21,8 @@ const Formulario = componenteSobDemanda(async () => ({
   default: (await import("../components/servicos/FormularioServico")).FormularioServico,
 }));
 import { PainelAssistencia } from "../components/servicos/PainelAssistencia";
+import { AvisoClientePronto } from "../components/AvisoClientePronto";
+import { etapaPainelAssistencia } from "../lib/fluxoAssistencia";
 import { diasCalendario } from "../lib/calendarioAgenda";
 import { exemploBuscaOperacao } from "../lib/buscaOperacao";
 import { AtalhoLocalizacao } from "../components/AtalhoLocalizacao";
@@ -726,6 +728,16 @@ export function Servicos({ tela }: { tela: string }) {
                             {objetosPorId.get(t.objeto_id)?.nome}
                           </span>
                         </button>
+                        {linguagem.assistencia &&
+                          etapaPainelAssistencia(t) === "prontos" && (
+                            <AvisoClientePronto
+                              id={t.id}
+                              numero={t.numero}
+                              revisao={t.revisao}
+                              cliente_avisado_em={t.cliente_avisado_em}
+                              bloqueado={atualizandoLista}
+                            />
+                          )}
                       </div>
                       <div className="servico-linha-resumo">
                         <AtalhoRegistro

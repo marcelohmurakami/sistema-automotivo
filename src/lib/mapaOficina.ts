@@ -15,6 +15,7 @@ const horaEntrada = new Intl.DateTimeFormat("pt-BR", {
 });
 
 export type OrdemNoMapa = {
+  cliente_avisado_em?: string | null;
   tipo_servico?: string | null;
   id: string;
   numero: number;
@@ -75,6 +76,7 @@ function prepararVeiculo(o: OrdemNoMapa, agora: Date) {
     tipoServico: o.tipo_servico,
     id: o.numero,
     osId: o.id,
+    clienteAvisadoEm: o.cliente_avisado_em,
     revisao: o.revisao,
     situacao: o.situacao,
     veiculoId: o.veiculo_id,

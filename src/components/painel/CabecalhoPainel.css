@@ -352,7 +352,9 @@
   --etapa-cor: #75ad52;
 }
 .estrutura-sistema .mapa-real .coluna-cabecalho {
-  background: color-mix(in srgb, var(--etapa-cor) 11%, var(--ui-fundo));
+  /* O título fica fixo quando os cartões rolam por baixo dele. */
+  background: inherit;
+  box-shadow: inherit;
   border: 0;
   margin: 0;
 }

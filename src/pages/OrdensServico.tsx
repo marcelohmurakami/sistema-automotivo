@@ -1,4 +1,5 @@
 import { podeAlterar } from "../auth/permissoes";
+import { AvisoClientePronto } from "../components/AvisoClientePronto";
 import { ResponsavelDocumento } from "../components/equipe/ResponsavelDocumento";
 import { componenteSobDemanda } from "../lib/componenteSobDemanda";
 const FormularioOS = componenteSobDemanda(async () => ({
@@ -684,6 +685,15 @@ export function OrdensServico() {
                           <time dateTime={dataServico}>{dataServicoFormatada}</time>
                         </span>
                       </span>
+                      {w.situacao === "ready" && !w.arquivado_em && (
+                        <AvisoClientePronto
+                          id={w.id}
+                          numero={w.numero}
+                          revisao={w.revisao}
+                          cliente_avisado_em={w.cliente_avisado_em}
+                          bloqueado={atualizandoLista}
+                        />
+                      )}
                     </span>
                     <span className="os-lista-situacao">
                       <AtalhoRegistro

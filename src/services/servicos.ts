@@ -9,7 +9,7 @@ import {
 import { especialidades, tiposDaEspecialidade } from "../lib/especialidades";
 import { ramos } from "../lib/ramos";
 import { tituloDemoAtivo } from "./financeiro";
-import { validarEtapaReparo } from "../lib/assistenciaTecnica";
+import { apresentacaoEntrega, validarEtapaReparo } from "../lib/assistenciaTecnica";
 import { validarLimpeza } from "../lib/limpeza";
 import { validarAceiteServico } from "../lib/aceiteServico";
 import {
@@ -48,6 +48,7 @@ export const estadosAgenda = {
   faltou: "Não compareceu",
 };
 export type AtendimentoServico = {
+  cliente_avisado_em?: string | null;
   responsavel_usuario_id?: string | null;
   mostrar_desconto_nota?: boolean;
   retorno_agendado?: boolean;
@@ -331,6 +332,13 @@ export const gravarServico = async (
           data_servico: antigo?.data_servico || diaLocal(new Date()),
           ...antigo,
           ...d,
+          cliente_avisado_em:
+            antigo?.situacao === "concluido" &&
+            entrada?.situacao === "concluido" &&
+            antigo.cliente_id === entrada.cliente_id &&
+            !apresentacaoEntrega(entrada).confirmada
+              ? antigo.cliente_avisado_em
+              : null,
           id,
         } as AtendimentoServico);
         registrarTransicaoAtendimentoDemo(

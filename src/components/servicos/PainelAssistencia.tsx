@@ -3,6 +3,7 @@ import { atualizarConsultas } from "../../lib/atualizarConsultas";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Pause } from "lucide-react";
 import { BuscaOperacao } from "../BuscaOperacao";
+import { AvisoClientePronto } from "../AvisoClientePronto";
 import { useAcesso } from "../../auth/contexto";
 import {
   consultarPaginaServicos,
@@ -202,6 +203,14 @@ function Coluna({
                     ? "Aguardando aprovação do cliente"
                     : "Aguardando resolução da pendência")}
             </p>
+          )}
+          {coluna.id === "prontos" && (
+            <AvisoClientePronto
+              id={t.id}
+              numero={t.numero}
+              revisao={t.revisao}
+              cliente_avisado_em={t.cliente_avisado_em}
+            />
           )}
           <div className="assistencia-reparo-acoes">
             {(etapaPainelAssistencia(t) !== "aprovacao" ||

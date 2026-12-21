@@ -1,4 +1,5 @@
 import { CabecalhoPainel } from "../components/painel/CabecalhoPainel";
+import { AvisoClientePronto } from "../components/AvisoClientePronto";
 import { podeAlterar } from "../auth/permissoes";
 import { IconeTipoServico } from "../components/TipoServico";
 import { BuscaOperacao } from "../components/BuscaOperacao";
@@ -162,7 +163,14 @@ const AcoesEtapaMapa = memo(function AcoesEtapaMapa({ veiculo }: { veiculo: Veic
       }
       qc.setQueryData<OrdemNoMapa[]>(chaveMapa, (ordens) =>
         ordens?.map((o) =>
-          o.id === veiculo.osId && atual.revisao >= o.revisao ? { ...o, ...atual } : o,
+          o.id === veiculo.osId && atual.revisao >= o.revisao
+            ? {
+                ...o,
+                ...atual,
+                cliente_avisado_em:
+                  o.situacao === atual.situacao ? o.cliente_avisado_em : null,
+              }
+            : o,
         ),
       );
     },
@@ -357,6 +365,17 @@ const AcoesEtapaMapa = memo(function AcoesEtapaMapa({ veiculo }: { veiculo: Veic
   );
 });
 
+function AvisoNoMapa({ veiculo }: { veiculo: Veiculo }) {
+  return veiculo.etapa === "pronto" ? (
+    <AvisoClientePronto
+      id={veiculo.osId}
+      numero={veiculo.id}
+      revisao={veiculo.revisao}
+      cliente_avisado_em={veiculo.clienteAvisadoEm}
+    />
+  ) : null;
+}
+
 const CartaoVeiculo = memo(function CartaoVeiculo({
   veiculo,
   abrir,
@@ -416,6 +435,7 @@ const CartaoVeiculo = memo(function CartaoVeiculo({
           <EntregaEditavelMapa veiculo={veiculo} editar={editar} />
         </div>
       </div>
+      <AvisoNoMapa veiculo={veiculo} />
       <AcoesEtapaMapa veiculo={veiculo} />
     </article>
   );
@@ -449,6 +469,7 @@ const LinhaVeiculo = memo(function LinhaVeiculo({
           </small>
           <small>Responsável: {v.tecnico}</small>
           <EntradaVeiculo veiculo={v} />
+          <AvisoNoMapa veiculo={v} />
           {v.motivo && <small className="texto-laranja">{v.motivo}</small>}
         </span>
         <span className="placa">{v.placa}</span>

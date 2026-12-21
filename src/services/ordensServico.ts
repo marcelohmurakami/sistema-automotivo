@@ -37,6 +37,7 @@ import {
   type FichaEspecialidade,
 } from "../lib/perfisAtendimento";
 export type OrdemServico = {
+  cliente_avisado_em?: string | null;
   mostrar_desconto_nota?: boolean;
   ficha_especialidade?: FichaEspecialidade | null;
   data_servico?: string | null;
@@ -141,6 +142,13 @@ function ler(): OrdemServico[] {
 }
 function gravar(o: OrdemServico) {
   const lista = ler();
+  const anterior = lista.find((i) => i.id === o.id);
+  o.cliente_avisado_em =
+    o.situacao === "ready" &&
+    anterior?.situacao === "ready" &&
+    anterior.cliente_id === o.cliente_id
+      ? anterior.cliente_avisado_em
+      : null;
   localStorage.setItem(
     chave,
     JSON.stringify([o, ...lista.filter((i) => i.id !== o.id)]),

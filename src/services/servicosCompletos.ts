@@ -433,6 +433,7 @@ export async function operarAtendimento(
     }
     estoqueAtualizado = estoque;
     a.situacao = "em_execucao";
+    a.cliente_avisado_em = null;
     a.concluido_em = null;
     const aceiteAnterior = resumoAceiteServico(a);
     const ficha = temAceiteServico(a) ? reabrirFichaServico(a) : fichaReaberta(a);
