@@ -1,3 +1,5 @@
+import { useEffect, useEffectEvent } from "react";
+import { observarAviso } from "../services/avisosProntosTempoReal";
 import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { CheckCheck, PhoneCall } from "lucide-react";
 import { useAcesso } from "../auth/contexto";
@@ -20,7 +22,7 @@ export function AvisoClientePronto({
   bloqueado,
 }: Props) {
   const acesso = useAcesso();
-  const { demo } = acesso;
+  const { demo, usuario } = acesso;
   const oficina = acesso.oficina!.id;
   const assistencia = acesso.oficina!.ramo === "assistencia_tecnica";
   const qc = useQueryClient();
@@ -29,6 +31,33 @@ export function AvisoClientePronto({
   const pagina = ["servicos", oficina, demo, "pagina", { tela: "atendimentos" }];
   const quadro = ["servicos", oficina, demo, "quadro", "prontos"];
   const chaves = assistencia ? [pagina, quadro] : [mapa, lista];
+  async function atualizar(em: string | null) {
+    // Evita que uma leitura periódica anterior ao clique reverta a confirmação.
+    await Promise.all(
+      chaves.map((queryKey) =>
+        qc.cancelQueries({ queryKey, predicate: (q) => q.state.data !== undefined }),
+      ),
+    );
+    const aplicar = <T extends Registro>(o: T) =>
+      o.id === id && o.revisao === revisao ? { ...o, cliente_avisado_em: em } : o;
+    if (assistencia) {
+      const atualizar = (p: PaginaServicos) => ({
+        ...p,
+        atendimentos: p.atendimentos.map(aplicar),
+      });
+      qc.setQueriesData<PaginaServicos>({ queryKey: pagina }, (p) => p && atualizar(p));
+      qc.setQueriesData<InfiniteData<PaginaServicos>>(
+        { queryKey: quadro },
+        (q) => q && { ...q, pages: q.pages.map(atualizar) },
+      );
+    } else {
+      qc.setQueriesData<OrdemNoMapa[]>({ queryKey: mapa }, (m) => m?.map(aplicar));
+      qc.setQueriesData<{ itens: OrdemServico[]; total: number }>(
+        { queryKey: lista },
+        (l) => l && { ...l, itens: l.itens.map(aplicar) },
+      );
+    }
+  }
   const salvar = useMutation({
     networkMode: "always",
     mutationFn: (avisado: boolean) =>
@@ -41,40 +70,18 @@ export function AvisoClientePronto({
         anterior,
         avisado,
       }),
-    onSuccess: async (em) => {
-      // Evita que uma leitura periódica anterior ao clique reverta a confirmação.
-      await Promise.all(
-        chaves.map((queryKey) =>
-          qc.cancelQueries({ queryKey, predicate: (q) => q.state.data !== undefined }),
-        ),
-      );
-      const aplicar = <T extends Registro>(o: T) =>
-        o.id === id && o.revisao === revisao ? { ...o, cliente_avisado_em: em } : o;
-      if (assistencia) {
-        const atualizar = (p: PaginaServicos) => ({
-          ...p,
-          atendimentos: p.atendimentos.map(aplicar),
-        });
-        qc.setQueriesData<PaginaServicos>(
-          { queryKey: pagina },
-          (p) => p && atualizar(p),
-        );
-        qc.setQueriesData<InfiniteData<PaginaServicos>>(
-          { queryKey: quadro },
-          (q) => q && { ...q, pages: q.pages.map(atualizar) },
-        );
-      } else {
-        qc.setQueriesData<OrdemNoMapa[]>({ queryKey: mapa }, (m) => m?.map(aplicar));
-        qc.setQueriesData<{ itens: OrdemServico[]; total: number }>(
-          { queryKey: lista },
-          (l) => l && { ...l, itens: l.itens.map(aplicar) },
-        );
-      }
-    },
+    onSuccess: atualizar,
     onError: () => {
       for (const queryKey of chaves) void qc.invalidateQueries({ queryKey });
     },
   });
+  const receber = useEffectEvent((versao: number, em: string | null) => {
+    if (versao === revisao && em !== anterior && !salvar.isPending) void atualizar(em);
+  });
+  useEffect(() => {
+    if (demo || !usuario) return;
+    return observarAviso(oficina, usuario, id, (versao, em) => receber(versao, em));
+  }, [demo, usuario, oficina, id]);
   const editavel = podeAlterar(acesso, "work_orders");
   const marcado = salvar.isPending ? salvar.variables : !!anterior;
   const rotulo = marcado

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { criarCenarioReparos } from "./reparos-fixture.mjs";
 
-process.env.DB_VALIDATION_MIGRATION_LIMIT ??= "20261221134829";
+process.env.DB_VALIDATION_MIGRATION_LIMIT ??= "20261221170218";
 let db;
 try {
   const c = await criarCenarioReparos({ digitais: true });
@@ -10,6 +10,13 @@ try {
   const { ids, login, office } = c;
   const escalar = async (sql, args = []) =>
     Object.values((await db.query(sql, args)).rows[0])[0];
+  const lerAvisos = (oficina, doc) =>
+    escalar("select public.consultar_avisos_prontos($1,array[$2::uuid])", [
+      oficina,
+      doc.id,
+    ]);
+  const canal = (oficina) =>
+    escalar("select private.canal_avisos_prontos($1)", ["avisos-prontos:" + oficina]);
   const aviso = (empresa, doc, marcado, anterior = null) =>
     escalar("select to_jsonb(public.registrar_aviso_cliente_pronto($1,$2,$3,$4,$5))", [
       empresa,
@@ -30,6 +37,8 @@ try {
   assert.ok(reparo);
   const em = await aviso(office, reparo, true);
   assert.ok(em);
+  assert.equal(await canal(office), true);
+  assert.deepEqual(await lerAvisos(office, reparo), [[reparo.id, reparo.revisao, em]]);
   const [pronto] = await painel();
   assert.equal(pronto.cliente_avisado_em, em);
   assert.equal(pronto.revisao, reparo.revisao);
@@ -81,6 +90,7 @@ try {
     ]);
     os = await mapa();
   };
+  assert.deepEqual(await lerAvisos(w, os), []);
   await assert.rejects(aviso(w, os, true), { code: "PT409" });
   await db.exec("reset role");
   await db.query(
@@ -92,6 +102,15 @@ try {
   assert.equal(os.cliente_avisado_em, null);
   const primeiro = await aviso(w, os, true);
   assert.ok(primeiro);
+  assert.deepEqual(await lerAvisos(w, os), [[os.id, os.revisao, primeiro]]);
+  assert.deepEqual(await lerAvisos(w, reparo), []);
+  await assert.rejects(
+    escalar(
+      "select public.consultar_avisos_prontos($1,array_fill($2::uuid,array[201]))",
+      [w, os.id],
+    ),
+    { code: "22023" },
+  );
   assert.deepEqual(await mapa(), { ...os, cliente_avisado_em: primeiro });
   assert.equal((await lista()).cliente_avisado_em, primeiro);
   await assert.rejects(aviso(w, os, true), { code: "PT409" });
@@ -106,8 +125,11 @@ try {
     "PASS Básico: mapa e lista, conflito de revisão, concorrência e desfazer",
   );
   await login(ids.stranger);
+  assert.equal(await canal(w), false);
+  await assert.rejects(lerAvisos(w, os), { code: "42501" });
   await assert.rejects(aviso(w, os, false, segundo), { code: "42501" });
   await login(ids.staff);
+  assert.deepEqual(await lerAvisos(w, os), []);
   await assert.rejects(aviso(w, os, false, segundo), { code: "42501" });
   await db.exec("reset role");
   await db.query(
@@ -123,6 +145,11 @@ try {
     [w, ids.staff, { atendimentos: "leitura" }, dono],
   );
   await login(ids.staff);
+  assert.equal(await canal(w), true);
+  assert.deepEqual(await lerAvisos(w, os), [[os.id, os.revisao, null]]);
+  console.log(
+    "PASS avisos em tempo real: isolamento, atribuição, consulta e tamanho do lote",
+  );
   await assert.rejects(aviso(w, os, true), { code: "42501" });
   await login(dono);
   await aviso(w, os, true);
