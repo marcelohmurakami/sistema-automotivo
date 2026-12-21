@@ -74,6 +74,28 @@ function arquivosIniciais(...entradas) {
   entradas.forEach(visitar);
   return arquivos;
 }
+
+// O auxiliar compartilhado não deve bloquear o primeiro quadro se sua
+// requisição atrasar. O arquivo físico ainda atende navegadores antigos.
+for (const arquivo of arquivosIniciais("index.html")) {
+  if (!arquivo.startsWith("assets/rolldown-runtime-")) continue;
+  const mapaImportacoes = html.match(/<script type="importmap">(.+?)<\/script>/);
+  assert.ok(mapaImportacoes, "O runtime passou a depender de uma requisição separada");
+  assert.ok(
+    mapaImportacoes.index <
+      html.search(/<script[^>]+type="module"|<link[^>]+rel="modulepreload"/),
+    "O navegador precisa receber o mapa antes dos módulos",
+  );
+  const original = await readFile(resolve(raiz, arquivo));
+  assert.ok(original.length <= 2048, "Reavaliar o tamanho do runtime na página");
+  const url = "/" + arquivo;
+  const { imports } = JSON.parse(mapaImportacoes[1]);
+  assert.equal(
+    imports[url],
+    "data:text/javascript;base64," + original.toString("base64"),
+  );
+  assert.ok(!html.includes(`href="${url}"`), "A pré-carga ainda solicita o auxiliar");
+}
 const comuns = arquivosIniciais("index.html", "src/RotasSistema.tsx");
 assert.ok(comuns.size <= 16, "Excesso de requisições antes da busca rápida");
 const porTela = JSON.parse(

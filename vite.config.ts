@@ -7,6 +7,7 @@ import { Agent as AgenteHttps } from "node:https";
 import { Agent as AgenteHttp } from "node:http";
 import { telas } from "./src/lib/modulosNavegacao.ts";
 let pastaBuild = "";
+const arquivoRuntime = /^\/?assets\/rolldown-runtime-[^/]+\.js$/;
 
 // Reúna os módulos pequenos que já participam da mesma abertura.
 // Siga apenas imports estáticos. Páginas opcionais continuam sob demanda.
@@ -91,6 +92,12 @@ export default defineConfig(({ mode }) => {
     cacheDir: "node_modules/.vite-app",
     build: {
       manifest: true,
+      // O HTML já fornece o módulo auxiliar. Também elimine sua pré-carga nas
+      // importações dinâmicas, que do contrário fariam a mesma requisição.
+      modulePreload: {
+        resolveDependencies: (_, deps) =>
+          deps.filter((arquivo) => !arquivoRuntime.test(arquivo)),
+      },
       rolldownOptions: {
         output: {
           codeSplitting: {
@@ -177,11 +184,37 @@ export default defineConfig(({ mode }) => {
           const entrada = resolve(pastaBuild, "index.html");
           const manifesto = resolve(pastaBuild, ".vite/manifest.json");
           if (existsSync(entrada) && existsSync(manifesto)) {
-            type Entrada = { file: string; css?: string[]; imports?: string[] };
+            type Entrada = {
+              file: string;
+              css?: string[];
+              imports?: string[];
+              dynamicImports?: string[];
+            };
             const mapa = JSON.parse(readFileSync(manifesto, "utf8")) as Record<
               string,
               Entrada
             >;
+            // Evite bloquear a inicialização em uma ida à rede só para o pequeno
+            // runtime compartilhado. O mapa deve anteceder o primeiro módulo.
+            // Navegadores sem import maps continuam usando o arquivo com hash.
+            const runtime = Object.values(mapa).find((item) =>
+              arquivoRuntime.test(item.file),
+            );
+            let importMap = "";
+            if (
+              runtime &&
+              !runtime.imports?.length &&
+              !runtime.dynamicImports?.length
+            ) {
+              const codigo = readFileSync(resolve(pastaBuild, runtime.file));
+              if (codigo.length <= 2048) {
+                const imports = {
+                  ["/" + runtime.file]:
+                    "data:text/javascript;base64," + codigo.toString("base64"),
+                };
+                importMap = `<script type="importmap">${JSON.stringify({ imports })}</script>`;
+              }
+            }
             const preparacao: Record<string, string[]> = {};
             function arquivosDe(chave: string) {
               const vistos = new Set<string>(),
@@ -224,6 +257,7 @@ if(location.pathname==="/"){
             writeFileSync(
               entrada,
               readFileSync(entrada, "utf8")
+                .replace(/<meta\s+charset=[^>]+>/i, (charset) => charset + importMap)
                 .replace(
                   '<link rel="stylesheet"',
                   () => antecipar + '<link rel="stylesheet"',
@@ -242,7 +276,7 @@ if(location.pathname==="/"){
             .filter((p) => /\.(js|css|woff2?)$/.test(p))
             .map((p) => "assets/" + p.replaceAll("\\", "/"))
             .sort();
-          const version = ["offline-v8", ...assets]
+          const version = ["offline-v9", ...assets]
             .join("|")
             .split("")
             .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0);
