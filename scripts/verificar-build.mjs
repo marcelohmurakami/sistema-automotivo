@@ -58,6 +58,47 @@ for (const [, caminho] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
   await conferirArquivo(caminho);
 }
 
+// Um painel fragmentado volta a enfileirar dezenas de pedidos em redes lentas.
+// Confira o grafo real da versão gerada, incluindo CSS e dependências compartilhadas.
+const mapa = JSON.parse(await ler(".vite/manifest.json"));
+function arquivosIniciais(...entradas) {
+  const arquivos = new Set();
+  const visitar = (id) => {
+    const item = mapa[id];
+    assert.ok(item, "Falta a entrada " + id);
+    if (arquivos.has(item.file)) return;
+    arquivos.add(item.file);
+    for (const css of item.css ?? []) arquivos.add(css);
+    for (const modulo of item.imports ?? []) visitar(modulo);
+  };
+  entradas.forEach(visitar);
+  return arquivos;
+}
+const comuns = arquivosIniciais("index.html", "src/RotasSistema.tsx");
+assert.ok(comuns.size <= 16, "Excesso de requisições antes da busca rápida");
+const porTela = JSON.parse(
+  html.match(/<script id="patio-preparacao"[^>]*>(.*?)<\/script>/)?.[1] ?? "{}",
+);
+for (const pagina of ["MapaOficina", "Servicos"]) {
+  const id = "src/pages/" + pagina + ".tsx";
+  const arquivos = arquivosIniciais(id);
+  assert.ok(!comuns.has(mapa[id].file), "Painel antecipado antes da autorização");
+  assert.ok(
+    new Set([...arquivos, ...comuns]).size <= 30,
+    "Muitos arquivos para " + pagina,
+  );
+  for (const arquivo of arquivos)
+    if (!comuns.has(arquivo))
+      assert.ok(
+        porTela[id]?.includes("/" + arquivo),
+        "Recurso omitido do painel " + arquivo,
+      );
+}
+const offline = arquivosIniciais("index.html", "src/pages/ExecucaoOffline.tsx");
+assert.ok(!offline.has(mapa["src/RotasSistema.tsx"].file));
+assert.ok(!offline.has(mapa["src/pages/MapaOficina.tsx"].file));
+assert.ok(!offline.has(mapa["src/pages/Servicos.tsx"].file));
+
 const health = JSON.parse(await ler("health.json"));
 assert.equal(health.status, "ok");
 assert.ok(health.build && Number.isFinite(Date.parse(health.geradoEm)));
@@ -117,7 +158,7 @@ async function verificarAbertura() {
   assert.equal(await rapida, nova);
   assert.equal(alarme, undefined, "A rede respondeu e o temporizador ficou ativo.");
   const lenta = abrir("/");
-  assert.ok(alarme.ms > 0 && alarme.ms <= 1000);
+  assert.ok(alarme.ms > 0 && alarme.ms <= 250);
   alarme.acao();
   await new Promise((resolve) => setImmediate(resolve));
   aguardar(nova);

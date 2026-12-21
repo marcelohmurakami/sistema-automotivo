@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAcesso } from "../auth/contexto";
-import { consultarDetalhesAtendimento } from "../services/servicosCompletos";
 import { telefoneWhatsAppPronta } from "../lib/avisoOSPronta";
 import { Dialogo } from "./Dialogo";
 export function AvisoAtendimentoConcluido({ pausado = false }: { pausado?: boolean }) {
@@ -17,8 +16,11 @@ export function AvisoAtendimentoConcluido({ pausado = false }: { pausado?: boole
   }, [acesso.oficina?.id]);
   const q = useQuery({
     queryKey: ["detalhes-atendimento", acesso.oficina?.id, id],
-    queryFn: ({ signal }) =>
-      consultarDetalhesAtendimento(acesso.demo, acesso.oficina!.id, id!, signal),
+    queryFn: async ({ signal }) => {
+      const { consultarDetalhesAtendimento } =
+        await import("../services/servicosCompletos");
+      return consultarDetalhesAtendimento(acesso.demo, acesso.oficina!.id, id!, signal);
+    },
     enabled: !!id,
   });
   if (!id || pausado) return null;

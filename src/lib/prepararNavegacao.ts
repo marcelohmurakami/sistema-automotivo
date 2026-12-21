@@ -24,7 +24,11 @@ function prepararArquivo(
   if (presentes().has(url.href)) return;
   preparados.add(url.href);
   const link = document.createElement("link");
-  link.rel = painel ? "modulepreload" : "prefetch";
+  link.rel = painel
+    ? url.pathname.endsWith(".css")
+      ? "preload"
+      : "modulepreload"
+    : "prefetch";
   if (painel) link.crossOrigin = "anonymous";
   link.href = url.href;
   link.as = url.pathname.endsWith(".css") ? "style" : "script";
@@ -51,7 +55,7 @@ export function podeAnteciparNavegacao() {
   ).connection;
   return !rede?.saveData && !["2g", "slow-2g"].includes(rede?.effectiveType || "");
 }
-// Antecipe só o JavaScript do painel autorizado. O roteador continua
+// Baixe os scripts e estilos do painel autorizado juntos. O roteador continua
 // responsável por aplicar o CSS e montar a página sob as regras de acesso.
 export function anteciparPainel(modulo: "mapa" | "servicos") {
   if (import.meta.env.PROD) prepararModulo(modulo, true);
@@ -85,7 +89,7 @@ export function prepararModulo(modulo: string, painel = false) {
     }
   }
   for (const caminho of arquivosPorTela?.[fonte] || [])
-    if (!painel || caminho.endsWith(".js")) prepararArquivo(caminho, presentes, painel);
+    prepararArquivo(caminho, presentes, painel);
 }
 export function prepararRota(
   caminho: string,

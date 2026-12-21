@@ -7,14 +7,16 @@ import {
   linkWhatsAppPronta,
   type AvisoOSPronta as Registro,
 } from "../lib/avisoOSPronta";
-import { consultarOS } from "../services/ordensServico";
 import { erroPublico } from "../lib/supabase";
 import { Dialogo } from "./Dialogo";
 function Pergunta({ registro, fechar }: { registro: Registro; fechar: () => void }) {
   const a = useAcesso();
   const q = useQuery({
     queryKey: ["aviso-os-pronta", a.demo, registro.oficina, registro.id],
-    queryFn: ({ signal }) => consultarOS(a.demo, registro.oficina, registro.id, signal),
+    queryFn: async ({ signal }) => {
+      const { consultarOS } = await import("../services/ordensServico");
+      return consultarOS(a.demo, registro.oficina, registro.id, signal);
+    },
     staleTime: 0,
   });
   const o = q.data,

@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Rolldown } from "vite";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Agent as AgenteHttps } from "node:https";
@@ -8,7 +8,51 @@ import { Agent as AgenteHttp } from "node:http";
 import { telas } from "./src/lib/modulosNavegacao.ts";
 let pastaBuild = "";
 
-// https://vite.dev/config/
+// Reúna os módulos pequenos que já participam da mesma abertura.
+// Siga apenas imports estáticos. Páginas opcionais continuam sob demanda.
+function agruparAbertura(): Rolldown.CodeSplittingGroup {
+  const raiz = resolve(".").replaceAll("\\", "/") + "/";
+  const entradas = {
+    base: "src/main.tsx",
+    rotas: "src/RotasSistema.tsx",
+    offline: telas.offline,
+    mapa: telas.mapa,
+    servicos: telas.servicos,
+  };
+  const grupos = new Map<string, Set<string>>();
+  return {
+    debugName: "abertura",
+    test: (id) => id.startsWith(raiz + "src/"),
+    minShareCount: 2,
+    name(id, contexto) {
+      function visitar(chave: string, entrada: string) {
+        if (!chave.startsWith(raiz + "src/")) return;
+        const usados = grupos.get(chave) ?? new Set<string>();
+        if (usados.has(entrada)) return;
+        usados.add(entrada);
+        grupos.set(chave, usados);
+        for (const dep of contexto.getModuleInfo(chave)?.importedIds ?? [])
+          visitar(dep, entrada);
+      }
+      if (!grupos.size)
+        for (const [entrada, arquivo] of Object.entries(entradas))
+          visitar(raiz + arquivo, entrada);
+      const fontes = grupos.get(id);
+      if (
+        !fontes ||
+        fontes.has("base") ||
+        contexto.getModuleInfo(id)?.dynamicImporters.length
+      )
+        return;
+      if (fontes.has("rotas"))
+        return fontes.has("offline") ? "dados-comuns" : "navegacao";
+      if (fontes.has("offline")) return;
+      if (fontes.has("mapa") && fontes.has("servicos")) return "painel";
+      return fontes.has("mapa") ? "oficina" : "atendimentos";
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const origem = env.VITE_SUPABASE_URL?.replace(/\/$/, "");
@@ -45,7 +89,29 @@ export default defineConfig(({ mode }) => {
     },
     // O servidor usado pela aplicação não compartilha o cache com bancadas Vite.
     cacheDir: "node_modules/.vite-app",
-    build: { manifest: true },
+    build: {
+      manifest: true,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            includeDependenciesRecursively: false,
+            groups: [
+              {
+                name: "react",
+                test: /\/node_modules\/(?:react|react-dom|scheduler)\//,
+              },
+              { name: "consultas", test: /\/@tanstack\/(?:query-core|react-query)\// },
+              {
+                name: "icones",
+                test: /\/lucide-react\/dist\/esm\/icons\//,
+                minShareCount: 2,
+              },
+              agruparAbertura(),
+            ],
+          },
+        },
+      },
+    },
     optimizeDeps: {
       // Não percorra os HTMLs de relatórios, builds antigos e fixtures de teste.
       entries: ["index.html"],
@@ -132,12 +198,12 @@ export default defineConfig(({ mode }) => {
               incluir(chave);
               return arquivos;
             }
+            const base = arquivosDe("index.html");
             for (const chave of Object.values(telas).filter((k) => mapa[k])) {
-              preparacao[chave] = [...arquivosDe(chave)];
+              preparacao[chave] = [...arquivosDe(chave)].filter((p) => !base.has(p));
             }
             // Na raiz, antecipe o código comum da navegação em paralelo ao
             // pacote principal. Não importe páginas opcionais nem execute CSS.
-            const base = arquivosDe("index.html");
             const rotas = [...arquivosDe("src/RotasSistema.tsx")].filter(
               (p) => !base.has(p),
             );
@@ -176,7 +242,7 @@ if(location.pathname==="/"){
             .filter((p) => /\.(js|css|woff2?)$/.test(p))
             .map((p) => "assets/" + p.replaceAll("\\", "/"))
             .sort();
-          const version = ["offline-v7", ...assets]
+          const version = ["offline-v8", ...assets]
             .join("|")
             .split("")
             .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0);
@@ -213,7 +279,7 @@ async function navegar(req, inicio) {
   let timer;
   try {
     const resposta=inicio
-      ? await Promise.race([rede,new Promise(resolve=>{timer=setTimeout(resolve,900)})])
+      ? await Promise.race([rede,new Promise(resolve=>{timer=setTimeout(resolve,250)})])
       : await rede;
     if(resposta)return resposta;
     const local=await caches.open(CACHE).then(c=>c.match('/index.html')).catch(()=>null);
