@@ -97,7 +97,13 @@ for (const arquivo of arquivosIniciais("index.html")) {
   assert.ok(!html.includes(`href="${url}"`), "A pré-carga ainda solicita o auxiliar");
 }
 const comuns = arquivosIniciais("index.html", "src/RotasSistema.tsx");
-assert.ok(comuns.size <= 16, "Excesso de requisições antes da busca rápida");
+const pacotesDeInterface = [...comuns].filter((p) => p.startsWith("assets/interface-"));
+assert.equal(pacotesDeInterface.length, 1, "A interface comum foi fragmentada");
+assert.ok(
+  (await readFile(resolve(raiz, pacotesDeInterface[0]))).length <= 32 * 1024,
+  "Reavaliar código extra de interface carregado na entrada",
+);
+assert.ok(comuns.size <= 10, "Excesso de requisições antes da busca rápida");
 const porTela = JSON.parse(
   html.match(/<script id="patio-preparacao"[^>]*>(.*?)<\/script>/)?.[1] ?? "{}",
 );

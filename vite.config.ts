@@ -13,6 +13,7 @@ const arquivoRuntime = /^\/?assets\/rolldown-runtime-[^/]+\.js$/;
 // Siga apenas imports estáticos. Páginas opcionais continuam sob demanda.
 function agruparAbertura(): Rolldown.CodeSplittingGroup {
   const raiz = resolve(".").replaceAll("\\", "/") + "/";
+  const icones = /\/lucide-react\/dist\/esm\//;
   const entradas = {
     base: "src/main.tsx",
     rotas: "src/RotasSistema.tsx",
@@ -23,9 +24,10 @@ function agruparAbertura(): Rolldown.CodeSplittingGroup {
   const grupos = new Map<string, Set<string>>();
   return {
     debugName: "abertura",
-    test: (id) => id.startsWith(raiz + "src/"),
+    test: (id) => icones.test(id) || id.startsWith(raiz + "src/"),
     minShareCount: 2,
     name(id, contexto) {
+      if (icones.test(id)) return "interface";
       function visitar(chave: string, entrada: string) {
         if (!chave.startsWith(raiz + "src/")) return;
         const usados = grupos.get(chave) ?? new Set<string>();
@@ -45,8 +47,9 @@ function agruparAbertura(): Rolldown.CodeSplittingGroup {
         contexto.getModuleInfo(id)?.dynamicImporters.length
       )
         return;
-      if (fontes.has("rotas"))
-        return fontes.has("offline") ? "dados-comuns" : "navegacao";
+      // O diálogo compartilhado com a tela offline também usa os ícones
+      // da entrada. Evite duas requisições pequenas para a mesma interface.
+      if (fontes.has("rotas")) return fontes.has("offline") ? "interface" : "navegacao";
       if (fontes.has("offline")) return;
       if (fontes.has("mapa") && fontes.has("servicos")) return "painel";
       return fontes.has("mapa") ? "oficina" : "atendimentos";
@@ -108,11 +111,6 @@ export default defineConfig(({ mode }) => {
                 test: /\/node_modules\/(?:react|react-dom|scheduler)\//,
               },
               { name: "consultas", test: /\/@tanstack\/(?:query-core|react-query)\// },
-              {
-                name: "icones",
-                test: /\/lucide-react\/dist\/esm\/icons\//,
-                minShareCount: 2,
-              },
               agruparAbertura(),
             ],
           },
